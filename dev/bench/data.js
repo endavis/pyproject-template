@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796042767761,
+  "lastUpdate": 1796043099555,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -26963,6 +26963,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2568783877887128e-7",
             "extra": "mean: 1.2814708058131083 usec\nrounds: 83753"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7152a5aced458bc08d9832b496a17d3e9617f2e9",
+          "message": "fix: let doit cleanup remove read-only files on Windows (merges PR #1346, addresses #1342)\n\nWindows refuses to unlink a read-only file, and git writes pack files\nread-only, so a clone under tmp/ made doit cleanup abort with\nPermissionError [WinError 5]. Since #1293 that also fails the Windows\nCI leg.\n\n- Every shutil.rmtree in clean_artifacts now passes an onexc handler\n  that clears the read-only bit (os.chmod(path, stat.S_IWRITE)) and\n  retries; other errors are re-raised.\n- Every os.remove goes through _force_remove, which does the same once\n  on PermissionError.\n- Tests simulate the Windows refusal so they run on every OS.\n\nAddresses #1342\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sezJdh5EpR6kGLcZvU\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T12:51:02Z",
+          "tree_id": "59f5700059aefd516465c794b9301193dc32a6bd",
+          "url": "https://github.com/endavis/pyproject-template/commit/7152a5aced458bc08d9832b496a17d3e9617f2e9"
+        },
+        "date": 1796043097901,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9547870.031476513,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0367879488289326e-8",
+            "extra": "mean: 104.73540137258833 nsec\nrounds: 99197"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9706468.540485542,
+            "unit": "iter/sec",
+            "range": "stddev: 1.056776126750471e-8",
+            "extra": "mean: 103.02408088266235 nsec\nrounds: 101184"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6906845.917164246,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2924325092468853e-8",
+            "extra": "mean: 144.7838871741577 nsec\nrounds: 71013"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2636998.0036029974,
+            "unit": "iter/sec",
+            "range": "stddev: 5.586488529433955e-8",
+            "extra": "mean: 379.219096348831 nsec\nrounds: 198177"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 574722.5992319974,
+            "unit": "iter/sec",
+            "range": "stddev: 2.459980359972223e-7",
+            "extra": "mean: 1.7399698590873256 usec\nrounds: 61740"
           }
         ]
       }
