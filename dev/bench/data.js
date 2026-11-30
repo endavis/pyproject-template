@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796043099555,
+  "lastUpdate": 1796043348500,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27022,6 +27022,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.459980359972223e-7",
             "extra": "mean: 1.7399698590873256 usec\nrounds: 61740"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b1125d9cc7458d1d5d0c701dcb233e9c19f6e834",
+          "message": "docs: template-sync guidance on minor vs major dependency bumps (merges PR #1347, addresses #1341)\n\nuv.lock is in the drift check's skip list, so a sync never shows it;\nversions move through adopted pyproject.toml specs and the uv lock that\nfollows. The skill said nothing about which bumps belong in a sync.\n\n- Step 5 trap: minor and patch bumps may land in the sync; major bumps\n  stay out, go through Dependabot as their own PR, and are listed under\n  Skip in the plan.\n- Step 7: after dependency specs change, run uv lock, review\n  git diff uv.lock, and back out any major bump before validating.\n\nBoth skill copies (.claude/, .agents/) stay identical.\n\nAddresses #1341\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sezJdh5EpR6kGLcZvU\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T12:55:07Z",
+          "tree_id": "919228410ccfd8304d6717cfbd6c332857604de7",
+          "url": "https://github.com/endavis/pyproject-template/commit/b1125d9cc7458d1d5d0c701dcb233e9c19f6e834"
+        },
+        "date": 1796043347231,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10107143.427646507,
+            "unit": "iter/sec",
+            "range": "stddev: 9.165859346533982e-9",
+            "extra": "mean: 98.93992374389946 nsec\nrounds: 102418"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10143877.497327477,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2287349584364568e-8",
+            "extra": "mean: 98.58163214840299 nsec\nrounds: 102313"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7676664.182582962,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6110176856723878e-8",
+            "extra": "mean: 130.26491405848245 nsec\nrounds: 83487"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2850887.0199356056,
+            "unit": "iter/sec",
+            "range": "stddev: 8.357750684442344e-8",
+            "extra": "mean: 350.7680216743866 nsec\nrounds: 192050"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 618255.6898368879,
+            "unit": "iter/sec",
+            "range": "stddev: 1.609818064915963e-7",
+            "extra": "mean: 1.6174537759026955 usec\nrounds: 64713"
           }
         ]
       }
