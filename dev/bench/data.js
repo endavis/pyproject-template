@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796044797691,
+  "lastUpdate": 1796046128429,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27199,6 +27199,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.0960969968077846e-7",
             "extra": "mean: 1.685656896889869 usec\nrounds: 61448"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c4149966d925c414245eef2a2452df40a43188e5",
+          "message": "feat: divide doit test's xdist workers among the user's live test runs (merges PR #1350, addresses #1344)\n\n* feat: divide doit test's xdist workers among the user's live test runs\n\n#1343 sized each doit test run from the usable CPUs, but independently\nstarted runs (sessions in different projects on one machine) still each\ntook all of them.\n\n- count_live_xdist_runs() counts the current user's live pytest-xdist\n  main processes, excluding this one: /proc on Linux, ps (list args,\n  5 s timeout) on macOS. Windows, other platforms and any failure\n  count 0. uv run parents, the doit shell and execnet workers do not\n  match.\n- With no PYTEST_XDIST_AUTO_NUM_WORKERS override, -n is\n  max(1, usable CPUs // (live runs + 1)). The override still wins.\n- ADR-9032 records the policy, its limits (same-second starts, macOS\n  argv with spaces, a count on every doit load) and the rejected lock\n  and registry designs; ADR-9011 links it, and the docs TOC lists it.\n- doit-tasks-reference.md documents the division and the shell-profile\n  or .envrc.local override for machines with many sessions.\n- test_still_runs_pytest_in_parallel and test_empty_env_override_is_unset\n  stub the counter to 0 (approved): they pin the idle-runner, full\n  count case that CI's doit check sees.\n\nAddresses #1344\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sezJdh5EpR6kGLcZvU\n\n* fix: provide os.getuid in the posix routing tests on Windows\n\nThe linux/darwin routing tests in TestCountLiveXdistRuns force a POSIX\nbranch, which calls os.getuid; Windows has none, so they raised\nAttributeError on the Windows CI leg. An autouse fixture supplies one\nwhen missing. Production code never reaches those branches on Windows.\n\nAddresses #1344\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sezJdh5EpR6kGLcZvU\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T13:41:28Z",
+          "tree_id": "f907810e89245a3c76e5e7fdc49dd9f6761b313d",
+          "url": "https://github.com/endavis/pyproject-template/commit/c4149966d925c414245eef2a2452df40a43188e5"
+        },
+        "date": 1796046127095,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15447349.31209161,
+            "unit": "iter/sec",
+            "range": "stddev: 8.016143156577379e-9",
+            "extra": "mean: 64.73602556635637 nsec\nrounds: 151058"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15624211.680256141,
+            "unit": "iter/sec",
+            "range": "stddev: 9.888021485461982e-9",
+            "extra": "mean: 64.00322912058795 nsec\nrounds: 157978"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11412219.292894674,
+            "unit": "iter/sec",
+            "range": "stddev: 3.09038231819182e-8",
+            "extra": "mean: 87.62537542742513 nsec\nrounds: 119304"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4431318.126056979,
+            "unit": "iter/sec",
+            "range": "stddev: 2.4003109968599038e-8",
+            "extra": "mean: 225.66648828929996 nsec\nrounds: 45428"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 845540.9811485695,
+            "unit": "iter/sec",
+            "range": "stddev: 8.243141563850684e-8",
+            "extra": "mean: 1.1826747872605958 usec\nrounds: 87666"
           }
         ]
       }
