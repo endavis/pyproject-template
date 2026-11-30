@@ -198,6 +198,12 @@ class TestCountLiveXdistRuns:
 
     MAIN: ClassVar[list[str]] = ["python", "pytest", "-n", "2"]
 
+    @pytest.fixture(autouse=True)
+    def _posix_uid(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Windows has no ``os.getuid``; the linux/darwin routing tests run there too."""
+        if not hasattr(os, "getuid"):
+            monkeypatch.setattr(os, "getuid", lambda: 1000, raising=False)
+
     def test_windows_is_zero_without_listing(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def boom(*_a: object) -> list[list[str]]:
             raise AssertionError("must not list")
