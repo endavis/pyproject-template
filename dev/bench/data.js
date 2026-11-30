@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796033101640,
+  "lastUpdate": 1796042767761,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -26904,6 +26904,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3771330766958435e-7",
             "extra": "mean: 1.6455180797251598 usec\nrounds: 63845"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6fb5a756ae10b91678f133e21ddcf87122ebd9e5",
+          "message": "fix: size doit test xdist workers from usable CPUs, not -n auto (merges PR #1345, addresses #1343)\n\npytest-xdist's -n auto prefers psutil's host physical-core count over\nthe CPU affinity, so in a CPU-limited container it starts more workers\nthan the run may use. Overlapping runs, such as implement-issues' two\nagents, then each start a worker per core.\n\n- task_test passes -n <usable_cpu_count()>: os.process_cpu_count(),\n  then sched_getaffinity, then os.cpu_count(), floor 1. A non-empty\n  PYTEST_XDIST_AUTO_NUM_WORKERS keeps -n auto so xdist's override wins.\n- implement-issues computes k = max(1, cpus // max) and tells each\n  agent to prefix every doit check/test with\n  PYTEST_XDIST_AUTO_NUM_WORKERS=<k>.\n- Update the doit-tasks reference and ADR-9028 item 2.\n\nCoordination between independently started runs is #1344.\n\nAddresses #1343\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sezJdh5EpR6kGLcZvU\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T12:45:18Z",
+          "tree_id": "c3adb5980e26e70666d70996cf44d161907d8a68",
+          "url": "https://github.com/endavis/pyproject-template/commit/6fb5a756ae10b91678f133e21ddcf87122ebd9e5"
+        },
+        "date": 1796042766429,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12382247.78872233,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1669167066057502e-7",
+            "extra": "mean: 80.76078084229532 nsec\nrounds: 128784"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 13163621.385290988,
+            "unit": "iter/sec",
+            "range": "stddev: 8.645086536716035e-9",
+            "extra": "mean: 75.966937268296 nsec\nrounds: 137250"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9920948.211949447,
+            "unit": "iter/sec",
+            "range": "stddev: 1.072333868864316e-8",
+            "extra": "mean: 100.79681686026078 nsec\nrounds: 102135"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3453248.226031197,
+            "unit": "iter/sec",
+            "range": "stddev: 4.2449461956373085e-8",
+            "extra": "mean: 289.58242632597995 nsec\nrounds: 194175"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 780353.3217172967,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2568783877887128e-7",
+            "extra": "mean: 1.2814708058131083 usec\nrounds: 83753"
           }
         ]
       }
