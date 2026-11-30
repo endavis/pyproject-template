@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796044490167,
+  "lastUpdate": 1796044797691,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27140,6 +27140,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.5754222335822535e-7",
             "extra": "mean: 2.2327682901144152 usec\nrounds: 46383"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "05950d7d2e7d13527d0abe9f78a3e5096d7c82c8",
+          "message": "fix: let the coverage job in ci.yml need jobs besides setup (merges PR #1349, addresses #1339)\n\ntest_coverage_job_runs_on_newest_linux asserted needs == \"setup\"\nexactly, so a downstream project that gives coverage an extra\nprerequisite (a data-fetching job, since test_workflow_uv_cache.py\nforbids actions/cache next to setup-uv) failed a shipped test.\n\n- _needs() normalizes a job's needs (string, list, absent) to a list;\n  the coverage test now asserts \"setup\" is in it.\n- New test: every job coverage needs is also in ci-complete's needs,\n  so a failed extra prerequisite cannot pass as a skipped coverage job.\n- Unit tests for _needs and for the ci-complete cross-check on\n  in-memory job dicts.\n\nAddresses #1339\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sezJdh5EpR6kGLcZvU\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T13:19:15Z",
+          "tree_id": "1103ff1d5cbd1907dfac54dd066bc88f2f3f4b6e",
+          "url": "https://github.com/endavis/pyproject-template/commit/05950d7d2e7d13527d0abe9f78a3e5096d7c82c8"
+        },
+        "date": 1796044796170,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9901320.72392383,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3496824174755935e-8",
+            "extra": "mean: 100.99662740787439 nsec\nrounds: 102313"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10444527.064775612,
+            "unit": "iter/sec",
+            "range": "stddev: 8.72124941609358e-9",
+            "extra": "mean: 95.74392347285126 nsec\nrounds: 104015"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8210009.30024066,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1266039775975437e-8",
+            "extra": "mean: 121.8025416817356 nsec\nrounds: 82591"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2935328.377666912,
+            "unit": "iter/sec",
+            "range": "stddev: 4.397088253202177e-8",
+            "extra": "mean: 340.6773864240805 nsec\nrounds: 192050"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 593240.5353930896,
+            "unit": "iter/sec",
+            "range": "stddev: 2.0960969968077846e-7",
+            "extra": "mean: 1.685656896889869 usec\nrounds: 61448"
           }
         ]
       }
