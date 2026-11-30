@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796032652940,
+  "lastUpdate": 1796033101640,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -26845,6 +26845,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.1074403901242047e-7",
             "extra": "mean: 2.207685340280132 usec\nrounds: 45683"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "affb737accf4e9ac2fd02b78b942c4a94aca9a63",
+          "message": "chore: run Dependabot at 00:01 UTC Monday instead of 09:00 (merges PR #1338, addresses #1337)\n\n09:00 UTC landed mid-workday, so the weekly update PRs and their CI runs\ncompeted with normal work. Moving both ecosystems to 00:01 UTC Monday\ngets the batch opened and through CI before the workday starts. The\nschedule table in github-repository-settings.md is updated to match.\n\nAddresses #1337\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scFmUkd3tjNcbzcFxa\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T10:04:22Z",
+          "tree_id": "4b50ac0c749808ce55b9f8effc9ebb07f5977d48",
+          "url": "https://github.com/endavis/pyproject-template/commit/affb737accf4e9ac2fd02b78b942c4a94aca9a63"
+        },
+        "date": 1796033100362,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10173978.672752252,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4048040826899946e-8",
+            "extra": "mean: 98.28996424753477 nsec\nrounds: 104888"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10740505.142196625,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8760409162091142e-8",
+            "extra": "mean: 93.10549054822967 nsec\nrounds: 105219"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8231338.939349381,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6770000346223292e-8",
+            "extra": "mean: 121.48691815125785 nsec\nrounds: 85267"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3013734.400770484,
+            "unit": "iter/sec",
+            "range": "stddev: 4.2347530900560776e-8",
+            "extra": "mean: 331.81424339993015 nsec\nrounds: 195810"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 607711.3416870043,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3771330766958435e-7",
+            "extra": "mean: 1.6455180797251598 usec\nrounds: 63845"
           }
         ]
       }
