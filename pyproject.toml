@@ -57,7 +57,7 @@ security = [
     "bandit>=1.7",
     "pip>=26.3",
     "pip-licenses>=4.0",
-    "cyclonedx-bom>=8.0.1",
+    "cyclonedx-bom>=9.0.0",
 ]
 
 [project.urls]
