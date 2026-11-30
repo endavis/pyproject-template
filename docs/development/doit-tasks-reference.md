@@ -58,12 +58,13 @@ doit test
 
 **What it does:**
 - Depends on `env_check` first, which warns (without failing) if `uv.lock` has drifted (#1033)
-- Runs `pytest -n auto -q -rfE --tb=short` for parallel test execution with terse failure output: short tracebacks and a failure summary, no line per passing test (#1075)
-- Uses all available CPU cores
+- Runs `pytest -n <N> -q -rfE --tb=short` for parallel test execution with terse failure output: short tracebacks and a failure summary, no line per passing test (#1075)
+- `<N>` is the number of CPUs this process may use (`usable_cpu_count()` in `tools/doit/testing.py`), not `-n auto`: when psutil is installed, xdist's `auto` counts the host's physical cores, which in a CPU-limited container exceeds the CPUs the run may use (#1343)
+- Set `PYTEST_XDIST_AUTO_NUM_WORKERS=<k>` to bound the workers (a non-empty value switches the task to `-n auto`, which honors it); `implement-issues` sets it for each agent
 
 **Equivalent command:**
 ```bash
-uv run pytest -n auto -q -rfE --tb=short
+uv run pytest -n <N> -q -rfE --tb=short
 ```
 For per-test output, run pytest directly: `uv run pytest -n auto -v`.
 
