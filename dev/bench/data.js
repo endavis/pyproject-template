@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796043348500,
+  "lastUpdate": 1796044490167,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27081,6 +27081,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.609818064915963e-7",
             "extra": "mean: 1.6174537759026955 usec\nrounds: 64713"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ed4c4d5fd151aa3920f33fa1213f579139eb8f91",
+          "message": "fix: catch a malformed JUnit artifact in doit ci_timings (merges PR #1348, addresses #1340)\n\ndownload_junit called parse_junit with no handler, so a truncated\njunit-* report made doit ci_timings --tests end in a raw ParseError\ntraceback. The junit_summary CLI already catches OSError and\nParseError.\n\n- download_junit wraps each parse and raises JunitParseError, naming\n  the artifact and the report file, chained from the original error.\n- run_task reports it through _fail: one line, exit 1, no traceback.\n  A bad report fails the run rather than being skipped, so the\n  comparison never silently drops an artifact.\n\nAddresses #1340\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sezJdh5EpR6kGLcZvU\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T13:14:04Z",
+          "tree_id": "73dcc30a5d3a551e54b72f54df99d3369a1a5cd2",
+          "url": "https://github.com/endavis/pyproject-template/commit/ed4c4d5fd151aa3920f33fa1213f579139eb8f91"
+        },
+        "date": 1796044488508,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8135928.079316981,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0684403561573055e-8",
+            "extra": "mean: 122.91160765569981 nsec\nrounds: 70892"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8406658.231837027,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0076310648524587e-8",
+            "extra": "mean: 118.9533310885507 nsec\nrounds: 87635"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5505231.722457834,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5755065528402104e-8",
+            "extra": "mean: 181.64539667252112 nsec\nrounds: 56520"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2091640.9102914936,
+            "unit": "iter/sec",
+            "range": "stddev: 7.434709089786143e-8",
+            "extra": "mean: 478.093536552906 nsec\nrounds: 195695"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 447874.5082629046,
+            "unit": "iter/sec",
+            "range": "stddev: 2.5754222335822535e-7",
+            "extra": "mean: 2.2327682901144152 usec\nrounds: 46383"
           }
         ]
       }
