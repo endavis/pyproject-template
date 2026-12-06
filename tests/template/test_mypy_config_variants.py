@@ -10,8 +10,9 @@ Two regressions slipped through that way:
 * #1301: ``follow_untyped_imports = True`` on the ``doit.*`` override made
   ``super().execute()`` typed, so ``warn_return_any`` fired.
 
-Each variant in ``VARIANTS`` reads the live ``[tool.mypy]`` table, changes exactly
-one setting, and runs mypy over the same paths ``doit type_check`` uses.
+Each variant in ``VARIANTS`` reads the live ``[tool.mypy]`` table, changes the
+settings its ``settings`` field declares, and runs mypy over the same paths
+``doit type_check`` uses.
 
 This test is template-owned (ADR-9017): it reads the template's own pyproject
 and is shed on configuration.
@@ -58,6 +59,7 @@ class MypyVariant:
     name: str
     apply: Callable[[MypyConfig], None]
     reason: str
+    settings: int = 1
 
 
 def _set(key: str, value: object) -> Callable[[MypyConfig], None]:
@@ -81,6 +83,16 @@ def _set_override(module: str, key: str, value: object) -> Callable[[MypyConfig]
     return apply
 
 
+def _combine(*changes: Callable[[MypyConfig], None]) -> Callable[[MypyConfig], None]:
+    """Return a change that applies every one of *changes* in order."""
+
+    def apply(cfg: MypyConfig) -> None:
+        for change in changes:
+            change(cfg)
+
+    return apply
+
+
 VARIANTS: list[MypyVariant] = [
     MypyVariant(
         name="subclassing-any-off",
@@ -91,6 +103,19 @@ VARIANTS: list[MypyVariant] = [
         name="doit-follow-untyped-imports",
         apply=_set_override("doit.*", "follow_untyped_imports", True),
         reason="#1301: doit tooling must stay type-clean when doit's untyped imports are followed",
+    ),
+    MypyVariant(
+        name="tests-as-package",
+        apply=_combine(
+            _set("explicit_package_bases", True),
+            _set("mypy_path", "src"),
+            _set("ignore_missing_imports", True),
+        ),
+        reason=(
+            "#1351: shipped tests must stay type-clean where tests/ is a package and "
+            "bare-name helper imports resolve to Any (no-any-return)"
+        ),
+        settings=3,
     ),
 ]
 
@@ -191,11 +216,11 @@ def test_variant_type_checks_clean(
 
 
 @pytest.mark.parametrize("variant", VARIANTS, ids=_IDS)
-def test_variant_differs_from_base_in_exactly_one_setting(variant: MypyVariant) -> None:
+def test_variant_differs_from_base_in_declared_settings(variant: MypyVariant) -> None:
     base = _flatten(_base_mypy_config())
     changed = _flatten(_build_variant(variant))
     differing = {k for k in base.keys() | changed.keys() if base.get(k) != changed.get(k)}
-    assert len(differing) == 1, f"{variant.name} changed {sorted(differing)}"
+    assert len(differing) == variant.settings, f"{variant.name} changed {sorted(differing)}"
 
 
 @pytest.mark.parametrize("variant", VARIANTS, ids=_IDS)

@@ -1057,7 +1057,9 @@ AGY_EDIT_FILE_CASES: list[tuple[str, dict[str, object], str, str]] = [
 
 def _load_hook() -> types.ModuleType:
     """Load the hook script as a fresh module instance."""
-    return load_hook(HOOK_PATH, "block_dangerous_commands")
+    # Annotated local: where tests/ is a package, load_hook is Any (#1351).
+    module: types.ModuleType = load_hook(HOOK_PATH, "block_dangerous_commands")
+    return module
 
 
 @pytest.fixture(scope="module")
