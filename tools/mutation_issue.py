@@ -37,9 +37,7 @@ Gh = Callable[[list[str], str | None], str]
 
 def _run_gh(args: list[str], stdin: str | None = None) -> str:
     """Run ``gh`` with *args*, feeding it *stdin*, and return its output."""
-    done = subprocess.run(  # nosec B603 B607  # fixed gh argv list, no shell, gh resolved from PATH
-        ["gh", *args], input=stdin, capture_output=True, text=True, check=True
-    )
+    done = subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True, check=True)
     return done.stdout
 
 
