@@ -218,8 +218,8 @@ A project spawned from the template owns its `[tool.mypy]` table and may change 
 the tooling that ships (`tools/doit/`, `tools/hooks/`) must type-check under those
 changes, not only under the template's own config. `test_mypy_config_variants.py`
 guards this. For each variant it reads the live `[tool.mypy]` table from
-`pyproject.toml`, changes exactly one setting, writes the result under `tmp_path` and
-runs mypy over the same paths `doit type_check` uses. It fails on any mypy error.
+`pyproject.toml`, changes the settings the variant declares, writes the result under
+`tmp_path` and runs mypy over the same paths `doit type_check` uses. It fails on any mypy error.
 
 It runs as an ordinary test, so `doit test`, `doit check` and the CI `test` jobs cover
 it. It is skipped on Windows: `doit type_check` runs only in the Linux `lint` job, and
@@ -233,6 +233,10 @@ that starts with the issue number. The current variants are:
 - `subclassing-any-off`: `disallow_subclassing_any = false` (#1299).
 - `doit-follow-untyped-imports`: `follow_untyped_imports = true` on the `doit.*`
   override (#1301).
+- `tests-as-package`: `explicit_package_bases = true`, `mypy_path = "src"` and
+  `ignore_missing_imports = true`, which model `tests/` as a package where bare-name
+  helper imports resolve to `Any`, so a shipped test that returns one fails
+  `no-any-return` (#1351).
 
 ### Action pinning and workflow permissions
 
