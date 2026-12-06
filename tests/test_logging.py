@@ -157,6 +157,41 @@ class TestStructuredFileFormatter:
         assert "ValueError: Test error" in data["exception"]
         assert "Traceback" in data["exception"]
 
+    def test_format_with_extra_fields(self) -> None:
+        """A record carrying extra_fields has them under the "extra" key."""
+        formatter = StructuredFileFormatter()
+        record = logging.LogRecord(
+            name="test",
+            level=logging.INFO,
+            pathname="test.py",
+            lineno=10,
+            msg="With extras",
+            args=(),
+            exc_info=None,
+        )
+        record.extra_fields = {"user": "alice", "attempt": 3}
+
+        data = json.loads(formatter.format(record))
+
+        assert data["extra"] == {"user": "alice", "attempt": 3}
+
+    def test_format_without_extra_fields_omits_extra(self) -> None:
+        """A record without extra_fields produces no "extra" key."""
+        formatter = StructuredFileFormatter()
+        record = logging.LogRecord(
+            name="test",
+            level=logging.INFO,
+            pathname="test.py",
+            lineno=10,
+            msg="Plain",
+            args=(),
+            exc_info=None,
+        )
+
+        data = json.loads(formatter.format(record))
+
+        assert "extra" not in data
+
 
 class TestSetupLogging:
     """Tests for setup_logging function."""
