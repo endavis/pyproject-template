@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796590954419,
+  "lastUpdate": 1796592952106,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27376,6 +27376,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3174447261941466e-7",
             "extra": "mean: 1.6531680734544951 usec\nrounds: 62838"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cb8947d17be22ac679e58d19ae736f1dcebd7b33",
+          "message": "test: cover StructuredFileFormatter extra_fields so its mutants die (merges PR #1359, addresses #1358)\n\nNo test gave StructuredFileFormatter.format a record that carries\nextra_fields, so six mutants of that branch survived the mutation run:\n`__mutmut_21`, `25`, `26`, `27`, `28` and `29`. They break the hasattr\ncheck or the \"extra\" key and its value. A new test asserts that the\nfields come out under \"extra\", and a second asserts that a plain\nrecord has no \"extra\" key. A targeted mutmut run now reports all 30\nformat mutants killed. src/ is unchanged.\n\nAddresses #1358\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-06T21:35:17Z",
+          "tree_id": "c6f9a505fe3af28a5f85420b2f6fb1c1c94ef40e",
+          "url": "https://github.com/endavis/pyproject-template/commit/cb8947d17be22ac679e58d19ae736f1dcebd7b33"
+        },
+        "date": 1796592950686,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 13181470.957574666,
+            "unit": "iter/sec",
+            "range": "stddev: 9.286643312540456e-9",
+            "extra": "mean: 75.86406731225662 nsec\nrounds: 118582"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 14164841.067461157,
+            "unit": "iter/sec",
+            "range": "stddev: 7.0304066043616775e-9",
+            "extra": "mean: 70.59733287775148 nsec\nrounds: 147646"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 10337451.592590848,
+            "unit": "iter/sec",
+            "range": "stddev: 8.073179998671414e-9",
+            "extra": "mean: 96.73564040838936 nsec\nrounds: 105175"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3729074.955349712,
+            "unit": "iter/sec",
+            "range": "stddev: 3.198891254516493e-8",
+            "extra": "mean: 268.1630195084722 nsec\nrounds: 197903"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 838249.5968346269,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1261164323340946e-7",
+            "extra": "mean: 1.1929621007587359 usec\nrounds: 90139"
           }
         ]
       }
