@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796590754906,
+  "lastUpdate": 1796590954419,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27317,6 +27317,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 5.423023627636633e-7",
             "extra": "mean: 2.2898141410352517 usec\nrounds: 46708"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2f76ca728ebf7172139975c7dd87db1cdba16b83",
+          "message": "feat: keep one issue listing the mutants that survive the weekly mutation run (merges PR #1353, addresses #1352)\n\n* feat: keep one issue listing the mutants that survive the weekly mutation run\n\nA new `report` job in mutation.yml runs after a successful `mutate` job.\nIt downloads the mutation-results artifact and runs tools/mutation_issue.py,\nwhich keeps a single open `automated` issue listing the `survived` and\n`no tests` mutants. If that issue exists, the job rewrites its body and\ncomments. If not, it creates one. When no mutant survives, it closes the\nissue. `issues: write` is granted only to the `report` job.\n\nAddresses #1352\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\n* fix: drop the nosec for bandit IDs already skipped project-wide\n\nAddresses #1352\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-06T21:01:53Z",
+          "tree_id": "81eed567f87f5007d58d7a8b1bc309a91ee7bf8c",
+          "url": "https://github.com/endavis/pyproject-template/commit/2f76ca728ebf7172139975c7dd87db1cdba16b83"
+        },
+        "date": 1796590952972,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10122990.801074568,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0393928377221794e-8",
+            "extra": "mean: 98.78503494183248 nsec\nrounds: 102313"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10420708.137444396,
+            "unit": "iter/sec",
+            "range": "stddev: 8.94561158553499e-9",
+            "extra": "mean: 95.96276825053108 nsec\nrounds: 104669"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8026349.934177739,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0558050728998774e-8",
+            "extra": "mean: 124.58963391837776 nsec\nrounds: 82386"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2943614.5820739334,
+            "unit": "iter/sec",
+            "range": "stddev: 4.93774224539004e-8",
+            "extra": "mean: 339.71838775694835 nsec\nrounds: 193499"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 604899.1727201571,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3174447261941466e-7",
+            "extra": "mean: 1.6531680734544951 usec\nrounds: 62838"
           }
         ]
       }
