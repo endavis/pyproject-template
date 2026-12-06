@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796592952106,
+  "lastUpdate": 1796594383138,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27435,6 +27435,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.1261164323340946e-7",
             "extra": "mean: 1.1929621007587359 usec\nrounds: 90139"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4f7e324cb143e3f463f58fd025ae328a1323952b",
+          "message": "fix: type-check shipped tests where tests/ is a package (merges PR #1360, addresses #1351)\n\nWhen tests/ has an __init__.py, mypy cannot resolve the bare-name\nhelper imports hook_loader and doc_scan. With ignore_missing_imports\nthey become Any, and four shipped test helpers that return their results\nfail warn_return_any (no-any-return): `_load_hook`,\n`_points_into_an_excluded_path`, `_markdown_files` and `_resolve_named`.\nEach one now binds the result to an annotated local before returning it.\n\ntest_mypy_config_variants.py gains a tests-as-package variant. It sets\nexplicit_package_bases, mypy_path = \"src\" and ignore_missing_imports,\nwhich models that layout, so the template catches the error itself. A\nvariant now declares how many settings it changes, and a self-test\nchecks that count.\n\nAddresses #1351\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-06T21:59:02Z",
+          "tree_id": "89a18a80639e3171766eb374405a09be47c7ac8f",
+          "url": "https://github.com/endavis/pyproject-template/commit/4f7e324cb143e3f463f58fd025ae328a1323952b"
+        },
+        "date": 1796594381574,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9720082.961195568,
+            "unit": "iter/sec",
+            "range": "stddev: 1.000327446680001e-8",
+            "extra": "mean: 102.8797803467513 nsec\nrounds: 103800"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9530565.450593598,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1786195089627238e-8",
+            "extra": "mean: 104.92556870670423 nsec\nrounds: 105441"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7272878.1094149165,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6871460517559604e-8",
+            "extra": "mean: 137.49714830301855 nsec\nrounds: 83417"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2880403.2243460226,
+            "unit": "iter/sec",
+            "range": "stddev: 6.716486069281256e-8",
+            "extra": "mean: 347.1736149812996 nsec\nrounds: 190187"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 588730.2718205245,
+            "unit": "iter/sec",
+            "range": "stddev: 2.5318157770741825e-7",
+            "extra": "mean: 1.6985707171260456 usec\nrounds: 61886"
           }
         ]
       }
