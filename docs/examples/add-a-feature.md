@@ -36,11 +36,11 @@ branching, runtime code, tests, documentation, and the PR process.
 
 ## Step 1: Create an Issue
 
-Every change starts with a GitHub issue. Use the `doit issue` task to create
+Every change starts with a GitHub issue. Use the `doit issue_create` task to create
 one with the correct labels and template sections:
 
 ```bash
-doit issue --type=feat --title="feat: add farewell command" \
+doit issue_create --type=feat --title="feat: add farewell command" \
   --body="## Problem
 Users can greet but cannot say goodbye.
 
@@ -234,7 +234,7 @@ def test_farewell_help() -> None:
 Run the full check suite before committing:
 
 ```bash
-doit check
+doit code_check
 ```
 
 This runs linting (ruff), type checking (mypy), tests (pytest), and security
@@ -263,14 +263,14 @@ Stage, commit (with a conventional commit message), and push:
 
 ```bash
 git add .
-doit commit   # interactive prompt enforces conventional format
+doit code_commit   # interactive prompt enforces conventional format
 git push -u origin feat/NNN-add-farewell
 ```
 
 Then create the PR:
 
 ```bash
-doit pr --title="feat: add farewell command" \
+doit pr_create --title="feat: add farewell command" \
   --body="## Summary
 - Add \`farewell()\` function in \`farewell.py\`
 - Add \`farewell\` CLI subcommand
@@ -304,7 +304,7 @@ doit pr_merge
 5. **Tests ship with code.** Creating code means creating tests -- no
    exceptions. Follow existing patterns in `tests/`.
 
-6. **`doit check` before committing.** Catches lint, type, test, and security
+6. **`doit code_check` before committing.** Catches lint, type, test, and security
    issues locally before CI does.
 
 7. **Conventional commits.** `feat:`, `fix:`, `refactor:`, `docs:`, etc.

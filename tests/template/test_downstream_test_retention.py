@@ -230,7 +230,7 @@ def _repo_root_reads(source: str) -> set[str]:
     """Return relative paths built from ``REPO_ROOT / "a" / "b"`` chains.
 
     Anchored to the repo root deliberately. References inside ``tmp_path``
-    fixtures are how several tests assert the *absent* case (``task_lint``
+    fixtures are how several tests assert the *absent* case (``task_code_lint``
     includes ``bootstrap.py`` iff it exists), and docstrings cite shed files by
     name; neither is a real dependency, and a plain substring scan flags six
     such false positives.

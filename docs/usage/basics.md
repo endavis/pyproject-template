@@ -46,13 +46,13 @@ This section is for developers working on the project.
 
 ```bash
 # Run tests (parallel)
-doit test
+doit code_test
 
 # Run all quality checks
-uv run doit check
+uv run doit code_check
 
 # Format code
-uv run doit format
+uv run doit code_format
 
 # Build documentation
 uv run doit docs_serve
@@ -70,11 +70,11 @@ uv run doit list
 
 ```bash
 # Run tests with parallel execution
-uv run doit test
+uv run doit code_test
 # per-test output: uv run pytest -n auto -v
 
 # Run tests with coverage report
-uv run doit coverage
+uv run doit code_coverage
 
 # Run specific test file
 uv run pytest tests/test_example.py -v
@@ -87,32 +87,32 @@ uv run pytest tests/test_example.py::test_version -v
 
 ```bash
 # Format code (ruff format + ruff check --fix)
-uv run doit format
+uv run doit code_format
 
 # Check formatting without changes
-uv run doit format_check
+uv run doit code_format_check
 
 # Run linting
-uv run doit lint
+uv run doit code_lint
 
 # Run type checking
-uv run doit type_check
+uv run doit code_type_check
 
 # Run all checks (format, lint, type check, security, audit, spell, test)
-uv run doit check
+uv run doit code_check
 ```
 
 #### Security Tasks
 
 ```bash
 # Run security scan with bandit
-uv run doit security
+uv run doit code_security
 
 # Run dependency vulnerability audit
-uv run doit audit
+uv run doit deps_audit
 
 # Check for typos
-uv run doit spell_check
+uv run doit code_spell_check
 ```
 
 #### Documentation Tasks
@@ -145,23 +145,23 @@ uv run pre-commit run --all-files
 
 ```bash
 # Create GitHub issue (interactive - opens $EDITOR with template)
-uv run doit issue --type=feat       # For new features
-uv run doit issue --type=fix        # For bugs and defects
-uv run doit issue --type=refactor   # For code refactoring
+uv run doit issue_create --type=feat       # For new features
+uv run doit issue_create --type=fix        # For bugs and defects
+uv run doit issue_create --type=refactor   # For code refactoring
 
 # Create GitHub issue (non-interactive - for scripts/AI)
-uv run doit issue --type=feat --title="feat: add export" --body-file=issue.md
-uv run doit issue --type=feat --title="feat: add export" --body="## Problem\n..."
+uv run doit issue_create --type=feat --title="feat: add export" --body-file=issue.md
+uv run doit issue_create --type=feat --title="feat: add export" --body="## Problem\n..."
 
 # Create Pull Request (interactive - opens $EDITOR with template)
-uv run doit pr
+uv run doit pr_create
 
 # Create Pull Request (non-interactive - for scripts/AI)
-uv run doit pr --title="feat: add export" --body-file=pr.md
-uv run doit pr --title="feat: add export" --body="## Description\n..."
+uv run doit pr_create --title="feat: add export" --body-file=pr.md
+uv run doit pr_create --title="feat: add export" --body="## Description\n..."
 
 # Create draft PR
-uv run doit pr --draft
+uv run doit pr_create --draft
 ```
 
 Features:
@@ -195,7 +195,7 @@ doit pre_commit_install
 this project (see [Consumer Notes](../template/consumer-notes.md#re-run-doit-pre_commit_install)):
 either hook type ran `uv sync --all-extras --dev` automatically after a `git pull` or branch switch,
 which meant checking out a branch you had not reviewed could run that branch's dependency set and
-build before you looked at it (#1033). `doit check` and `doit test` now warn instead — "`uv.lock`
+build before you looked at it (#1033). `doit code_check` and `doit code_test` now warn instead — "`uv.lock`
 changed — run: `doit install_dev`" — without failing, so you still get the reminder on a branch
 you've chosen to run `doit` on.
 
@@ -366,12 +366,12 @@ def task_full_check():
     return {
         "actions": [success_message],  # Run after all deps complete
         "task_dep": [
-            "format_check",
-            "lint",
-            "type_check",
-            "test",
-            "security",
-            "spell_check",
+            "code_format_check",
+            "code_lint",
+            "code_type_check",
+            "code_test",
+            "code_security",
+            "code_spell_check",
         ],
         "title": title_with_actions,
     }
@@ -382,7 +382,7 @@ def task_build_all():
         "actions": [
             lambda: print("✓ All builds complete!"),
         ],
-        "task_dep": ["build", "docs_build"],
+        "task_dep": ["package_build", "docs_build"],
         "title": title_with_actions,
     }
 ```
@@ -518,7 +518,7 @@ from doit.tools import title_with_actions
 
 console = Console()
 
-def task_benchmark():
+def task_benchmark_run():
     """Run performance benchmarks and generate report."""
 
     def run_benchmarks(suite="all"):
@@ -569,8 +569,8 @@ def task_benchmark():
 
 Usage:
 ```bash
-doit benchmark                  # Run all benchmarks
-doit benchmark --suite api      # Run API benchmarks only
+doit benchmark_run                  # Run all benchmarks
+doit benchmark_run --suite api      # Run API benchmarks only
 doit list                       # See the task description
 ```
 
@@ -585,8 +585,8 @@ doit list                       # See the task description
 
 3. **Format and check**:
    ```bash
-   uv run doit format
-   uv run doit check
+   uv run doit code_format
+   uv run doit code_check
    ```
 
 4. **Commit** (pre-commit hooks run automatically):
@@ -606,16 +606,16 @@ To run the same checks that CI runs:
 
 ```bash
 # Format check (what CI runs)
-doit format_check
+doit code_format_check
 
 # Linting
-doit lint
+doit code_lint
 
 # Type checking
-doit type_check
+doit code_type_check
 
 # Tests with coverage
-doit coverage
+doit code_coverage
 ```
 
 ### Updating Dependencies
@@ -625,11 +625,11 @@ doit coverage
 uv pip list --outdated
 
 # Update dependencies and run tests
-uv run doit update_deps
+uv run doit deps_update
 
 # Or manually:
 uv sync --all-extras --dev --upgrade
-uv run doit check
+uv run doit code_check
 ```
 
 ### Building Documentation
@@ -667,8 +667,8 @@ A release goes through a pull request:
 
 ```bash
 # Open a release PR (commitizen-powered)
-uv run doit release
-uv run doit release --prerelease=alpha   # a pre-release for TestPyPI: alpha, beta or rc
+uv run doit release_create
+uv run doit release_create --prerelease=alpha   # a pre-release for TestPyPI: alpha, beta or rc
 
 # After the PR merges: tag main and push the tag
 uv run doit release_tag
@@ -678,7 +678,7 @@ Notes:
 - Versions are derived from git tags via hatch-vcs; no manual edits to `pyproject.toml` or `_version.py` are required.
 - Production tags look like `v1.0.0`. Pre-release tags use the PEP 440 form commitizen writes, such as `v1.0.1a0`, and publish to TestPyPI only.
 
-`doit release` will:
+`doit release_create` will:
 1. Verify you're on the main branch
 2. Check for uncommitted changes
 3. Pull latest changes
@@ -776,7 +776,7 @@ uv run pre-commit clean
 
 ```bash
 # Deep clean all artifacts
-uv run doit cleanup
+uv run doit code_cleanup
 
 # Remove virtual environment and reinstall
 rm -rf .venv
@@ -805,7 +805,7 @@ uv run pre-commit install
 
 - Update docstrings when changing functions
 - Add examples for new features
-- Leave CHANGELOG.md to `doit release`, which writes it from the commit messages
+- Leave CHANGELOG.md to `doit release_create`, which writes it from the commit messages
 - Keep README.md up to date
 
 ### Git Commits

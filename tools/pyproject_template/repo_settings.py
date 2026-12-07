@@ -559,7 +559,7 @@ DEFAULT_LABELS_FILE = ".github/labels.yml"
 def sync_labels_from_file(repo_full: str, file: str = DEFAULT_LABELS_FILE) -> bool:
     """Reconcile the repository's labels against *file* (create AND update).
 
-    Runs ``uv run doit labels_sync`` in the project's own environment instead
+    Runs ``uv run doit repo_labels_sync`` in the project's own environment instead
     of :func:`replicate_labels`'s create-only copy. ``replicate_labels`` never
     updated a label that already existed on the target repo -- its ``POST``
     failed with 422, which the ``except`` block swallowed, so a label kept its
@@ -585,19 +585,19 @@ def sync_labels_from_file(repo_full: str, file: str = DEFAULT_LABELS_FILE) -> bo
 
     if shutil.which("uv") is None or not Path(file).is_file():
         Logger.warning(
-            f"Cannot run `doit labels_sync` (uv or {file} missing); "
+            f"Cannot run `doit repo_labels_sync` (uv or {file} missing); "
             "falling back to a create-only copy of the template's labels."
         )
         return replicate_labels(repo_full)
 
     result = subprocess.run(
-        ["uv", "run", "doit", "labels_sync", f"--file={file}"],
+        ["uv", "run", "doit", "repo_labels_sync", f"--file={file}"],
         env={**os.environ, "GH_REPO": repo_full},
         check=False,
     )
     if result.returncode != 0:
-        Logger.warning(f"`doit labels_sync` failed (exit {result.returncode})")
-        Logger.info(f"Reconcile labels manually: uv run doit labels_sync --file={file}")
+        Logger.warning(f"`doit repo_labels_sync` failed (exit {result.returncode})")
+        Logger.info(f"Reconcile labels manually: uv run doit repo_labels_sync --file={file}")
         return False
 
     Logger.success("Labels reconciled")
@@ -703,7 +703,7 @@ def update_all_repo_settings(
        adopting that workflow -- a fresh repository created from the
        template never did, so this is a no-op there. See issues #431, #1034.
     6. :func:`sync_labels_from_file` -- reconciles (creates *and* updates)
-       labels against ``.github/labels.yml`` via ``doit labels_sync``,
+       labels against ``.github/labels.yml`` via ``doit repo_labels_sync``,
        falling back to the create-only :func:`replicate_labels` when that
        cannot run.
     7. :func:`enable_github_pages`

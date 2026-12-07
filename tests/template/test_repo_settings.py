@@ -402,7 +402,7 @@ class TestSyncLabelsFromFile:
             assert sync_labels_from_file("user/repo", file=labels_file) is True
 
         args, kwargs = mock_run.call_args
-        assert args[0] == ["uv", "run", "doit", "labels_sync", f"--file={labels_file}"]
+        assert args[0] == ["uv", "run", "doit", "repo_labels_sync", f"--file={labels_file}"]
         assert kwargs["env"]["GH_REPO"] == "user/repo"
 
     def test_returns_false_when_labels_sync_fails(self, labels_file: str) -> None:

@@ -2,9 +2,9 @@
 
 `docs/template/migration.md` used to name the files to copy. That inclusion list
 drifted: it never mentioned `tools/`, which `dodo.py` imports, so a migration
-performed by following only the guide could not run `doit check` at all, and it
+performed by following only the guide could not run `doit code_check` at all, and it
 copied `.github/workflows/` while omitting the issue and PR templates that
-`doit issue` and `doit pr` read (#789).
+`doit issue_create` and `doit pr_create` read (#789).
 
 Step 2 is now "copy everything except", which is only as good as its exclusion
 list. These tests hold that list to the `rsync` command printed beside it, and
@@ -26,9 +26,11 @@ GUIDE = REPO_ROOT / "docs" / "template" / "migration.md"
 # Listed as decisions rather than a blanket "nothing else is excluded" so that
 # adding a legitimate exclusion stays possible without deleting the check.
 REQUIRED_BY_LATER_STEPS: dict[str, str] = {
-    "tools": "dodo.py imports tools.doit; without it `doit check` cannot run (step 10)",
+    "tools": "dodo.py imports tools.doit; without it `doit code_check` cannot run (step 10)",
     "dodo.py": "defines every doit task the guide invokes",
-    ".github": "doit issue reads ISSUE_TEMPLATE/, doit pr reads pull_request_template.md",
+    ".github": (
+        "doit issue_create reads ISSUE_TEMPLATE/, doit pr_create reads pull_request_template.md"
+    ),
     "pyproject.toml": "merged in step 5; carries the tool configuration",
     "mkdocs.yml": "the documentation site built in step 9",
     ".pre-commit-config.yaml": "installed in step 10",
@@ -102,7 +104,7 @@ def test_the_copy_keeps_what_later_steps_invoke() -> None:
     """Nothing a later step depends on may be excluded.
 
     This is #789 stated as an assertion: the previous guide omitted `tools/`,
-    and the failure only surfaced at step 10 when `doit check` could not import
+    and the failure only surfaced at step 10 when `doit code_check` could not import
     `tools.doit`.
     """
     excluded = {raw.rstrip("/") for raw in _table_excludes()}

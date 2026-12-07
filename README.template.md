@@ -109,8 +109,8 @@ A release goes through a pull request. Run both steps from `main`.
 
 **1. Open the release PR:**
 ```bash
-doit release                     # Production release (PyPI)
-doit release --prerelease=alpha  # Pre-release (TestPyPI): alpha, beta or rc
+doit release_create                     # Production release (PyPI)
+doit release_create --prerelease=alpha  # Pre-release (TestPyPI): alpha, beta or rc
 ```
 This automated task will:
 1.  Calculate the next version based on conventional commits.
@@ -162,27 +162,27 @@ doit list
 
 ```bash
 # Testing
-doit test          # Run tests (parallel execution with pytest-xdist)
-doit coverage      # Run tests with coverage report
+doit code_test          # Run tests (parallel execution with pytest-xdist)
+doit code_coverage      # Run tests with coverage report
 
 # Code Quality
-doit format        # Format code with ruff
-doit lint          # Run linting
-doit type_check    # Run type checking with mypy
-doit check         # Run ALL checks (format, lint, type check, security, audit, spell, test)
+doit code_format        # Format code with ruff
+doit code_lint          # Run linting
+doit code_type_check    # Run type checking with mypy
+doit code_check         # Run ALL checks (format, lint, type check, security, audit, spell, test)
 
 # Security
-doit security      # Run security scan with bandit
-doit audit         # Run dependency vulnerability audit
-doit spell_check   # Check for typos with codespell
-doit licenses      # Check licenses of dependencies
+doit code_security      # Run security scan with bandit
+doit deps_audit         # Run dependency vulnerability audit
+doit code_spell_check   # Check for typos with codespell
+doit deps_licenses      # Check licenses of dependencies
 
 # Code Formatting
-doit fmt_pyproject # Format pyproject.toml with pyproject-fmt
+doit pyproject_format # Format pyproject.toml with pyproject-fmt
 
 # Version Management (Commitizen)
-doit commit        # Interactive commit with conventional format
-doit release       # Open a release PR (--prerelease=alpha|beta|rc for TestPyPI)
+doit code_commit        # Interactive commit with conventional format
+doit release_create       # Open a release PR (--prerelease=alpha|beta|rc for TestPyPI)
 doit release_tag   # Tag main after the release PR merges
 
 # Documentation
@@ -191,8 +191,8 @@ doit docs_build    # Build documentation site
 doit docs_deploy   # Deploy docs to GitHub Pages
 
 # Maintenance
-doit cleanup       # Clean build artifacts and caches
-doit update_deps   # Update dependencies and run tests
+doit code_cleanup       # Clean build artifacts and caches
+doit deps_update   # Update dependencies and run tests
 ```
 
 See the [Usage Guide](docs/usage/basics.md) for comprehensive documentation of all development workflows.
@@ -201,10 +201,10 @@ See the [Usage Guide](docs/usage/basics.md) for comprehensive documentation of a
 
 ```bash
 # Run all tests (parallel execution - fast!)
-doit test
+doit code_test
 
 # Run with coverage
-doit coverage
+doit code_coverage
 
 # View coverage report
 open tmp/htmlcov/index.html
@@ -239,7 +239,7 @@ This project includes comprehensive tooling:
 Run all quality checks:
 
 ```bash
-doit check
+doit code_check
 ```
 
 ### Pre-commit Hooks
@@ -283,7 +283,7 @@ This project supports **Claude Code**, **GitHub Copilot CLI**, **Codex CLI**, an
 
 - **AGENTS.md** - Instructions and protocols for AI agents
 - **Dangerous command blocking** - Hooks prevent destructive operations (force push to main, branch deletion, etc.)
-- **Workflow automation** - `doit issue` and `doit pr` for GitHub operations
+- **Workflow automation** - `doit issue_create` and `doit pr_create` for GitHub operations
 
 See [AI Agent Setup](docs/development/AI_SETUP.md) and [AI Command Blocking](docs/development/ai/command-blocking.md) for details.
 
@@ -292,7 +292,7 @@ See [AI Agent Setup](docs/development/AI_SETUP.md) and [AI Command Blocking](doc
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Make your changes
-4. Run tests and checks (`doit check`)
+4. Run tests and checks (`doit code_check`)
 5. Commit your changes (`git commit -m 'Add amazing feature'`)
 6. Push to the branch (`git push origin feature/amazing-feature`)
 7. Open a Pull Request

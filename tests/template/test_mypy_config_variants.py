@@ -12,7 +12,7 @@ Two regressions slipped through that way:
 
 Each variant in ``VARIANTS`` reads the live ``[tool.mypy]`` table, changes the
 settings its ``settings`` field declares, and runs mypy over the same paths
-``doit type_check`` uses.
+``doit code_type_check`` uses.
 
 This test is template-owned (ADR-9017): it reads the template's own pyproject
 and is shed on configuration.
@@ -37,7 +37,7 @@ from typing import Any
 
 import pytest
 
-from tools.doit.quality import task_type_check
+from tools.doit.quality import task_code_type_check
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,7 +46,7 @@ MypyConfig = dict[str, Any]
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32",
     reason=(
-        "doit type_check runs only in the Linux lint job, and mypy evaluates "
+        "doit code_type_check runs only in the Linux lint job, and mypy evaluates "
         "sys.platform branches for the host with warn_unreachable on"
     ),
 )
@@ -158,9 +158,9 @@ def _to_mypy_toml(cfg: MypyConfig) -> str:
 
 
 def _type_check_paths(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Return the paths ``doit type_check`` passes to mypy."""
+    """Return the paths ``doit code_type_check`` passes to mypy."""
     monkeypatch.chdir(REPO_ROOT)
-    action = task_type_check()["actions"][0]
+    action = task_code_type_check()["actions"][0]
     assert isinstance(action, str)
     tokens = shlex.split(action)
     assert tokens[:3] == ["uv", "run", "mypy"]
