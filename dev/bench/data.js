@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796594383138,
+  "lastUpdate": 1796637827278,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27494,6 +27494,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.5318157770741825e-7",
             "extra": "mean: 1.6985707171260456 usec\nrounds: 61886"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ae2b35f78ed6a2935f72639514dc7f4062fe504f",
+          "message": "chore: give each ecosystem's dependabot catch-all group a distinct name (merges PR #1364, addresses #1363)\n\nThe uv and github-actions blocks both named their catch-all group\nminor-and-patch, so each week's two PRs read like duplicates. Rename them\nuv-minor-and-patch and actions-minor-and-patch, and add a test that no\ngroup name repeats across ecosystems.\n\nAddresses #1363\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T10:03:08Z",
+          "tree_id": "1f59bbe018b29c9d91b2d019428147f552fdbcad",
+          "url": "https://github.com/endavis/pyproject-template/commit/ae2b35f78ed6a2935f72639514dc7f4062fe504f"
+        },
+        "date": 1796637826196,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8111165.864665514,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1628195365645986e-8",
+            "extra": "mean: 123.28683899268749 nsec\nrounds: 83872"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8351714.075038209,
+            "unit": "iter/sec",
+            "range": "stddev: 3.5972012004501044e-8",
+            "extra": "mean: 119.73589984226382 nsec\nrounds: 87482"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5461563.733779077,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4661480726420275e-8",
+            "extra": "mean: 183.09774429896828 nsec\nrounds: 55823"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2156281.6415675986,
+            "unit": "iter/sec",
+            "range": "stddev: 6.269741491136889e-8",
+            "extra": "mean: 463.7613105461531 nsec\nrounds: 186220"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 457205.0810439684,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9748248537744022e-7",
+            "extra": "mean: 2.1872022894335075 usec\nrounds: 47610"
           }
         ]
       }
