@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796642757394,
+  "lastUpdate": 1796645015788,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27730,6 +27730,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.210762521738143e-7",
             "extra": "mean: 1.157821838500153 usec\nrounds: 91183"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cff4fcba9394015b8f92593537a60a5c918b05b1",
+          "message": "docs: fix nonexistent doit tasks in the development guide (merges PR #1374, addresses #1373)\n\ndocs/deployment/development.md told readers to run `doit typecheck` and\n`doit fmt`, which never existed; they are now `doit code_type_check` and\n`doit code_format`. Add tests/test_doc_doit_commands.py, which fails when\na fenced shell block or inline code span in the shipped docs runs a doit\ntask that is neither a discovered task nor a doit built-in, with a small\nallowlist for tutorial example tasks.\n\nAddresses #1373\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T12:02:52Z",
+          "tree_id": "3ec30c10d92fdcdd7b72b7eb7f52539a3f529b8e",
+          "url": "https://github.com/endavis/pyproject-template/commit/cff4fcba9394015b8f92593537a60a5c918b05b1"
+        },
+        "date": 1796645013743,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9451200.509103086,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5505170417936657e-8",
+            "extra": "mean: 105.80666435304519 nsec\nrounds: 99414"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9766714.39592338,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5056831100872266e-8",
+            "extra": "mean: 102.38857812995937 nsec\nrounds: 102323"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7014409.100903385,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6995641051212674e-8",
+            "extra": "mean: 142.5636836424625 nsec\nrounds: 73202"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2638040.815218135,
+            "unit": "iter/sec",
+            "range": "stddev: 6.901809395324475e-8",
+            "extra": "mean: 379.06919189091917 nsec\nrounds: 187442"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 574704.4553993652,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9583823917902656e-7",
+            "extra": "mean: 1.7400247911860969 usec\nrounds: 60820"
           }
         ]
       }
