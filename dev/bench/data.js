@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796640150466,
+  "lastUpdate": 1796641408289,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27612,6 +27612,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.982243126982509e-7",
             "extra": "mean: 1.639192743481459 usec\nrounds: 63598"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9f5a4e20caa2ad556d1d0646a73748b7234f621b",
+          "message": "feat: add doit repo_actions_policy and run it during repo setup (merges PR #1371, addresses #1369)\n\nPublic repositories need an Actions event policy that allows\npull_request_target for the two dependabot workflows, or both end in\nstartup_failure (#1367). Add a shipped, idempotent `doit\nrepo_actions_policy` task that derives allowed_events from the workflows'\n`on:` blocks and creates, updates or leaves the policy alone (--dry-run\npreviews). The template-owned setup runs it: update_all_repo_settings\nafter branch protection, and setup_repo.py after the clone, since it\nneeds a checkout and an environment.\n\nThe list endpoint returns conditions and rules as null, so the task\nreads the matching policy by id before comparing. The update verb (PUT)\nis unverified and isolated in _update_actions_policy().\n\nAddresses #1369\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T11:02:47Z",
+          "tree_id": "d83b4d3715544882b7bbe71e0e9f0eea08e39ecf",
+          "url": "https://github.com/endavis/pyproject-template/commit/9f5a4e20caa2ad556d1d0646a73748b7234f621b"
+        },
+        "date": 1796641406716,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9968508.007504053,
+            "unit": "iter/sec",
+            "range": "stddev: 9.558873544332483e-9",
+            "extra": "mean: 100.31591480362198 nsec\nrounds: 102000"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10490825.859993469,
+            "unit": "iter/sec",
+            "range": "stddev: 9.988808296392263e-9",
+            "extra": "mean: 95.32138016068664 nsec\nrounds: 104669"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8258231.254751839,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0186555861096522e-8",
+            "extra": "mean: 121.0913050448416 nsec\nrounds: 84840"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2957412.909824222,
+            "unit": "iter/sec",
+            "range": "stddev: 4.227759363785698e-8",
+            "extra": "mean: 338.13337213687777 nsec\nrounds: 193499"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 591203.1795126952,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2674390447664848e-7",
+            "extra": "mean: 1.6914658693552012 usec\nrounds: 61373"
           }
         ]
       }
