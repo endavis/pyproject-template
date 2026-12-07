@@ -238,9 +238,12 @@ its members, so a grouped patch bump still qualifies.
 
 ### Minor and patch catch-all
 
-Each ecosystem also has a last group, `minor-and-patch`, matching `*` with
+Each ecosystem also has a last group, `uv-minor-and-patch` and
+`actions-minor-and-patch`, matching `*` with
 `update-types: ["minor", "patch"]`, so a weekly batch arrives as one PR rather
-than one per dependency. The reason is rebase churn: the `main` ruleset's
+than one per dependency. Groups are scoped per ecosystem, so each week can
+bring one such PR per ecosystem; the names differ so the two PRs do not read as
+duplicates. The reason is rebase churn: the `main` ruleset's
 `strict` setting makes every merge leave the other open PRs behind, and
 Dependabot rebases and re-runs CI on all of them (see
 [Dependabot rebases on its own](#dependabot-rebases-on-its-own)). With N PRs
