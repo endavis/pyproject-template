@@ -72,6 +72,64 @@ Both workflows share the same `<!-- dependabot-automerge:status -->` sticky
 comment marker, so toggling the block updates the existing comment instead of
 producing a thread of status messages.
 
+## Required Actions event policy
+
+Both workflows trigger on `pull_request_target`, which GitHub blocks by
+default on public repositories that have no Actions event policy allowing it
+(see GitHub's
+[Securely using `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)).
+Without the policy, every run ends in `startup_failure` with no jobs, and
+`gh run view <id>` shows only *"This run likely failed because of a workflow
+file issue."* No PR gets `ready-to-merge` or auto-merge, and the
+`automerge-blocked` opt-out does nothing. This repository hit it from
+2026-12-06 until the policy was added (issue #1367).
+
+Create the policy once per repository, as a repo admin. Scope it to the two
+workflow files, so it changes nothing for the others:
+
+```bash
+gh api --method POST 'repos/{owner}/{repo}/actions/policies' --input - <<'JSON'
+{
+  "name": "Dependabot workflows may use pull_request_target",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [
+        ".github/workflows/dependabot-automerge.yml",
+        ".github/workflows/dependabot-blocked-label.yml"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": {"allowed_events": ["pull_request_target"]}
+    }
+  ]
+}
+JSON
+```
+
+The created policy's `_links.html` points to its page under the repository's
+Actions settings (`/settings/actions/rules/<id>`). The call needs a token that
+can administer the repository's Actions settings: a personal access token
+without that right gets HTTP 403, *"Resource not accessible by personal access
+token"*, while the `gh auth login` web-flow token of a repo admin works.
+
+- **Check it:** `gh api 'repos/{owner}/{repo}/actions/policies'` lists the
+  policy.
+- **Undo it:** `gh api --method DELETE 'repos/{owner}/{repo}/actions/policies/<id>'`.
+- **Keep the events in step.** The policy lists the events the two files may
+  start on. An event added to either file's `on:` block must also be added to
+  `allowed_events`, or runs on it will not start.
+
+A run blocked before the policy existed cannot be re-run. To re-evaluate an
+open dependabot PR, have Dependabot push to it: post `@dependabot recreate`
+(or `@dependabot rebase` when the branch is behind `main`) from a real user
+account. Closing and reopening the PR starts the workflow, but its job is
+skipped, because it runs only when the actor is `dependabot[bot]`.
+
 ## Required GitHub App configuration
 
 The auto-merge workflow applies the `ready-to-merge` label using a **GitHub

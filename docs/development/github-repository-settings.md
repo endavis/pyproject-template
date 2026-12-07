@@ -406,5 +406,6 @@ configuration:
 3. **Variables and secrets** -- Optionally set `CODECOV_ENABLED=true` ([Codecov opt-in](#codecov-opt-in)) and add release app credentials
 4. **CODEOWNERS** -- Replace `@username` with the actual owner
 5. **Dependabot** -- Verify Dependabot is enabled in repository settings
+6. **Actions event policy** (public repositories) -- Allow `pull_request_target` for the two dependabot workflows, or auto-merge never starts. See [Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy)
 
 For the full post-setup checklist, see the [New Project Setup](../template/new-project.md) guide.
