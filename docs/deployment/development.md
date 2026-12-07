@@ -134,13 +134,13 @@ doit code_test
 
 # Run linting and type checks
 doit code_lint
-doit typecheck
+doit code_type_check
 
 # Run all checks
 doit code_check
 
 # Format code
-doit fmt
+doit code_format
 ```
 
 ### Direct Python Execution
@@ -171,7 +171,7 @@ python -m __PACKAGE_NAME__
 
 3. **Format and lint** before committing:
    ```bash
-   doit fmt
+   doit code_format
    doit code_check
    ```
 
@@ -327,7 +327,7 @@ warn instead — without failing — when the environment has drifted from `uv.l
 
 ```bash
 # Run mypy
-doit typecheck
+doit code_type_check
 
 # Or directly
 uv run mypy src/
@@ -347,7 +347,7 @@ uv run ruff check --fix src/
 
 ```bash
 # Format code
-doit fmt
+doit code_format
 
 # Check format without changing
 doit code_format_check
