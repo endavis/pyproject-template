@@ -38,7 +38,7 @@ doit <task_name>
 | [Security](#security-tasks) | `security`, `audit`, `licenses`, `sbom` | Security scanning and SBOM |
 | [Documentation](#documentation-tasks) | `docs_serve`, `docs_build`, `docs_deploy`, `docs_toc` | Documentation management |
 | [Dependencies](#dependency-tasks) | `install`, `install_dev`, `update_deps` | Package management |
-| [GitHub Workflow](#github-workflow-tasks) | `issue`, `pr`, `pr_merge`, `adr`, `labels_sync`, `delegation_context`, `ci_timings`, `agent_cmd`, `env_create`, `env_list`, `publish_setup` | Issue, PR, and environment management |
+| [GitHub Workflow](#github-workflow-tasks) | `issue`, `pr`, `pr_merge`, `adr`, `labels_sync`, `repo_actions_policy`, `delegation_context`, `ci_timings`, `agent_cmd`, `env_create`, `env_list`, `publish_setup` | Issue, PR, and environment management |
 | [Release](#release-tasks) | `release`, `release_tag`, `publish` | Version and release management |
 | [Version](#version-tasks) | `bump`, `changelog` | Version bumping and changelog |
 | [Setup](#setup-tasks) | `pre_commit_install`, `completions`, `install_direnv`, `install_jq`, `worktree` | Development environment |
@@ -900,6 +900,33 @@ doit labels_sync --file=.github/labels.custom.yml
 - `--file=<path>`: Path to the labels file (default `.github/labels.yml`).
 
 See [GitHub Repository Settings → Labels](github-repository-settings.md#labels) for the canonical label list and the file schema.
+
+---
+
+### `repo_actions_policy`
+
+Create or update the repository Actions event policy the two dependabot workflows need (idempotent).
+
+```bash
+# Preview the planned create/update, no write call
+doit repo_actions_policy --dry-run
+
+# Create the policy, or update it when it differs
+doit repo_actions_policy
+```
+
+**What it does:**
+- Reads the `on:` block of `.github/workflows/dependabot-automerge.yml` and `.github/workflows/dependabot-blocked-label.yml` and builds the policy body, with `allowed_events` as the union of their events.
+- Lists the repository's policies (`gh api repos/{owner}/{repo}/actions/policies`) and looks for the one named in the body.
+- Creates it when missing, updates it when `enforcement`, the workflow paths or the allowed events differ, and makes no write call when it matches. Running twice is a no-op.
+- The update call (`PUT .../actions/policies/<id>`) is unverified; only the GET, POST and DELETE calls were checked against GitHub.
+
+**Token:** it needs a token that can administer the repository's Actions settings. A classic PAT got HTTP 403 "Resource not accessible by personal access token". On an HTTP 403 or 404 the task prints a hint and exits 1.
+
+**Options:**
+- `--dry-run`: Print the planned action, make no write call.
+
+See [Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy).
 
 ---
 

@@ -604,6 +604,52 @@ def sync_labels_from_file(repo_full: str, file: str = DEFAULT_LABELS_FILE) -> bo
     return True
 
 
+ACTIONS_POLICY_WORKFLOWS = (
+    ".github/workflows/dependabot-automerge.yml",
+    ".github/workflows/dependabot-blocked-label.yml",
+)
+ACTIONS_POLICY_DOC = "docs/development/dependabot-automerge.md#required-actions-event-policy"
+
+
+def configure_actions_event_policy(repo_full: str) -> bool:
+    """Create or update the Actions event policy the dependabot workflows need.
+
+    Runs ``uv run doit repo_actions_policy`` in the project's own environment, as
+    :func:`sync_labels_from_file` does for labels, so this module stays
+    standard-library-only. It never raises: a missing ``uv`` or workflow file, or a
+    failed run (for example a token without the right to administer Actions
+    settings), warns and names the manual steps (#1369).
+
+    Args:
+        repo_full: Full repository name (owner/repo), passed to ``gh`` as ``GH_REPO``.
+
+    Returns:
+        True if the policy is in place, False otherwise.
+    """
+    Logger.step("Configuring Actions event policy...")
+
+    if shutil.which("uv") is None or not any(Path(p).is_file() for p in ACTIONS_POLICY_WORKFLOWS):
+        Logger.warning(
+            "Cannot run `doit repo_actions_policy` (uv or the dependabot workflows missing)"
+        )
+        Logger.info(f"Create the policy by hand: {ACTIONS_POLICY_DOC}")
+        return False
+
+    result = subprocess.run(
+        ["uv", "run", "doit", "repo_actions_policy"],
+        env={**os.environ, "GH_REPO": repo_full},
+        check=False,
+    )
+    if result.returncode != 0:
+        Logger.warning(f"`doit repo_actions_policy` failed (exit {result.returncode})")
+        Logger.info("Retry with a repo-admin token: uv run doit repo_actions_policy")
+        Logger.info(f"Or create it by hand: {ACTIONS_POLICY_DOC}")
+        return False
+
+    Logger.success("Actions event policy in place")
+    return True
+
+
 def enable_github_pages(repo_full: str) -> bool:
     """Enable GitHub Pages.
 
@@ -647,18 +693,20 @@ def update_all_repo_settings(
        below (#1034).
     2. :func:`configure_repository_settings`
     3. :func:`configure_branch_protection`
-    4. :func:`disable_codeql_default_setup` -- CodeQL scanning itself is
+    4. :func:`configure_actions_event_policy` -- the repository Actions policy the
+       dependabot workflows need, via ``doit repo_actions_policy`` (#1369).
+    5. :func:`disable_codeql_default_setup` -- CodeQL scanning itself is
        driven by the committed ``.github/workflows/codeql.yml`` workflow
        file, which the template generator copies into new repositories
        alongside every other workflow. This step only switches off GitHub's
        own CodeQL *default setup* when a repository had it enabled before
        adopting that workflow -- a fresh repository created from the
        template never did, so this is a no-op there. See issues #431, #1034.
-    5. :func:`sync_labels_from_file` -- reconciles (creates *and* updates)
+    6. :func:`sync_labels_from_file` -- reconciles (creates *and* updates)
        labels against ``.github/labels.yml`` via ``doit labels_sync``,
        falling back to the create-only :func:`replicate_labels` when that
        cannot run.
-    6. :func:`enable_github_pages`
+    7. :func:`enable_github_pages`
 
     Args:
         repo_full: Full repository name (owner/repo)
@@ -676,6 +724,7 @@ def update_all_repo_settings(
     results = [
         configure_repository_settings(repo_full, description, visibility, template_repo),
         configure_branch_protection(repo_full, template_repo),
+        configure_actions_event_policy(repo_full),
         disable_codeql_default_setup(repo_full),
         sync_labels_from_file(repo_full),
         enable_github_pages(repo_full),

@@ -2262,3 +2262,293 @@ def task_labels_sync() -> dict[str, Any]:
         ],
         "title": title_with_actions,
     }
+
+
+# ---------------------------------------------------------------------------
+# Actions event policy (#1369)
+# ---------------------------------------------------------------------------
+
+ACTIONS_POLICY_NAME = "Dependabot workflows may use pull_request_target"
+ACTIONS_POLICY_WORKFLOWS = (
+    ".github/workflows/dependabot-automerge.yml",
+    ".github/workflows/dependabot-blocked-label.yml",
+)
+ACTIONS_POLICY_DOC = "docs/development/dependabot-automerge.md#required-actions-event-policy"
+_ACTIONS_POLICIES_ENDPOINT = "repos/{owner}/{repo}/actions/policies"
+
+
+def _workflow_events(path: Path) -> set[str]:
+    """Return the events a workflow file triggers on (its ``on:`` block).
+
+    PyYAML reads a bare ``on:`` as the boolean key ``True``, so both spellings
+    are looked up. The string, list and mapping forms are all accepted.
+
+    Args:
+        path: Workflow file to read.
+
+    Returns:
+        The set of event names; empty when the file has no ``on:`` key.
+    """
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return set()
+    triggers = data.get("on", data.get(True))
+    if isinstance(triggers, str):
+        return {triggers}
+    if isinstance(triggers, list):
+        return {str(item) for item in triggers}
+    if isinstance(triggers, dict):
+        return {str(key) for key in triggers}
+    return set()
+
+
+def desired_actions_policy(root: Path = Path()) -> dict[str, Any] | None:
+    """Build the Actions policy body the dependabot workflows need.
+
+    ``allowed_events`` is the union of the ``on:`` events of the workflow files
+    that exist under *root*, so the policy follows the workflows.
+
+    Args:
+        root: Repository root holding ``.github/workflows/``.
+
+    Returns:
+        The policy body, or ``None`` when neither workflow file exists.
+    """
+    paths = [p for p in ACTIONS_POLICY_WORKFLOWS if (root / p).is_file()]
+    if not paths:
+        return None
+    events: set[str] = set()
+    for rel in paths:
+        events |= _workflow_events(root / rel)
+    return {
+        "name": ACTIONS_POLICY_NAME,
+        "enforcement": "active",
+        "conditions": {"workflow_path": {"include": paths, "exclude": []}},
+        "rules": [
+            {
+                "type": "restrict_action_events",
+                "parameters": {"allowed_events": sorted(events)},
+            }
+        ],
+    }
+
+
+def _policy_signature(policy: dict[str, Any]) -> tuple[Any, ...]:
+    """Reduce a policy to the data that matters, ignoring key order."""
+    path_cond = (policy.get("conditions") or {}).get("workflow_path") or {}
+    events: set[str] = set()
+    for rule in policy.get("rules") or []:
+        if rule.get("type") == "restrict_action_events":
+            events |= set((rule.get("parameters") or {}).get("allowed_events") or [])
+    return (
+        policy.get("enforcement"),
+        sorted(path_cond.get("include") or []),
+        sorted(path_cond.get("exclude") or []),
+        sorted(events),
+    )
+
+
+def _policy_matches(current: dict[str, Any], desired: dict[str, Any]) -> bool:
+    """Return True when *current* already has the data of *desired*."""
+    return _policy_signature(current) == _policy_signature(desired)
+
+
+def _fetch_actions_policies() -> list[dict[str, Any]]:
+    """List the repository's Actions policies.
+
+    Raises:
+        subprocess.CalledProcessError: If the API call fails.
+    """
+    result = _run_gh_with_retry(
+        ["gh", "api", _ACTIONS_POLICIES_ENDPOINT],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    data = json.loads(result.stdout or "{}")
+    policies = data.get("policies", []) if isinstance(data, dict) else data
+    return [p for p in policies if isinstance(p, dict)]
+
+
+def _fetch_actions_policy(policy_id: int) -> dict[str, Any]:
+    """Fetch one Actions policy in full (``GET .../actions/policies/<id>``).
+
+    The list endpoint returns ``conditions`` and ``rules`` as ``null`` (verified
+    live, #1369), so comparing against it would report drift every time.
+
+    Raises:
+        subprocess.CalledProcessError: If the API call fails.
+    """
+    result = _run_gh_with_retry(
+        ["gh", "api", f"{_ACTIONS_POLICIES_ENDPOINT}/{policy_id}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    data = json.loads(result.stdout or "{}")
+    return data if isinstance(data, dict) else {}
+
+
+def _create_actions_policy(body: dict[str, Any]) -> None:
+    """Create an Actions policy (``POST .../actions/policies``).
+
+    Raises:
+        subprocess.CalledProcessError: If the API call fails.
+    """
+    _run_gh_with_retry(
+        ["gh", "api", "--method", "POST", _ACTIONS_POLICIES_ENDPOINT, "--input", "-"],
+        input=json.dumps(body),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+
+def _update_actions_policy(policy_id: int | str, body: dict[str, Any]) -> None:
+    """Replace an existing Actions policy with *body*.
+
+    UNVERIFIED: the verb is ``PUT .../actions/policies/<id>`` with the full body,
+    chosen because the policy shares its shape with repository rulesets, which
+    update with PUT. Only GET, POST and DELETE were verified against GitHub. If
+    the verb is wrong, this is the one place to fix.
+
+    Raises:
+        subprocess.CalledProcessError: If the API call fails.
+    """
+    _run_gh_with_retry(
+        [
+            "gh",
+            "api",
+            "--method",
+            "PUT",
+            f"{_ACTIONS_POLICIES_ENDPOINT}/{policy_id}",
+            "--input",
+            "-",
+        ],
+        input=json.dumps(body),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+
+def _actions_policy_refused(err: subprocess.CalledProcessError) -> bool:
+    """Return True when *err* is an HTTP 403 or 404 from the policies API."""
+    stderr = err.stderr or ""
+    return "HTTP 403" in stderr or "HTTP 404" in stderr
+
+
+def _fail_actions_policy(err: subprocess.CalledProcessError, console: Console) -> None:
+    """Print why a policies call failed and exit 1."""
+    stderr = (err.stderr or "").strip()
+    console.print(verbatim(stderr, "red"))
+    if _actions_policy_refused(err):
+        console.print(
+            verbatim(
+                "The token needs the right to administer this repository's Actions "
+                "settings (repo admin). A classic personal access token got HTTP 403 "
+                "'Resource not accessible by personal access token'.",
+                "yellow",
+            )
+        )
+        console.print(verbatim(f"Create the policy by hand: {ACTIONS_POLICY_DOC}", "yellow"))
+    sys.exit(1)
+
+
+def sync_actions_policy(
+    *,
+    dry_run: bool = False,
+    console: Console | None = None,
+    root: Path = Path(),
+) -> str:
+    """Make the repository's Actions event policy match the dependabot workflows.
+
+    Args:
+        dry_run: If True, report the planned action and make no write call.
+        console: Rich console for output; a new one is created if not given.
+        root: Repository root holding ``.github/workflows/``.
+
+    Returns:
+        ``"created"``, ``"updated"``, ``"unchanged"`` or ``"skipped"`` (no
+        workflow files). With *dry_run* the first two name the planned action.
+
+    Raises:
+        SystemExit: When a ``gh`` call fails; code 1.
+    """
+    console = console or Console()
+    desired = desired_actions_policy(root)
+    if desired is None:
+        console.print(verbatim("No dependabot workflow files found; nothing to do.", "yellow"))
+        return "skipped"
+
+    try:
+        existing = next(
+            (p for p in _fetch_actions_policies() if p.get("name") == ACTIONS_POLICY_NAME),
+            None,
+        )
+        if existing is None:
+            if dry_run:
+                console.print(verbatim(f"+ would create policy '{ACTIONS_POLICY_NAME}'", "green"))
+            else:
+                _create_actions_policy(desired)
+                console.print(verbatim(f"+ created policy '{ACTIONS_POLICY_NAME}'", "green"))
+            return "created"
+        if _policy_matches(_fetch_actions_policy(existing["id"]), desired):
+            console.print(verbatim(f"= policy '{ACTIONS_POLICY_NAME}' unchanged", "dim"))
+            return "unchanged"
+        if dry_run:
+            console.print(verbatim(f"~ would update policy '{ACTIONS_POLICY_NAME}'", "yellow"))
+        else:
+            _update_actions_policy(existing["id"], desired)
+            console.print(verbatim(f"~ updated policy '{ACTIONS_POLICY_NAME}'", "yellow"))
+        return "updated"
+    except subprocess.CalledProcessError as e:
+        _fail_actions_policy(e, console)
+        raise  # pragma: no cover - _fail_actions_policy always exits
+
+
+def task_repo_actions_policy() -> dict[str, Any]:
+    """Ensure the Actions event policy the dependabot workflows need (idempotent).
+
+    Reads ``on:`` from the two dependabot workflow files and creates the repository
+    Actions policy that lets them use those events, or updates it when it differs.
+    Needs a token that can administer the repository's Actions settings.
+
+    Examples:
+        doit repo_actions_policy              # Create or update the policy.
+        doit repo_actions_policy --dry-run    # Preview only.
+    """
+
+    def policy_action(dry_run: bool = False) -> None:
+        console = Console()
+        mode = "(dry run)" if dry_run else ""
+        console.print()
+        console.print(
+            Panel.fit(
+                f"[bold cyan]Actions Event Policy[/bold cyan] {mode}".rstrip(),
+                border_style="cyan",
+            )
+        )
+        console.print()
+        outcome = sync_actions_policy(dry_run=dry_run, console=console)
+        console.print()
+        console.print(
+            Panel.fit(
+                f"[bold green]Actions event policy: {outcome}[/bold green]",
+                border_style="green",
+            )
+        )
+
+    return {
+        "actions": [policy_action],
+        "params": [
+            {
+                "name": "dry_run",
+                "long": "dry-run",
+                "type": bool,
+                "default": False,
+                "help": "Print the planned create/update without calling the write API",
+            },
+        ],
+        "title": title_with_actions,
+    }

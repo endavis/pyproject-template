@@ -214,6 +214,10 @@ doit labels_sync            # add and update
 doit labels_sync --dry-run  # preview
 ```
 
+**Actions event policy.** After syncing, run `uv run doit repo_actions_policy` once so the
+dependabot workflows can use `pull_request_target`. It needs a token that can administer the
+repository's Actions settings; `--dry-run` previews.
+
 The `ready-to-merge` label matters: `merge-gate.yml` requires it, so without it every pull
 request carries a permanently failing check.
 
