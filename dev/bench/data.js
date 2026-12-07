@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796641408289,
+  "lastUpdate": 1796642757394,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27671,6 +27671,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2674390447664848e-7",
             "extra": "mean: 1.6914658693552012 usec\nrounds: 61373"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f40c02e9e92851f66c836295d8d164d0015a781e",
+          "message": "refactor: rename doit tasks so the first word names what they act on (merges PR #1372, addresses #1370)\n\nEvery doit task is now named <target>_<action>: code_ (the everyday\nloop: check, test, lint, format, ...), deps_, repo_, package_, release_,\nagent_, shell_, issue_, pr_, adr_, and so on. `default` is the only\nexception. tools/doit/naming.py holds the rule and\ntests/template/test_doit_naming.py fails when a task breaks it or an old\nname comes back. ADR-9033 records the decision and the full migration\ntable.\n\nEvery reference is updated: workflows, hooks (the release block now\nmatches `doit release_create`), pre-commit, setup code, AI config\nmirrored across .claude/.github/.agents, docs and tests.\n\nBREAKING CHANGE: 41 doit tasks are renamed with no aliases; the old names\nno longer exist. Common ones: check -> code_check, test -> code_test,\nlint -> code_lint, format -> code_format, type_check -> code_type_check,\nissue -> issue_create, pr -> pr_create, adr -> adr_create,\nlabels_sync -> repo_labels_sync, audit -> deps_audit, build ->\npackage_build, release -> release_create, install -> install_project,\nworktree -> worktree_create. The full table is in ADR-9033\n(docs/decisions/9033-doit-task-names-lead-with-the-target-they-act-on.md).\n\nAddresses #1370\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T11:25:19Z",
+          "tree_id": "8ed5ed0ea624eb27ad54a733fc56348fa9627655",
+          "url": "https://github.com/endavis/pyproject-template/commit/f40c02e9e92851f66c836295d8d164d0015a781e"
+        },
+        "date": 1796642755669,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15891183.714938682,
+            "unit": "iter/sec",
+            "range": "stddev: 7.569298297388267e-9",
+            "extra": "mean: 62.927974274184436 nsec\nrounds: 160772"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15835051.217692707,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6086343044448844e-8",
+            "extra": "mean: 63.15104297753626 nsec\nrounds: 161317"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 12167058.234467776,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1412346938660868e-8",
+            "extra": "mean: 82.18913567513988 nsec\nrounds: 124039"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4428664.119249949,
+            "unit": "iter/sec",
+            "range": "stddev: 2.744412814596533e-8",
+            "extra": "mean: 225.80172554819143 nsec\nrounds: 46449"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 863690.739583392,
+            "unit": "iter/sec",
+            "range": "stddev: 1.210762521738143e-7",
+            "extra": "mean: 1.157821838500153 usec\nrounds: 91183"
           }
         ]
       }
