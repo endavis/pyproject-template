@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796637827278,
+  "lastUpdate": 1796640150466,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27553,6 +27553,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9748248537744022e-7",
             "extra": "mean: 2.1872022894335075 usec\nrounds: 47610"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02a4a5ff678bfcfb6d39f32d983c0f2881c5685b",
+          "message": "docs: document the Actions event policy the dependabot workflows need (merges PR #1368, addresses #1367)\n\nGitHub now blocks pull_request_target on public repositories without an\nActions event policy allowing it, so both dependabot workflows ended in\nstartup_failure and no dependabot PR was labelled or auto-merged. Document\nthe policy scoped to the two workflow files (how to create, check and undo\nit, the symptom without it, and how to re-evaluate an open PR), and add it\nto the manual setup steps in the repository settings guide.\n\nAddresses #1367\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scUaRAWKP8HweVo1Vv\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T10:41:46Z",
+          "tree_id": "eae1e14a7e88e5cea1452c6ab2507d08ccbcdaae",
+          "url": "https://github.com/endavis/pyproject-template/commit/02a4a5ff678bfcfb6d39f32d983c0f2881c5685b"
+        },
+        "date": 1796640148763,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10217328.167218603,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0341032076493127e-8",
+            "extra": "mean: 97.87294521951559 nsec\nrounds: 101989"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 11223721.772674264,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1864704773071179e-8",
+            "extra": "mean: 89.09700545452233 nsec\nrounds: 103585"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8160573.129805252,
+            "unit": "iter/sec",
+            "range": "stddev: 1.565468071051011e-8",
+            "extra": "mean: 122.54041279866141 nsec\nrounds: 83697"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2911595.9029074768,
+            "unit": "iter/sec",
+            "range": "stddev: 7.387667840410996e-8",
+            "extra": "mean: 343.45425441814047 nsec\nrounds: 194251"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 610056.3853620494,
+            "unit": "iter/sec",
+            "range": "stddev: 2.982243126982509e-7",
+            "extra": "mean: 1.639192743481459 usec\nrounds: 63598"
           }
         ]
       }
