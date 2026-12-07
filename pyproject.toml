@@ -199,7 +199,7 @@ precision = 2
 # shapes read 59.16% and 33.98%, and only the first was ever measured.
 #
 # Ratcheted 54 -> 70 in #708, which covered the three workflow entry points
-# AGENTS.md mandates (`doit issue`, `doit pr`, `doit pr_merge`) and the release
+# AGENTS.md mandates (`doit issue_create`, `doit pr_create`, `doit pr_merge`) and the release
 # paths that mutate remote state: github.py 50.94% -> 81.50%, release.py
 # 40.26% -> 60.53%.
 #

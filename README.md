@@ -69,7 +69,7 @@ Four CLIs are supported as first-class agents — **Claude Code**, **GitHub Copi
 **Codex CLI**, and **Antigravity CLI** (`agy`) — each able to act on itself or delegate to any of
 the others.
 
-- **Enforced workflow.** Issue → branch → `doit check` → PR → merge gate. Agents cannot commit to
+- **Enforced workflow.** Issue → branch → `doit code_check` → PR → merge gate. Agents cannot commit to
   `main`, skip hooks, or apply the `ready-to-merge` label.
 - **A shared safety hook** blocks dangerous commands for every agent, and fails *closed* — a hook
   that cannot evaluate a command denies it rather than allowing it.
@@ -105,16 +105,16 @@ git clone https://github.com/endavis/pyproject-template.git
 cd pyproject-template
 uv sync --all-extras --dev
 uv run pre-commit install
-doit check          # test, lint, type-check, security, spelling
+doit code_check          # test, lint, type-check, security, spelling
 ```
 
 The development tools, `doit` included, live in the `dev` and `security` extras, and a plain
 `uv sync` uninstalls them. Sync again later with `doit install_dev`, which runs the same command.
 
-`doit list` shows every task. `doit check` is the gate CI enforces — run it before staging.
+`doit list` shows every task. `doit code_check` is the gate CI enforces — run it before staging.
 
-Contributions follow the same workflow the template ships: an issue, a branch, `doit check`, a PR
-via `doit pr`, and a human-applied `ready-to-merge` label. See
+Contributions follow the same workflow the template ships: an issue, a branch, `doit code_check`, a PR
+via `doit pr_create`, and a human-applied `ready-to-merge` label. See
 [CONTRIBUTING](.github/CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 > **Note on `README.template.md`:** that file is the README your *spawned project* gets, complete

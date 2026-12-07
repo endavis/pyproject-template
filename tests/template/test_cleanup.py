@@ -378,7 +378,7 @@ ignore_missing_imports = true
 minversion = "8.0"
 """
 
-    # Mirrors the pyproject.toml state that ``doit fmt_pyproject`` produces
+    # Mirrors the pyproject.toml state that ``doit pyproject_format`` produces
     # before the scrubber runs in the wizard: mypy overrides are normalized
     # into an ``overrides = [...]`` inline array, and the mypy ``exclude``
     # brackets get space-padded. Exercises every new scrub pattern added for
@@ -413,14 +413,19 @@ minversion = "8.0"
     _DOIT_REF_WITH_TEMPLATE_CLEAN = """\
 # Doit Tasks Reference
 
-| Category | Commands | Purpose |
+| Target | Acts on |
+| --- | --- |
+| `install` | Installing |
+| `template` | Template cleanup |
+
+| Target | Tasks | Purpose |
 | --- | --- | --- |
-| Setup | `install` | Install deps |
-| Maintenance | `cleanup`, `template_clean` | Project cleanup |
+| `install` | `install_project` | Install deps |
+| `template` | `template_clean` | Template cleanup |
 
 ## Testing Tasks
 
-### `test`
+### `code_test`
 
 Run tests.
 
@@ -435,7 +440,7 @@ doit template_clean --setup
 **Setup mode (`--setup`)** removes:
 - `bootstrap.py`
 
-### `build`
+### `package_build`
 
 Build the package.
 """
@@ -443,18 +448,21 @@ Build the package.
     _DOIT_REF_WITHOUT_TEMPLATE_CLEAN = """\
 # Doit Tasks Reference
 
-| Category | Commands | Purpose |
+| Target | Acts on |
+| --- | --- |
+| `install` | Installing |
+
+| Target | Tasks | Purpose |
 | --- | --- | --- |
-| Setup | `install` | Install deps |
-| Maintenance | `cleanup` | Project cleanup |
+| `install` | `install_project` | Install deps |
 
 ## Testing Tasks
 
-### `test`
+### `code_test`
 
 Run tests.
 
-### `build`
+### `package_build`
 
 Build the package.
 """
@@ -529,7 +537,7 @@ These are the general repository-level settings applied by
     _RELEASE_AUTO_WITH_TEMPLATE_REFS = """\
 ### Before your first pre-release
 
-`doit release --prerelease=alpha|beta|rc` requires a baseline `v*` tag so
+`doit release_create --prerelease=alpha|beta|rc` requires a baseline `v*` tag so
 commitizen has an anchor version to bump from.
 
 **New projects (bootstrap flow).** `tools/pyproject_template/configure.py`
@@ -555,7 +563,7 @@ git push origin v0.0.0
     _RELEASE_AUTO_WITHOUT_TEMPLATE_REFS = """\
 ### Before your first pre-release
 
-`doit release --prerelease=alpha|beta|rc` requires a baseline `v*` tag so
+`doit release_create --prerelease=alpha|beta|rc` requires a baseline `v*` tag so
 commitizen has an anchor version to bump from.
 
 **New projects (bootstrap flow).** A `v0.0.0` tag is auto-seeded on the
@@ -613,11 +621,12 @@ git push origin v0.0.0
 
         new = doit_ref.read_text(encoding="utf-8")
         assert "template_clean" not in new
-        # The TOC row is rewritten to list only ``cleanup``.
-        assert "| Maintenance | `cleanup` | Project cleanup |" in new
+        # Both ``template`` target table rows are removed.
+        assert "| `template` |" not in new
+        assert "| `install` | `install_project` | Install deps |" in new
         # The surrounding sections still exist.
-        assert "### `test`" in new
-        assert "### `build`" in new
+        assert "### `code_test`" in new
+        assert "### `package_build`" in new
         assert doit_ref in changed
 
     def test_doit_reference_noop_when_template_clean_absent(self, tmp_path: Path) -> None:
@@ -636,7 +645,7 @@ git push origin v0.0.0
     def test_scrubs_pyproject_post_fmt_inline_overrides(self, tmp_path: Path) -> None:
         """Post-fmt inline-array mypy override is scrubbed (#469 follow-up).
 
-        The wizard runs ``doit fmt_pyproject`` before cleanup, which rewrites
+        The wizard runs ``doit pyproject_format`` before cleanup, which rewrites
         the template's ``[[tool.mypy.overrides]]`` stanza form into an inline
         array entry — the original scrubber only matched the stanza form, so
         the reference survived into spawned projects.
@@ -713,7 +722,7 @@ git push origin v0.0.0
         """Running the scrubber twice must change nothing on the second pass."""
         from tools.pyproject_template.cleanup import scrub_template_references
 
-        # Use the realistic post-``fmt_pyproject`` fixture so the idempotency
+        # Use the realistic post-``pyproject_format`` fixture so the idempotency
         # check exercises every new pattern introduced in the #469 follow-up.
         (tmp_path / "pyproject.toml").write_text(
             self._PYPROJECT_POST_FMT_WITH_TEMPLATE_REFS, encoding="utf-8"

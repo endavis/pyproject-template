@@ -25,7 +25,7 @@ cd <project-name>
 uv sync --all-extras --dev
 
 # Run tests to verify setup
-doit test
+doit code_test
 
 # Start development
 uv run python -m __PACKAGE_NAME__
@@ -130,14 +130,14 @@ uv run python -m __PACKAGE_NAME__ --verbose
 doit list
 
 # Run tests
-doit test
+doit code_test
 
 # Run linting and type checks
-doit lint
+doit code_lint
 doit typecheck
 
 # Run all checks
-doit check
+doit code_check
 
 # Format code
 doit fmt
@@ -166,13 +166,13 @@ python -m __PACKAGE_NAME__
 
 2. **Make changes** and run tests frequently:
    ```bash
-   doit test
+   doit code_test
    ```
 
 3. **Format and lint** before committing:
    ```bash
    doit fmt
-   doit check
+   doit code_check
    ```
 
 4. **Commit** with conventional commit messages:
@@ -184,10 +184,10 @@ python -m __PACKAGE_NAME__
 
 ```bash
 # Run all tests
-doit test
+doit code_test
 
 # Run with coverage
-doit coverage
+doit code_coverage
 
 # Run specific test file
 uv run pytest tests/test_specific.py
@@ -320,7 +320,7 @@ git commit --no-verify -m "WIP: work in progress"
 Earlier versions also installed **post-merge** and **post-checkout** hooks that automatically ran
 `uv sync --all-extras --dev` when `uv.lock` changed after a `git pull` or branch switch. Removed in
 #1033: `pre-commit` reads `.pre-commit-config.yaml` from whatever branch is checked out, so either
-hook type ran code from a branch before anyone had reviewed it. `doit check` and `doit test` now
+hook type ran code from a branch before anyone had reviewed it. `doit code_check` and `doit code_test` now
 warn instead — without failing — when the environment has drifted from `uv.lock`.
 
 ### Type Checking
@@ -337,7 +337,7 @@ uv run mypy src/
 
 ```bash
 # Run ruff linter
-doit lint
+doit code_lint
 
 # Auto-fix issues
 uv run ruff check --fix src/
@@ -350,7 +350,7 @@ uv run ruff check --fix src/
 doit fmt
 
 # Check format without changing
-doit format_check
+doit code_format_check
 ```
 
 ## Troubleshooting
@@ -391,7 +391,7 @@ chmod +x scripts/*.py
 uv run pre-commit autoupdate
 
 # Run checks to see what's failing
-doit check
+doit code_check
 ```
 
 ### Environment Issues

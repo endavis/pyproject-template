@@ -18,8 +18,8 @@ This guide covers best practices for deploying this project to production enviro
 
 Before deploying to production, verify the following:
 
-- [ ] All tests passing (`doit test`)
-- [ ] Security scan clean (`doit security` or `bandit`)
+- [ ] All tests passing (`doit code_test`)
+- [ ] Security scan clean (`doit code_security` or `bandit`)
 - [ ] Dependencies audited (`uv pip audit` or `pip-audit`)
 - [ ] Environment variables documented
 - [ ] Secrets management configured
@@ -610,8 +610,8 @@ Publishing your package to PyPI makes it available for installation via `pip ins
 
 ### Pre-publish Checklist
 
-- [ ] Version updated (via `doit release` or git tag)
-- [ ] All tests passing (`doit test`)
+- [ ] Version updated (via `doit release_create` or git tag)
+- [ ] All tests passing (`doit code_test`)
 - [ ] CHANGELOG updated
 - [ ] README accurate and up-to-date
 - [ ] License file present
@@ -682,7 +682,7 @@ This project uses git tags as the source of truth for versions:
 
 ```bash
 # Create a release (updates version from git tag)
-doit release
+doit release_create
 
 # Version is automatically determined from git tags
 # Never manually edit version in pyproject.toml
@@ -694,8 +694,8 @@ doit release
 
 | Step | Command/Action |
 |------|----------------|
-| Run tests | `doit test` |
-| Security scan | `doit security` |
+| Run tests | `doit code_test` |
+| Security scan | `doit code_security` |
 | Audit deps | `uv pip audit` |
 | Build image | `docker build -t myapp:version .` |
 | Push image | `docker push registry/myapp:version` |

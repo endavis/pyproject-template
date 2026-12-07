@@ -1113,9 +1113,9 @@ class TestMarkSyncedTouchesNoGit:
             action_mark_synced(mock_manager, dry_run=False, yes=True)
 
         out = capsys.readouterr().out
-        assert "doit issue --type=chore" in out
+        assert "doit issue_create --type=chore" in out
         assert "git checkout -b chore/<issue#>-sync-template-state" in out
-        assert "doit pr --title=" in out
+        assert "doit pr_create --title=" in out
 
     def test_the_download_is_still_cleaned_up(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

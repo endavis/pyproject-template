@@ -384,7 +384,7 @@ class TestRunOrder:
 
     The critical ordering requirement introduced by issue #465 is that
     ``cleanup_template_suite`` must run AFTER the development environment
-    is set up (so ``doit check`` still has the template tests available)
+    is set up (so ``doit code_check`` still has the template tests available)
     and BEFORE the manual steps are printed (so the printed summary
     reflects the cleaned tree).
     """
@@ -493,7 +493,7 @@ class TestVerifyPostCleanup:
 
     Issue #469: after ``cleanup_template_suite`` removes ``bootstrap.py``
     and the template management suite, any doit task that referenced those
-    files becomes broken. ``verify_post_cleanup`` re-runs ``doit check`` to
+    files becomes broken. ``verify_post_cleanup`` re-runs ``doit code_check`` to
     surface the failure in the spawned repo. It must be LENIENT — log a
     diagnostic and return without raising or ``sys.exit`` — so the wizard
     still reaches ``print_manual_steps`` and the user sees the final
@@ -501,7 +501,7 @@ class TestVerifyPostCleanup:
     """
 
     def test_runs_doit_check_in_current_directory(self) -> None:
-        """verify_post_cleanup invokes ``uv run doit check``."""
+        """verify_post_cleanup invokes ``uv run doit code_check``."""
         from tools.pyproject_template.setup_repo import RepositorySetup
 
         setup = RepositorySetup()
@@ -513,12 +513,12 @@ class TestVerifyPostCleanup:
         assert mock_run.call_count == 1
         # Grab the command argument (first positional) from the call.
         cmd = mock_run.call_args.args[0]
-        assert cmd == ["uv", "run", "doit", "check"]
+        assert cmd == ["uv", "run", "doit", "code_check"]
 
     def test_success_emits_success_message_and_does_not_raise(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """When doit check returns 0, method returns silently with a success message."""
+        """When doit code_check returns 0, method returns silently with a success message."""
         from tools.pyproject_template.setup_repo import RepositorySetup
 
         setup = RepositorySetup()
@@ -538,7 +538,7 @@ class TestVerifyPostCleanup:
     def test_failure_logs_diagnostic_and_does_not_raise(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """When doit check returns non-zero, method logs diagnostic and returns.
+        """When doit code_check returns non-zero, method logs diagnostic and returns.
 
         The diagnostic marker ``Validation failed *after* cleanup`` must
         appear in the output so the user can correlate the failure with
