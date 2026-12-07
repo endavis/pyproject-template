@@ -84,8 +84,16 @@ file issue."* No PR gets `ready-to-merge` or auto-merge, and the
 `automerge-blocked` opt-out does nothing. This repository hit it from
 2026-12-06 until the policy was added (issue #1367).
 
-Create the policy once per repository, as a repo admin. Scope it to the two
-workflow files, so it changes nothing for the others:
+Repository setup creates the policy (`manage.py repo`, and `setup_repo.py` after
+cloning). An existing repository runs `uv run doit repo_actions_policy` once, after a
+template sync brings `tools/doit/` and the workflows; `--dry-run` previews. The task
+reads the `on:` block of both workflow files, creates the policy or updates it when it
+differs, and does nothing when it matches. Its update call, `PUT
+repos/{owner}/{repo}/actions/policies/<id>`, is unverified: only the GET, POST and
+DELETE calls and the policy body below were checked against GitHub.
+
+To create it by hand instead, as a repo admin, scope it to the two workflow files, so it
+changes nothing for the others:
 
 ```bash
 gh api --method POST 'repos/{owner}/{repo}/actions/policies' --input - <<'JSON'
@@ -121,8 +129,9 @@ token"*, while the `gh auth login` web-flow token of a repo admin works.
   policy.
 - **Undo it:** `gh api --method DELETE 'repos/{owner}/{repo}/actions/policies/<id>'`.
 - **Keep the events in step.** The policy lists the events the two files may
-  start on. An event added to either file's `on:` block must also be added to
-  `allowed_events`, or runs on it will not start.
+  start on. After changing either file's `on:` block, re-run
+  `doit repo_actions_policy`, which derives `allowed_events` from them. By hand, add
+  the event to `allowed_events`, or runs on it will not start.
 
 A run blocked before the policy existed cannot be re-run. To re-evaluate an
 open dependabot PR, have Dependabot push to it: post `@dependabot recreate`

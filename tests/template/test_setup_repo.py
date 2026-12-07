@@ -445,6 +445,11 @@ class TestRunOrder:
             ),
             patch.object(
                 setup,
+                "configure_actions_event_policy",
+                side_effect=make_tracker("configure_actions_event_policy"),
+            ),
+            patch.object(
+                setup,
                 "cleanup_template_suite",
                 side_effect=make_tracker("cleanup_template_suite"),
             ),
@@ -470,6 +475,12 @@ class TestRunOrder:
         cleanup_idx = call_order.index("cleanup_template_suite")
         verify_idx = call_order.index("verify_post_cleanup")
         manual_idx = call_order.index("print_manual_steps")
+
+        policy_idx = call_order.index("configure_actions_event_policy")
+        assert env_idx < policy_idx < cleanup_idx, (
+            f"Expected setup_development_environment < configure_actions_event_policy < "
+            f"cleanup_template_suite, got order: {call_order}"
+        )
 
         assert env_idx < cleanup_idx < verify_idx < manual_idx, (
             f"Expected setup_development_environment < cleanup_template_suite < "

@@ -42,6 +42,7 @@ from cleanup import (  # noqa: E402  # sys.path is set up above
 
 # Import repo settings functions (aliased to avoid shadowing class methods)
 from repo_settings import (  # noqa: E402  # sys.path is set up above
+    configure_actions_event_policy as _configure_actions_event_policy,
     configure_branch_protection as _configure_branch_protection,
     configure_repository_settings as _configure_repository_settings,
     enable_github_pages as _enable_github_pages,
@@ -759,6 +760,14 @@ To reinstall the template-sync suite later, run:
             template_repo=self.TEMPLATE_FULL,
         )
 
+    def configure_actions_event_policy(self) -> None:
+        """Create the Actions event policy the dependabot workflows need.
+
+        Runs in the clone, so ``uv run doit repo_actions_policy`` has a checkout and
+        environment to run in; it never raises.
+        """
+        _configure_actions_event_policy(repo_full=self.config["repo_full"])
+
     def replicate_labels(self) -> None:
         """Replicate labels from template."""
         _replicate_labels(
@@ -845,7 +854,8 @@ To reinstall the template-sync suite later, run:
         1. Create GitHub repository (fail fast if there are auth/permission issues)
         2. Configure all GitHub settings (before cloning to avoid partial setup)
         3. Clone repository locally
-        4. Configure local files and development environment
+        4. Configure local files and development environment, then the Actions
+           event policy (needs the clone)
         5. Remove template management suite from the consumer project
         6. Re-run ``doit check`` to confirm the post-cleanup tree is valid
         """
@@ -868,6 +878,11 @@ To reinstall the template-sync suite later, run:
         self.clone_repository()
         self.configure_placeholders()
         self.setup_development_environment()
+
+        # The Actions event policy runs `uv run doit repo_actions_policy`, which needs
+        # the clone and its installed environment, so it cannot join the GitHub steps
+        # above that run before clone_repository().
+        self.configure_actions_event_policy()
 
         # Remove the template management suite from the spawned project.
         # Consumers don't use or maintain the template's own tooling; they

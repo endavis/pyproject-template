@@ -560,6 +560,7 @@ def action_repo_settings(manager: SettingsManager, dry_run: bool) -> int:
         Logger.info("  - Admin access check")
         Logger.info("  - Repository settings (description, features)")
         Logger.info("  - Branch protection rulesets")
+        Logger.info("  - Actions event policy (pull_request_target for dependabot workflows)")
         Logger.info("  - CodeQL default setup (disabled if a repo had it enabled)")
         Logger.info("  - Labels")
         Logger.info("  - GitHub Pages")

@@ -157,6 +157,15 @@ label kept its old color and description (#1034).
 is missing, it falls back to `replicate_labels()` with a warning. `setup_repo.py`
 calls `replicate_labels()` directly, since it runs before the repository is cloned.
 
+## Actions Event Policy
+
+**Automated:** Yes. `manage.py repo` (`update_all_repo_settings()`) runs `uv run doit repo_actions_policy`,
+and `setup_repo.py` runs it after cloning, because the task needs the checkout and its environment.
+It creates the policy that lets the two dependabot workflows use `pull_request_target`, or updates it
+when it drifted. A failure (for example a token without the right to administer Actions settings)
+warns and names the manual steps; it does not stop setup. See
+[Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy).
+
 ## GitHub Actions Workflows
 
 All workflow files live in `.github/workflows/`. The table below summarizes
@@ -406,6 +415,6 @@ configuration:
 3. **Variables and secrets** -- Optionally set `CODECOV_ENABLED=true` ([Codecov opt-in](#codecov-opt-in)) and add release app credentials
 4. **CODEOWNERS** -- Replace `@username` with the actual owner
 5. **Dependabot** -- Verify Dependabot is enabled in repository settings
-6. **Actions event policy** (public repositories) -- Allow `pull_request_target` for the two dependabot workflows, or auto-merge never starts. See [Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy)
+6. **Actions event policy** (public repositories) -- Automated by setup. For an existing repository, run `doit repo_actions_policy` once; without the policy auto-merge never starts. See [Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy)
 
 For the full post-setup checklist, see the [New Project Setup](../template/new-project.md) guide.

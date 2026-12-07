@@ -494,6 +494,71 @@ class TestEnableGithubPages:
             assert result is False
 
 
+class TestConfigureActionsEventPolicy:
+    """Tests for configure_actions_event_policy (#1369)."""
+
+    @pytest.fixture
+    def workflow_in_cwd(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        wf = tmp_path / ".github" / "workflows"
+        wf.mkdir(parents=True)
+        (wf / "dependabot-automerge.yml").write_text("on: pull_request_target\n", encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+
+    @pytest.mark.usefixtures("workflow_in_cwd")
+    def test_runs_doit_task_against_the_target_repo(self) -> None:
+        from tools.pyproject_template.repo_settings import configure_actions_event_policy
+
+        with (
+            patch("tools.pyproject_template.repo_settings.shutil.which", return_value="/bin/uv"),
+            patch(
+                "tools.pyproject_template.repo_settings.subprocess.run",
+                return_value=CompletedProcess([], 0),
+            ) as mock_run,
+        ):
+            assert configure_actions_event_policy("user/repo") is True
+
+        args, kwargs = mock_run.call_args
+        assert args[0] == ["uv", "run", "doit", "repo_actions_policy"]
+        assert kwargs["env"]["GH_REPO"] == "user/repo"
+
+    @pytest.mark.usefixtures("workflow_in_cwd")
+    def test_returns_false_on_nonzero_exit(self) -> None:
+        from tools.pyproject_template.repo_settings import configure_actions_event_policy
+
+        with (
+            patch("tools.pyproject_template.repo_settings.shutil.which", return_value="/bin/uv"),
+            patch(
+                "tools.pyproject_template.repo_settings.subprocess.run",
+                return_value=CompletedProcess([], 1),
+            ),
+        ):
+            assert configure_actions_event_policy("user/repo") is False
+
+    @pytest.mark.usefixtures("workflow_in_cwd")
+    def test_returns_false_without_uv(self) -> None:
+        from tools.pyproject_template.repo_settings import configure_actions_event_policy
+
+        with (
+            patch("tools.pyproject_template.repo_settings.shutil.which", return_value=None),
+            patch("tools.pyproject_template.repo_settings.subprocess.run") as mock_run,
+        ):
+            assert configure_actions_event_policy("user/repo") is False
+        mock_run.assert_not_called()
+
+    def test_returns_false_without_workflows(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from tools.pyproject_template.repo_settings import configure_actions_event_policy
+
+        monkeypatch.chdir(tmp_path)
+        with (
+            patch("tools.pyproject_template.repo_settings.shutil.which", return_value="/bin/uv"),
+            patch("tools.pyproject_template.repo_settings.subprocess.run") as mock_run,
+        ):
+            assert configure_actions_event_policy("user/repo") is False
+        mock_run.assert_not_called()
+
+
 class TestUpdateAllRepoSettings:
     """Tests for update_all_repo_settings convenience function.
 
@@ -522,6 +587,10 @@ class TestUpdateAllRepoSettings:
                 return_value=True,
             ) as mock_branch,
             patch(
+                "tools.pyproject_template.repo_settings.configure_actions_event_policy",
+                return_value=True,
+            ) as mock_policy,
+            patch(
                 "tools.pyproject_template.repo_settings.disable_codeql_default_setup",
                 return_value=True,
             ) as mock_codeql,
@@ -543,6 +612,7 @@ class TestUpdateAllRepoSettings:
             mock_admin.assert_called_once()
             mock_repo.assert_called_once()
             mock_branch.assert_called_once()
+            mock_policy.assert_called_once()
             mock_codeql.assert_called_once()
             mock_labels.assert_called_once()
             mock_pages.assert_called_once()
@@ -563,6 +633,10 @@ class TestUpdateAllRepoSettings:
             patch(
                 "tools.pyproject_template.repo_settings.configure_branch_protection",
                 return_value=False,  # This one fails
+            ),
+            patch(
+                "tools.pyproject_template.repo_settings.configure_actions_event_policy",
+                return_value=True,
             ),
             patch(
                 "tools.pyproject_template.repo_settings.disable_codeql_default_setup",
@@ -600,6 +674,9 @@ class TestUpdateAllRepoSettings:
                 "tools.pyproject_template.repo_settings.configure_branch_protection",
             ) as mock_branch,
             patch(
+                "tools.pyproject_template.repo_settings.configure_actions_event_policy",
+            ) as mock_policy,
+            patch(
                 "tools.pyproject_template.repo_settings.disable_codeql_default_setup",
             ) as mock_codeql,
             patch(
@@ -618,6 +695,28 @@ class TestUpdateAllRepoSettings:
             mock_admin.assert_called_once()
             mock_repo.assert_not_called()
             mock_branch.assert_not_called()
+            mock_policy.assert_not_called()
             mock_codeql.assert_not_called()
             mock_labels.assert_not_called()
             mock_pages.assert_not_called()
+
+    def test_policy_failure_does_not_stop_later_steps(self) -> None:
+        """A failed Actions policy step still runs the rest, and the result is False."""
+        from tools.pyproject_template.repo_settings import update_all_repo_settings
+
+        base = "tools.pyproject_template.repo_settings."
+        with (
+            patch(base + "check_admin_access", return_value=True),
+            patch(base + "configure_repository_settings", return_value=True),
+            patch(base + "configure_branch_protection", return_value=True),
+            patch(base + "configure_actions_event_policy", return_value=False),
+            patch(base + "disable_codeql_default_setup", return_value=True) as mock_codeql,
+            patch(base + "sync_labels_from_file", return_value=True) as mock_labels,
+            patch(base + "enable_github_pages", return_value=True) as mock_pages,
+        ):
+            result = update_all_repo_settings(repo_full="user/repo", description="d")
+
+        assert result is False
+        mock_codeql.assert_called_once()
+        mock_labels.assert_called_once()
+        mock_pages.assert_called_once()
