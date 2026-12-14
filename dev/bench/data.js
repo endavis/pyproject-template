@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796645015788,
+  "lastUpdate": 1797255976476,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27789,6 +27789,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9583823917902656e-7",
             "extra": "mean: 1.7400247911860969 usec\nrounds: 60820"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "49699333+dependabot[bot]@users.noreply.github.com",
+            "name": "dependabot[bot]",
+            "username": "dependabot[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "bccb73c0dc4b24f3c761dd25d6732748f25dfb83",
+          "message": "chore(deps): bump pip-licenses from 5.5.5 to 6.0.1 (merges PR #1381)\n\nBumps [pip-licenses](https://github.com/raimon49/pip-licenses) from 5.5.5 to 6.0.1.\n- [Release notes](https://github.com/raimon49/pip-licenses/releases)\n- [Changelog](https://github.com/raimon49/pip-licenses/blob/master/CHANGELOG.md)\n- [Commits](https://github.com/raimon49/pip-licenses/compare/v-5.5.5...v-6.0.1)\n\n---\nupdated-dependencies:\n- dependency-name: pip-licenses\n  dependency-version: 6.0.1\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+          "timestamp": "2026-12-14T13:45:36Z",
+          "tree_id": "e536d35764d5a9802778861a22b3046784dcd627",
+          "url": "https://github.com/endavis/pyproject-template/commit/bccb73c0dc4b24f3c761dd25d6732748f25dfb83"
+        },
+        "date": 1797255974864,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8142628.447126443,
+            "unit": "iter/sec",
+            "range": "stddev: 2.112332571419574e-8",
+            "extra": "mean: 122.81046672992956 nsec\nrounds: 84310"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8344585.723077626,
+            "unit": "iter/sec",
+            "range": "stddev: 1.407120112016225e-8",
+            "extra": "mean: 119.83818408557049 nsec\nrounds: 87405"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5399375.800820935,
+            "unit": "iter/sec",
+            "range": "stddev: 1.785942590199259e-8",
+            "extra": "mean: 185.2065936673564 nsec\nrounds: 55206"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2095561.4567129235,
+            "unit": "iter/sec",
+            "range": "stddev: 7.260361008617e-8",
+            "extra": "mean: 477.19908036893844 nsec\nrounds: 197668"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 469987.77841179405,
+            "unit": "iter/sec",
+            "range": "stddev: 2.0530043356884295e-7",
+            "extra": "mean: 2.127714902245436 usec\nrounds: 48335"
           }
         ]
       }
