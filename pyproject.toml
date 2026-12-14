@@ -56,7 +56,7 @@ security = [
     "pip-audit>=2.10.1",
     "bandit>=1.7",
     "pip>=26.3",
-    "pip-licenses>=4.0",
+    "pip-licenses>=6.0.1",
     "cyclonedx-bom>=9.0.2",
 ]
 
