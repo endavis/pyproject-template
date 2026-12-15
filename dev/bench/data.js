@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797346670087,
+  "lastUpdate": 1797347364912,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28261,6 +28261,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.189936508149626e-7",
             "extra": "mean: 2.1903466222699035 usec\nrounds: 46555"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1113793cbfb267c0a177432dab96b968da594816",
+          "message": "fix: add the doit task rename to consumer notes as a breaking change (merges PR #1396, addresses #1376)\n\nThe doit task rename (#1370, #1372, ADR-9033) removed every old task name\nwith no aliases and reaches downstream projects through the sync path,\nbut docs/template/consumer-notes.md, the page the sync checklist sends\nreaders to, had no entry for it.\n\nAdd a Breaking entry in the page's usual shape: what changed, who breaks\n(aliases, scripts, CI and hooks outside the synced workflows, customized\ndocs and skills, a stale local template-sync skill), what it looks like\n(doit's invalid-parameter error and the doc test failure) and the fix,\nlinking ADR-9033's migration table rather than copying it.\n\nAddresses #1376\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T15:08:35Z",
+          "tree_id": "b8b73413f8b5a2faa3053caee52546df061a60e7",
+          "url": "https://github.com/endavis/pyproject-template/commit/1113793cbfb267c0a177432dab96b968da594816"
+        },
+        "date": 1797347363323,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9902489.552340578,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0964501639998799e-8",
+            "extra": "mean: 100.98470639271086 nsec\nrounds: 100372"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10106035.211477298,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0805754322964774e-8",
+            "extra": "mean: 98.95077338186121 nsec\nrounds: 103778"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7484758.9665188575,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4649396409445872e-8",
+            "extra": "mean: 133.60483677206474 nsec\nrounds: 83258"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2768540.5530366,
+            "unit": "iter/sec",
+            "range": "stddev: 4.598745606704993e-8",
+            "extra": "mean: 361.2011385938258 nsec\nrounds: 196657"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 599795.03646906,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8044915022175036e-7",
+            "extra": "mean: 1.6672362043655964 usec\nrounds: 69406"
           }
         ]
       }
