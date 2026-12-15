@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797347364912,
+  "lastUpdate": 1797348517317,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28320,6 +28320,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.8044915022175036e-7",
             "extra": "mean: 1.6672362043655964 usec\nrounds: 69406"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a9a9373f088c2f7024367ff517e83f128b5281ad",
+          "message": "feat: let projects declare extra doit naming targets in pyproject.toml (merges PR #1397, addresses #1375)\n\ntests/template/test_doit_naming.py ships downstream and fails every task\nwhose first word is not in NAMING_TARGETS. A project with its own task\nfamily (web_build, web_lint) could only comply by editing the\ntemplate-shipped tools/doit/naming.py, which then shows up as drift on\nevery sync.\n\nRead extra targets from the project's own pyproject.toml:\n\n    [tool.pyproject-template.doit-naming]\n    extra-targets = [\"web\"]\n\nproject_extra_targets() follows the [tool.pyproject-template.worktree]\nreader from #1238: a missing file, table or key means no extra targets;\nbad TOML, a wrong shape or a target that is not lowercase words joined\nby '_' raises ValueError naming the file and the key. A target already\nin NAMING_TARGETS is accepted. name_follows_rule() takes the extra\ntargets as an optional argument, so existing callers are unchanged, and\nthe naming test passes the project's own targets in. NAMING_TARGETS is\nunchanged.\n\nDocs: the naming-rule section of the doit tasks reference and the\nADR-9033 consequence that told projects to edit NAMING_TARGETS.\n\nAddresses #1375\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T15:27:55Z",
+          "tree_id": "8fb48f0ac6936fd4a83486e9aa11c24dc5b099f3",
+          "url": "https://github.com/endavis/pyproject-template/commit/a9a9373f088c2f7024367ff517e83f128b5281ad"
+        },
+        "date": 1797348515824,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8099981.5858585015,
+            "unit": "iter/sec",
+            "range": "stddev: 6.314082782751088e-8",
+            "extra": "mean: 123.4570707846877 nsec\nrounds: 81981"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8525859.380002271,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9573026802959045e-8",
+            "extra": "mean: 117.29022910529561 nsec\nrounds: 86074"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6578125.094286457,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9048451017979033e-8",
+            "extra": "mean: 152.01900019635798 nsec\nrounds: 66173"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2173374.799525358,
+            "unit": "iter/sec",
+            "range": "stddev: 7.002737278835103e-8",
+            "extra": "mean: 460.1139206262949 nsec\nrounds: 193163"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 434333.5443812659,
+            "unit": "iter/sec",
+            "range": "stddev: 4.7289926921995286e-7",
+            "extra": "mean: 2.302378006342015 usec\nrounds: 47300"
           }
         ]
       }
