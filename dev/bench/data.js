@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797334583003,
+  "lastUpdate": 1797340117683,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28025,6 +28025,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.7347290814193815e-7",
             "extra": "mean: 1.7952536551106524 usec\nrounds: 59670"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a49db50d1e19a99e09624d3737779c530b2b8ac7",
+          "message": "docs: remove the raw gh issue example from CONTRIBUTING.md (merges PR #1392, addresses #1391)\n\nThe Development Workflow section offered raw gh as an alternative way to\nfile an issue, which contradicts AGENTS.md and skips the title, template,\nlabel and security checks doit issue_create enforces. Replace it with a\nnote that issues are filed with doit issue_create only, pointing agents at\nthe create-issue skill.\n\nAddresses #1391\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T13:08:00Z",
+          "tree_id": "5fb0c932becb5fdc258662430a2153374319d79f",
+          "url": "https://github.com/endavis/pyproject-template/commit/a49db50d1e19a99e09624d3737779c530b2b8ac7"
+        },
+        "date": 1797340116154,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10054360.59340236,
+            "unit": "iter/sec",
+            "range": "stddev: 9.10478675534517e-9",
+            "extra": "mean: 99.4593331629857 nsec\nrounds: 101689"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10422164.126029454,
+            "unit": "iter/sec",
+            "range": "stddev: 9.111267994105804e-9",
+            "extra": "mean: 95.94936213895255 nsec\nrounds: 103800"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8137027.575537595,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0899454694561842e-8",
+            "extra": "mean: 122.89499952123886 nsec\nrounds: 83564"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2962693.4204791053,
+            "unit": "iter/sec",
+            "range": "stddev: 4.3244163937871165e-8",
+            "extra": "mean: 337.5307053668372 nsec\nrounds: 192790"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 614006.3590537065,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6058142561866898e-7",
+            "extra": "mean: 1.6286476275932689 usec\nrounds: 64091"
           }
         ]
       }
