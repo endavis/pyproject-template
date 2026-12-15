@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797340117683,
+  "lastUpdate": 1797343732768,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28084,6 +28084,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.6058142561866898e-7",
             "extra": "mean: 1.6286476275932689 usec\nrounds: 64091"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9deb68f0c37893db41f701b59298261328aac957",
+          "message": "chore: isolate the click context per test in tests/conftest.py (merges PR #1393, addresses #1387)\n\nmutmut 3.10 runs its stats pass in-process inside its own `run` click\ncommand, so click.get_current_context(silent=True) returns mutmut's\ncontext during tests. A test that pushes a context or writes ctx.meta\nthen leaks into later tests, only under mutmut, and the stats pass fails.\n\nAdd an autouse fixture that gives each test an empty click context stack\nand restores the previous one afterwards. click has no public API for\nthis, so the fixture uses click.globals._local directly and fails loudly\nif click renames it. A shipped test runs a child pytest with an ambient\ncontext held, as mutmut does, and checks isolation and restoration.\n\nAddresses #1387\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T14:08:04Z",
+          "tree_id": "5cfe5bd65405903024cb4cf229d2ea4cc449756f",
+          "url": "https://github.com/endavis/pyproject-template/commit/9deb68f0c37893db41f701b59298261328aac957"
+        },
+        "date": 1797343731425,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12772162.43255774,
+            "unit": "iter/sec",
+            "range": "stddev: 8.794246539638095e-9",
+            "extra": "mean: 78.2952773487192 nsec\nrounds: 131441"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 13146304.880281324,
+            "unit": "iter/sec",
+            "range": "stddev: 8.761942491381237e-9",
+            "extra": "mean: 76.06700202883175 nsec\nrounds: 137006"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9986392.49382447,
+            "unit": "iter/sec",
+            "range": "stddev: 1.067173415773378e-8",
+            "extra": "mean: 100.13626047828528 nsec\nrounds: 104385"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3468942.4873602632,
+            "unit": "iter/sec",
+            "range": "stddev: 3.958438661010414e-8",
+            "extra": "mean: 288.2722915250645 nsec\nrounds: 192827"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 771888.4671350786,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3083775791885127e-7",
+            "extra": "mean: 1.2955239553086915 usec\nrounds: 82967"
           }
         ]
       }
