@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797332508430,
+  "lastUpdate": 1797332747418,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27907,6 +27907,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9770524466980257e-7",
             "extra": "mean: 2.1437319262593477 usec\nrounds: 47735"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1fd63d80cb4ce96e9d2b414ed09d865a154e1717",
+          "message": "feat: add a create-issue skill (merges PR #1389, addresses #1385)\n\nAdd a shared create-issue skill that walks an agent through filing an\nissue: duplicate search, type choice, security stop, template skeleton\nfrom `doit issue_create --print-template` (#1384), title format and\n`doit issue_create --body-file`. It is a shared skill: the source lives\nin .agents/skills/ and the Claude copy is generated, per ADR-9023.\n\nRegister it in SHARED_SKILLS, point the AGENTS.md Pre-Action row and the\nslash-commands, AI_SETUP and Copilot docs at it, and add a contract test.\n\nAddresses #1385\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T11:05:01Z",
+          "tree_id": "1908c0b20dcd271465b690e728a3e9269c4ea74d",
+          "url": "https://github.com/endavis/pyproject-template/commit/1fd63d80cb4ce96e9d2b414ed09d865a154e1717"
+        },
+        "date": 1797332745822,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10142409.517877227,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1648479085474179e-8",
+            "extra": "mean: 98.59590053402782 nsec\nrounds: 102628"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10621724.803522367,
+            "unit": "iter/sec",
+            "range": "stddev: 9.511778709599176e-9",
+            "extra": "mean: 94.14666812572482 nsec\nrounds: 107366"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8157312.304013999,
+            "unit": "iter/sec",
+            "range": "stddev: 1.767932756892759e-8",
+            "extra": "mean: 122.5893974303186 nsec\nrounds: 84289"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2887435.476211489,
+            "unit": "iter/sec",
+            "range": "stddev: 5.459312770994782e-8",
+            "extra": "mean: 346.32808533337953 nsec\nrounds: 189862"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 603684.9147731024,
+            "unit": "iter/sec",
+            "range": "stddev: 1.780895050911923e-7",
+            "extra": "mean: 1.6564932724480192 usec\nrounds: 63396"
           }
         ]
       }
