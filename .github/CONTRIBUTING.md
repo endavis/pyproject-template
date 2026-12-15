@@ -872,7 +872,7 @@ Every code change must be linked to a GitHub Issue. This ensures:
 
 #### 1. **Issue:** Ensure GitHub Issue Exists
 
-**Create issue using doit (recommended):**
+**Create the issue with doit:**
 ```bash
 # Interactive: Opens $EDITOR with template
 doit issue_create --type=feat       # For new features
@@ -892,10 +892,9 @@ doit issue_create --type=feat --print-template
 The title must be `<type>: <subject>` or `<type>(<scope>): <subject>`, with the same `<type>` as
 `--type`. The old `--type=feature` and `--type=bug` are rejected; use `feat` and `fix`.
 
-**Or use gh CLI directly:**
-```bash
-gh issue create --title "<description>" --label "enhancement" --body "..."
-```
+File issues with `doit issue_create` only, never raw `gh`: it is what checks the title prefix and
+the template's required sections, applies the labels below, and refuses security content. AI agents
+follow the `create-issue` skill, which wraps these steps.
 
 **Issue types auto-apply labels:**
 - `feat` → `enhancement, needs-triage`
