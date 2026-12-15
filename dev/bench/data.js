@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797344865406,
+  "lastUpdate": 1797346670087,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28202,6 +28202,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3005141926505772e-7",
             "extra": "mean: 1.29427561200102 usec\nrounds: 83865"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e82612078b293dac0f1831c274aa01af16e5dbb8",
+          "message": "fix: make the full-matrix label test every Python version on every OS (merges PR #1395, addresses #1377)\n\nThe full-matrix label passes full_matrix: true and all_os: true, but the\nsetup step built only the versions between oldest and newest. Since\n#1190 moved macOS off the default PR run, the oldest and newest versions\nwere never tested on macOS before merge, and with two supported versions\nthe label produced an empty matrix that skipped every job and reported\nsuccess.\n\n- full_matrix with all_os now tests every version from oldest through\n  newest on ubuntu, windows and macos. full_matrix alone keeps testing\n  only the middle versions.\n- An empty version list fails the setup step with an ::error:: message\n  instead of writing an empty matrix.\n- The empty-matrix gates on test, lint and docs can no longer fire and\n  are removed; ci-complete now requires those jobs to succeed rather than\n  also accepting skipped (a skip now only follows a failed setup, which\n  ci-complete already reports). Coverage still accepts skipped.\n- ADR-9013, the CI docs and the python-version-bump skill describe the\n  new behaviour; ADR-9013's stale default-matrix line is corrected.\n\nAddresses #1377\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T14:56:51Z",
+          "tree_id": "b39c009cc00004fa767baea34ed88d5cb7b1b1f6",
+          "url": "https://github.com/endavis/pyproject-template/commit/e82612078b293dac0f1831c274aa01af16e5dbb8"
+        },
+        "date": 1797346668915,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8134152.054474884,
+            "unit": "iter/sec",
+            "range": "stddev: 1.452724563852744e-8",
+            "extra": "mean: 122.93844438891018 nsec\nrounds: 85317"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8423064.885032121,
+            "unit": "iter/sec",
+            "range": "stddev: 1.687533667172563e-8",
+            "extra": "mean: 118.72163086111458 nsec\nrounds: 88254"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5449663.78029541,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7715424744073594e-8",
+            "extra": "mean: 183.49755880642476 nsec\nrounds: 56456"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2063057.7682754754,
+            "unit": "iter/sec",
+            "range": "stddev: 7.187338364003212e-8",
+            "extra": "mean: 484.71740121746916 nsec\nrounds: 178254"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 456548.7443095552,
+            "unit": "iter/sec",
+            "range": "stddev: 2.189936508149626e-7",
+            "extra": "mean: 2.1903466222699035 usec\nrounds: 46555"
           }
         ]
       }
