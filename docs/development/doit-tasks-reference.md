@@ -54,6 +54,17 @@ The rule and its list of targets live in `tools/doit/naming.py`. `tests/template
 | `template` | Template cleanup |
 | `worktree` | Git worktrees |
 
+### Project naming targets
+
+A downstream project adds its own targets, such as `web` for `web_build`, in its own `pyproject.toml` instead of editing `tools/doit/naming.py` (#1375):
+
+```toml
+[tool.pyproject-template.doit-naming]
+extra-targets = ["web"]
+```
+
+Each target is lowercase words joined by `_`. Extra targets add to the template targets and cannot remove any. A target the template already has is accepted. A missing file, table or key changes nothing. A malformed setting makes `tests/template/test_doit_naming.py` fail with a message naming the file and the key.
+
 ## Task Categories
 
 | Target | Tasks | Description |
