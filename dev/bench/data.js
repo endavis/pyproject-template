@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797332747418,
+  "lastUpdate": 1797334583003,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27966,6 +27966,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.780895050911923e-7",
             "extra": "mean: 1.6564932724480192 usec\nrounds: 63396"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a1ab6c2cea790617a6db2eb314975d0c791d1492",
+          "message": "refactor: extract PR creation into a create-pr skill (merges PR #1390, addresses #1386)\n\nAdd a shared create-pr skill that owns PR creation: refuse main, rebase\non origin/main only when behind, push, write the body from\n`doit pr_create --print-template`, open the PR and delete the temp file.\nimplement-issue Step 6 and implement-issues Step 4 now delegate to it\ninstead of restating the PR-body steps.\n\nAddresses #1386\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T11:35:46Z",
+          "tree_id": "32ac9df0feb7d7da066c3eda4fcbbdbb67e246bf",
+          "url": "https://github.com/endavis/pyproject-template/commit/a1ab6c2cea790617a6db2eb314975d0c791d1492"
+        },
+        "date": 1797334581616,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9224798.483617453,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0139498872279132e-8",
+            "extra": "mean: 108.40345204027217 nsec\nrounds: 96007"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9495716.579438223,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1360876396090688e-8",
+            "extra": "mean: 105.31064102791083 nsec\nrounds: 96470"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6877600.892185586,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2261096775122339e-8",
+            "extra": "mean: 145.39953912362265 nsec\nrounds: 71798"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2483018.9684116286,
+            "unit": "iter/sec",
+            "range": "stddev: 5.540617498385925e-8",
+            "extra": "mean: 402.735546011432 nsec\nrounds: 195428"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 557024.3498200057,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7347290814193815e-7",
+            "extra": "mean: 1.7952536551106524 usec\nrounds: 59670"
           }
         ]
       }
