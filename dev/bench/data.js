@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797343732768,
+  "lastUpdate": 1797344865406,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28143,6 +28143,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3083775791885127e-7",
             "extra": "mean: 1.2955239553086915 usec\nrounds: 82967"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "95d7bfecc4e6245cf1b4ec60b2c4c437b7685318",
+          "message": "feat: block name-based and broadcast process kills in the dangerous-command hook (merges PR #1394, addresses #1382)\n\nAgents have killed unrelated processes on a developer's machine with a\nname-pattern kill chained into a longer command: every tmux session, the\ncoordinating AI CLI and a running service. A prompt rule forbade it;\nnothing enforced it.\n\nAdd check_process_kill, anchored on command positions like\ncheck_env_dump, so it also runs inside compound commands, bash -c / sh -c\npayloads, heredocs fed to a shell and subshells. It blocks:\n\n- pkill and killall in any form;\n- kill whose PID list is a $(pgrep|pidof ...) or backtick substitution;\n- xargs kill fed by a pgrep or pidof stage in the same pipeline;\n- kill -1 and kill 0 (every process the user owns, or the process group).\n\nkill <PID>, kill \"$(cat run.pid)\", cat pids.txt | xargs kill and\nmentions such as grep pkill notes.md stay allowed. The block message\nsays to kill only PIDs you started, recorded when you started them.\nPrefix wrappers (sudo, timeout, nohup, assignments) are not followed by\nany command-position rule today; the docs list that as a residual gap.\n\nAddresses #1382\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T14:26:56Z",
+          "tree_id": "08032d74f337caf9b52f005e3f2c7540041a4ec9",
+          "url": "https://github.com/endavis/pyproject-template/commit/95d7bfecc4e6245cf1b4ec60b2c4c437b7685318"
+        },
+        "date": 1797344863689,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12404332.374090837,
+            "unit": "iter/sec",
+            "range": "stddev: 9.067025868779766e-9",
+            "extra": "mean: 80.61699492096156 nsec\nrounds: 133494"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12923836.024996756,
+            "unit": "iter/sec",
+            "range": "stddev: 8.877425382470382e-9",
+            "extra": "mean: 77.37640728850481 nsec\nrounds: 137932"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9661677.324766777,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0548817671687901e-8",
+            "extra": "mean: 103.50169710559435 nsec\nrounds: 100695"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3461906.2891271072,
+            "unit": "iter/sec",
+            "range": "stddev: 3.969408976466595e-8",
+            "extra": "mean: 288.8581944406538 nsec\nrounds: 195810"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 772632.9621972449,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3005141926505772e-7",
+            "extra": "mean: 1.29427561200102 usec\nrounds: 83865"
           }
         ]
       }
