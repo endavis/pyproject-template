@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797255976476,
+  "lastUpdate": 1797332508430,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -27848,6 +27848,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.0530043356884295e-7",
             "extra": "mean: 2.127714902245436 usec\nrounds: 48335"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad709448b131d3a286da819e594d208520e26f65",
+          "message": "feat: add --print-template to doit issue_create and pr_create (merges PR #1388, addresses #1384)\n\nPrint a body skeleton built from the same parsed template the validator\nuses, so a body filled in from it passes validation. issue_create works\nwith --upstream; neither task files, pushes or calls gh with the flag.\nThe validator now ignores HTML comments, so a section holding only the\nRequired/Optional marker counts as empty.\n\nAddresses #1384\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Zy6zjqL8te4rwFm\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T11:01:10Z",
+          "tree_id": "59da08bf8c18993ee214faef36a5b1152260f83d",
+          "url": "https://github.com/endavis/pyproject-template/commit/ad709448b131d3a286da819e594d208520e26f65"
+        },
+        "date": 1797332507073,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8108988.109506093,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3515707889375227e-8",
+            "extra": "mean: 123.31994898694067 nsec\nrounds: 80959"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8328828.125512631,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1733202648597637e-8",
+            "extra": "mean: 120.06491008462862 nsec\nrounds: 85970"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5508215.375869539,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8623489423054173e-8",
+            "extra": "mean: 181.5470042040863 nsec\nrounds: 56616"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2122588.391157465,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0749605318280218e-7",
+            "extra": "mean: 471.122900778088 nsec\nrounds: 186220"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 466476.2360212293,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9770524466980257e-7",
+            "extra": "mean: 2.1437319262593477 usec\nrounds: 47735"
           }
         ]
       }
