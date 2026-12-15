@@ -68,11 +68,11 @@ To balance test coverage with CI efficiency:
 | Run | Python Versions Tested | Operating systems | Jobs |
 |-----|----------------------|-------------------|------|
 | Pull request (default) | Bookends (oldest + newest) | Linux on both; Windows on the newest only | 3 |
-| `full-matrix` label | Middle versions only | all 3 (`all_os: true`) | 3 per middle version |
+| `full-matrix` label | Every version, oldest through newest | all 3 (`all_os: true`) | 3 per version |
 | Release and TestPyPI | Bookends | all 3 (`all_os: true`) | 6 |
 | Nightly (`nightly-matrix.yml`, on `main`) | Bookends | all 3 (`all_os: true`) | 6 |
 
-`ci.yml` takes an `all_os` boolean input (default `false`) beside `full_matrix`. A pull request leaves it off, so macOS and the older-Python Windows runs happen nightly and at release, not on every push. A nightly failure opens or updates an `automated` issue titled "Nightly OS matrix failed on main".
+`ci.yml` takes an `all_os` boolean input (default `false`) beside `full_matrix`. A pull request leaves it off, so macOS and the older-Python Windows runs happen nightly and at release, not on every push. A nightly failure opens or updates an `automated` issue titled "Nightly OS matrix failed on main". A manual dispatch with `full_matrix` but not `all_os` tests only the middle versions, and its setup job fails when there are none (#1377).
 
 The **bookend strategy** tests the oldest and newest supported versions. If both pass, intermediate versions are assumed compatible. Use the `full-matrix` label when:
 - Making changes that might affect version compatibility
@@ -92,7 +92,7 @@ Python versions are configured in `.github/python-versions.json`:
 
 The CI workflow automatically derives:
 - **Bookends**: oldest + newest (tested on every PR)
-- **Middle versions**: everything between (tested when `full-matrix` label is added)
+- **Middle versions**: everything between (with the bookends, tested on every OS when the `full-matrix` label is added)
 
 When updating supported versions, edit this config file - no workflow changes needed.
 
@@ -136,7 +136,7 @@ versions, raw `pytest` instead of `doit`, and mutable action tags this project's
 | :--- | :--- |
 | `setup` | Builds the test matrix from `.github/python-versions.json` |
 | `test` | `pytest`, called directly, on each OS and Python version in the matrix. It does not measure coverage. It prints the duration of each test over 0.05s (`--durations-min=0.05`), writes a JUnit report and uploads it as the `junit-test-<os>-<python>` artifact (see [Run diagnostics](#run-diagnostics)). On Windows it then also runs `doit code_format_check`, `doit code_security` and `doit code_cleanup`, on Git's default line-ending settings (see [Windows doit tasks](#windows-doit-tasks)). |
-| `coverage` | `pytest --cov` on the newest Python on `ubuntu-latest`, in parallel with `test`, plus the opt-in Codecov upload (the only job holding `id-token: write`). It logs which coverage core ran (`COVERAGE_DEBUG=core`) and prints the duration of each test over 0.05s (`--durations-min=0.05`), and uploads its JUnit report as the `junit-coverage` artifact. Skipped on `full_matrix` runs, which test only the middle versions. |
+| `coverage` | `pytest --cov` on the newest Python on `ubuntu-latest`, in parallel with `test`, plus the opt-in Codecov upload (the only job holding `id-token: write`). It logs which coverage core ran (`COVERAGE_DEBUG=core`) and prints the duration of each test over 0.05s (`--durations-min=0.05`), and uploads its JUnit report as the `junit-coverage` artifact. Skipped on `full_matrix` runs; the PR's own CI run already measures coverage on the newest Python. |
 | `lint` | `doit deps_check`, `doit code_format_check`, `doit code_lint`, `doit code_type_check`, `doit code_deadcode`, `doit code_security`, `doit code_spell_check`, `doit deps_audit` and `doit package_wheel_check`, on `ubuntu-latest`. Each runs even when one before it failed, so CI reports every failing check at once. A failure in any of them fails CI. |
 | `docs` | `doit docs_build`, described below |
 | `ci-complete` | Fails if any other job (`test`, `coverage`, `lint`, `docs`) failed; a skipped job passes. It gives the run one result to require ([ADR-9013](../decisions/9013-python-version-support-policy.md)). |
@@ -725,7 +725,7 @@ PR opened → CI runs (6 jobs) → Review/Approval → Add ready-to-merge label 
 **Optional full compatibility check:**
 
 ```
-PR opened → CI runs → Add full-matrix label → Full CI runs (9-15 jobs) → Review → Add ready-to-merge → Merge
+PR opened → CI runs → Add full-matrix label → Full CI runs (3 jobs per supported version) → Review → Add ready-to-merge → Merge
 ```
 
 ## Property-Based Testing
