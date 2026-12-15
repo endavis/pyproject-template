@@ -39,6 +39,7 @@ SHARED_SKILLS: tuple[str, ...] = (
     "perf-change",
     "ci-triage",
     "merge-pr",
+    "create-pr",
     "ghi-status",
     "implement-issue",
     "implement-issues",
