@@ -686,6 +686,9 @@ doit issue_create --type=feat
 # Non-interactive mode (for scripts/AI)
 doit issue_create --type=feat --title="feat: add feature" --body="## Problem\n..."
 doit issue_create --type=fix --title="fix: fix bug" --body-file=issue.md
+
+# Print the body skeleton for a type, to fill in and pass as --body-file
+doit issue_create --type=feat --print-template
 ```
 
 **Issue types:**
@@ -717,6 +720,10 @@ message naming the replacement (`feat`, `fix`).
   See [Reporting a template bug upstream](../template/updates.md#reporting-a-template-bug-upstream).
 - `--include-origin`: With `--upstream`, add this repository's `owner/repo` to the footer. Off by
   default because a project may be private.
+- `--print-template`: Print the type's body skeleton (its sections, without editor instructions) to
+  stdout and exit; nothing is filed. With `--upstream` it prints the template repository's
+  skeleton. A section left as comments only counts as empty, so an unfilled required section
+  fails validation.
 
 ### `pr_create`
 
@@ -735,6 +742,9 @@ doit pr_create --draft
 
 # Open against the unmerged branch this work builds on
 doit pr_create --base=feat/42-add-parser
+
+# Print the raw PR template, to fill in and pass as --body-file
+doit pr_create --print-template
 ```
 
 **Features:**
@@ -747,6 +757,7 @@ doit pr_create --base=feat/42-add-parser
 - `--body`: PR body content (non-interactive)
 - `--body-file`: File containing PR body (non-interactive)
 - `--draft`: Create as draft PR
+- `--print-template`: Print the raw PR template to stdout and exit, before any git or GitHub call.
 - `--base`: Open the PR against this branch instead of `main`, for work that builds on an unmerged
   branch. The up-to-date check then compares with `origin/<branch>`. After that branch merges,
   the PR must be rebased onto `main` and retargeted before `doit pr_merge` accepts it. The steps

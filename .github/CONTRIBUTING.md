@@ -884,6 +884,9 @@ doit issue_create --type=chore      # For maintenance tasks
 # Non-interactive: For AI agents or scripts
 doit issue_create --type=feat --title="feat: add export" --body-file=issue.md
 doit issue_create --type=docs --title="docs: add guide" --body="## Description\n..."
+
+# Print the body skeleton for a type (stdout only, files nothing), fill it in, pass as --body-file
+doit issue_create --type=feat --print-template
 ```
 
 The title must be `<type>: <subject>` or `<type>(<scope>): <subject>`, with the same `<type>` as
@@ -967,6 +970,9 @@ doit pr_create --title="feat: add export" --body="## Description\n..."
 
 # Create as draft
 doit pr_create --draft
+
+# Print the raw PR template (stdout only, no git or GitHub call), fill it in, pass as --body-file
+doit pr_create --print-template
 ```
 
 Features:
