@@ -59,7 +59,7 @@ You are a senior coding partner. Your goal is efficient, tested, and compliant c
 | **Generating new code** | `docs/development/ai/architectural-conventions.md` | Layering rules and anti-patterns to avoid before writing code. |
 | **Architectural Decision** | `docs/decisions/README.md` | Check for related ADRs to update. |
 | **Editing AI agent config** (commands, skills, hooks, instruction files) | `docs/development/AI_SETUP.md` | Per-agent config roots, discovery rules and hook wiring. |
-| **Creating an issue, PR or ADR** | `.github/CONTRIBUTING.md` (Development Workflow) | The commands, their flags, and the required fields. |
+| **Creating an issue, PR or ADR** | `.github/CONTRIBUTING.md` (Development Workflow); for an issue, the `create-issue` skill | The commands, their flags, and the required fields. |
 | **Merging a dependabot PR** | `docs/development/dependabot-automerge.md` | Rebase procedure; never `update-branch` — it strips signatures. |
 
 ### 6. Decision Framework
