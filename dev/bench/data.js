@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797348517317,
+  "lastUpdate": 1797450304580,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28379,6 +28379,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 4.7289926921995286e-7",
             "extra": "mean: 2.302378006342015 usec\nrounds: 47300"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "809549b50887c67fcf1a8685421caa1976ad7e21",
+          "message": "feat: accept triaged equivalent mutants in the weekly mutation tracking issue (merges PR #1399, addresses #1398)\n\ntools/mutation_issue.py reads .config/mutation-accepted.toml. A survivor\nwhose module, function and changed lines from `mutmut show` match an\nentry no longer keeps the tracking issue open, and the issue closes once\nonly accepted survivors remain. Matching ignores the mutmut_N number,\nwhich changes when a function's mutants renumber. An entry without a\nreason, or otherwise malformed, fails the run before any gh call. An\nentry that matches no survivor is reported as stale. The score line\ncounts accepted survivors separately.\n\nThe mutate job gathers each survivor's `mutmut show` output into\nmutmut-diffs.txt and uploads it with the results. The report job runs the\nscript with `uv run --no-project`, so it still runs no project code.\n\nThe template ships the accepted file with no entry, only a commented-out\nexample. The mutation-triage skill and ci-cd-testing.md say when to use\nan entry and when to use `# pragma: no mutate`.\n\nAddresses #1398\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbeL1XY6GWE6dwxXaY\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T19:44:20Z",
+          "tree_id": "5bfe2dffdbe204c7a5b2ee453d5af9b4200fcdbf",
+          "url": "https://github.com/endavis/pyproject-template/commit/809549b50887c67fcf1a8685421caa1976ad7e21"
+        },
+        "date": 1797450302470,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7975617.147888459,
+            "unit": "iter/sec",
+            "range": "stddev: 1.323842563795565e-8",
+            "extra": "mean: 125.38214679283465 nsec\nrounds: 83669"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8318213.596401439,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2448423724060177e-8",
+            "extra": "mean: 120.21811996179231 nsec\nrounds: 85610"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5479006.089489666,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7249559984478437e-8",
+            "extra": "mean: 182.5148546409343 nsec\nrounds: 56171"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2089445.5888623947,
+            "unit": "iter/sec",
+            "range": "stddev: 6.567927490281134e-8",
+            "extra": "mean: 478.5958559200641 nsec\nrounds: 199641"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 444724.68006701453,
+            "unit": "iter/sec",
+            "range": "stddev: 2.5631270246393377e-7",
+            "extra": "mean: 2.248582201125677 usec\nrounds: 46340"
           }
         ]
       }
