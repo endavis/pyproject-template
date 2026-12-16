@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797450304580,
+  "lastUpdate": 1797453649278,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28438,6 +28438,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.5631270246393377e-7",
             "extra": "mean: 2.248582201125677 usec\nrounds: 46340"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e543f1d6bff61c12819b46bd068546bca41f57bb",
+          "message": "fix: let downstream projects add accepted mutants without failing shipped tests (merges PR #1401, addresses #1400)\n\nThe shipped test asserted .config/mutation-accepted.toml has no entry, so a\nproject's first accepted mutant failed doit code_test. It now asserts only\nthat the file loads. The example-entry test takes only the commented run\nstarting at \"# [[accepted]]\", so a real entry before or after the example no\nlonger breaks it; parametrized tests cover both positions.\n\nAddresses #1400\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf3Gz85iNnbArRpsTi\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T20:40:11Z",
+          "tree_id": "f556993530d52c475f4dbb263a599c6abc4a1025",
+          "url": "https://github.com/endavis/pyproject-template/commit/e543f1d6bff61c12819b46bd068546bca41f57bb"
+        },
+        "date": 1797453647463,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 13344258.595518589,
+            "unit": "iter/sec",
+            "range": "stddev: 7.977054386219763e-9",
+            "extra": "mean: 74.93859571455177 nsec\nrounds: 140057"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 13629489.95525511,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1717737949664824e-8",
+            "extra": "mean: 73.3703171052583 nsec\nrounds: 143927"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9663124.106684383,
+            "unit": "iter/sec",
+            "range": "stddev: 2.5749746642442155e-8",
+            "extra": "mean: 103.48620062824804 nsec\nrounds: 103146"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3634063.8116767937,
+            "unit": "iter/sec",
+            "range": "stddev: 4.29086715490034e-8",
+            "extra": "mean: 275.1740343102533 nsec\nrounds: 192013"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 782640.3227386182,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3044544329834916e-7",
+            "extra": "mean: 1.2777261418128776 usec\nrounds: 85281"
           }
         ]
       }
