@@ -846,7 +846,7 @@ The **mutation score** is the percentage of mutants killed out of total mutants 
 
 ### Accepting Equivalent Mutants
 
-A survivor the `mutation-triage` skill judges equivalent (no input tells it from the original) is recorded in `.config/mutation-accepted.toml`, so the tracking issue stops listing it (#1398). The template ships the file with no entry, only a commented-out example. With no entry, or no file, every survivor counts.
+A survivor the `mutation-triage` skill judges equivalent (no input tells it from the original) is recorded in `.config/mutation-accepted.toml`, so the tracking issue stops listing it (#1398). The template ships the file with only a commented-out example; a project adds its entries above or below it. With no entry, or no file, every survivor counts.
 
 ```toml
 [[accepted]]
