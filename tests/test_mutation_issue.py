@@ -265,23 +265,57 @@ def test_load_accepted_missing_file_is_empty(tmp_path: Path) -> None:
 SHIPPED_ACCEPTED = Path(__file__).resolve().parents[1] / ".config" / "mutation-accepted.toml"
 
 
-def test_the_shipped_accepted_file_accepts_nothing() -> None:
-    """The template ships the file with no entry, so no survivor is accepted by default."""
-    assert load_accepted(SHIPPED_ACCEPTED) == []
+def test_the_shipped_accepted_file_loads() -> None:
+    """The shipped file parses; what it accepts is the project's to decide."""
+    load_accepted(SHIPPED_ACCEPTED)
 
 
-def test_the_shipped_example_entry_is_valid(tmp_path: Path) -> None:
-    """The commented-out example, uncommented, loads; so it cannot drift from the format."""
-    lines = SHIPPED_ACCEPTED.read_text(encoding="utf-8").splitlines()
+def example_toml(text: str) -> str:
+    """The commented-out example: the run of ``#`` lines from ``# [[accepted]]``, uncommented."""
+    lines = text.splitlines()
     start = lines.index("# [[accepted]]")
-    example = "\n".join(line.removeprefix("# ") for line in lines[start:]) + "\n"
+    run: list[str] = []
+    for line in lines[start:]:
+        if not line.startswith("#"):
+            break
+        run.append(line.removeprefix("# ").removeprefix("#"))
+    return "\n".join(run) + "\n"
 
-    (entry,) = load_accepted(_toml(tmp_path, example))
+
+def _assert_example(entry: Accepted) -> None:
     assert entry.function == "xǁJsonLinesExporterǁexport"
     assert entry.diff == (
         '-with self.path.open("a", encoding="utf-8") as handle:',
         '+with self.path.open("a", encoding="UTF-8") as handle:',
     )
+
+
+def test_the_shipped_example_entry_is_valid(tmp_path: Path) -> None:
+    """The commented-out example, uncommented, loads; so it cannot drift from the format."""
+    example = example_toml(SHIPPED_ACCEPTED.read_text(encoding="utf-8"))
+
+    (entry,) = load_accepted(_toml(tmp_path, example))
+    _assert_example(entry)
+
+
+@pytest.mark.parametrize("position", ["before", "after"])
+def test_a_real_entry_beside_the_example_changes_nothing(tmp_path: Path, position: str) -> None:
+    """A project may add an entry above or below the example; the example still extracts alone."""
+    shipped = SHIPPED_ACCEPTED.read_text(encoding="utf-8")
+    marker = "# [[accepted]]"
+    if position == "before":
+        index = shipped.index(marker)
+        text = shipped[:index] + ENTRY + "\n" + shipped[index:]
+    else:
+        text = shipped.rstrip("\n") + "\n\n" + ENTRY
+    path = tmp_path / "with-entry.toml"
+    path.write_text(text, encoding="utf-8")
+
+    assert Accepted("pkg.core", "xǁCǁm", ("-x = 1", "+x = 2"), "dead default") in load_accepted(
+        path
+    )
+    (entry,) = load_accepted(_toml(tmp_path, example_toml(text)))
+    _assert_example(entry)
 
 
 def test_load_accepted_reads_a_valid_entry(tmp_path: Path) -> None:
