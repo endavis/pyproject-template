@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797717153452,
+  "lastUpdate": 1797717533046,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29028,6 +29028,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.777253008973304e-7",
             "extra": "mean: 1.7667892879725264 usec\nrounds: 61641"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b6947e0d49d8b5ec3e62c6c7e1302f3b59141a14",
+          "message": "fix: make --version work when the PyPI name differs from the package name (merges PR #1422, addresses #1419)\n\nThe shipped CLI passed the import name to click.version_option(package_name=...),\nwhich click looks up as an installed distribution. With PyPI name my-tool and\npackage mytool the lookup raised RuntimeError and test_version_option failed.\nPass version=__version__ instead, which needs no lookup. Update the docs\nexample, add a consumer note, and add a test that configures a scratch project\nwhose names really differ.\n\nAddresses #1419\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T21:58:06Z",
+          "tree_id": "8661a9bc379645dfa62765cecb653dee4b563cfc",
+          "url": "https://github.com/endavis/pyproject-template/commit/b6947e0d49d8b5ec3e62c6c7e1302f3b59141a14"
+        },
+        "date": 1797717531402,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7442041.834769959,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9165520211705274e-8",
+            "extra": "mean: 134.37172515315632 nsec\nrounds: 77767"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7847917.523372276,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2851330260746872e-8",
+            "extra": "mean: 127.42233809438618 nsec\nrounds: 78132"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6236334.217150184,
+            "unit": "iter/sec",
+            "range": "stddev: 1.595088297167955e-8",
+            "extra": "mean: 160.35061066001842 nsec\nrounds: 64504"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2170062.5726413894,
+            "unit": "iter/sec",
+            "range": "stddev: 7.402634025395184e-8",
+            "extra": "mean: 460.81620530545575 nsec\nrounds: 196773"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 467563.1906593129,
+            "unit": "iter/sec",
+            "range": "stddev: 2.1288725761525318e-7",
+            "extra": "mean: 2.138748344560434 usec\nrounds: 49141"
           }
         ]
       }
