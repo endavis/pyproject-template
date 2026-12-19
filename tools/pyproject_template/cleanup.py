@@ -34,7 +34,16 @@ _script_dir = Path(__file__).parent
 if str(_script_dir) not in sys.path:
     sys.path.insert(0, str(_script_dir))
 
-from utils import TEMPLATE_OWNED_TEST_FILES, Logger  # noqa: E402  # sys.path is set up above
+from utils import (  # noqa: E402  # sys.path is set up above
+    SYNC_EXCLUDE_FILE,
+    TEMPLATE_OWNED_TEST_FILES,
+    Logger,
+)
+
+try:
+    import tomllib  # py311+
+except ModuleNotFoundError:  # pragma: no cover
+    import tomli as tomllib  # type: ignore[no-redef]
 
 
 class CleanupMode(Enum):
@@ -87,11 +96,129 @@ ALL_TEMPLATE_FILES = [
 ]
 
 # Directories to delete when removing all template files
+#
+# ``.config/pyproject_template`` is deliberately absent: it holds the project's
+# own ``settings.toml`` (the template sync record), ``agents.local.toml`` and
+# ``sync-exclude.toml``, which must survive a cleanup (#1406).
 ALL_TEMPLATE_DIRS = [
     "tools/pyproject_template",
     "docs/template",
-    ".config/pyproject_template",
 ]
+
+# Upstream paths ``cleanup --all`` deletes, recorded in ``sync-exclude.toml`` so the
+# drift check and the shipped doc tests agree the project does not carry them (#1406).
+CLEANUP_SYNC_EXCLUDES = [
+    "docs/template/*",
+    "tools/pyproject_template/*",
+    "tools/doit/template_clean.py",
+    "bootstrap.py",
+    "README.template.md",
+]
+
+_SYNC_EXCLUDE_HEADER = "# Upstream paths this project does not adopt (recorded by cleanup --all).\n"
+
+# The opening ``[`` of the top-level ``exclude`` array, at the start of a line.
+_EXCLUDE_ARRAY_OPEN_RE = re.compile(r"^[ \t]*exclude[ \t]*=[ \t]*\[", re.MULTILINE)
+
+
+def _entries_literal(entries: list[str]) -> str:
+    """Return *entries* as TOML basic strings joined by ``", "``."""
+    return ", ".join(
+        '"' + entry.replace("\\", "\\\\").replace('"', '\\"') + '"' for entry in entries
+    )
+
+
+def _plan_sync_excludes(path: Path) -> tuple[str | None, list[str], str | None]:
+    """Work out the new text of the sync-exclude file without writing it.
+
+    Returns:
+        ``(new_text, missing, problem)``. ``missing`` is every entry the file lacks.
+        ``new_text`` is the text to write, or ``None`` when nothing is to be written
+        (nothing missing, or *problem* says why the file is left alone).
+    """
+    entries = CLEANUP_SYNC_EXCLUDES
+    if not path.exists():
+        body = "".join(f'    "{entry}",\n' for entry in entries)
+        return f"{_SYNC_EXCLUDE_HEADER}exclude = [\n{body}]\n", list(entries), None
+
+    text = path.read_bytes().decode("utf-8")
+    try:
+        old = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        return None, list(entries), f"is not valid TOML ({exc})"
+
+    existing = old.get("exclude")
+    if existing is not None and not isinstance(existing, list):
+        return None, list(entries), "has an 'exclude' that is not a list"
+    current: list[object] = list(existing) if existing is not None else []
+    missing = [entry for entry in entries if entry not in current]
+    if not missing:
+        return None, [], None
+
+    newline = "\r\n" if "\r\n" in text else "\n"
+    if existing is None:
+        literal = _entries_literal(missing)
+        new_text = f"exclude = [{literal}]{newline}{text}"
+    else:
+        match = _EXCLUDE_ARRAY_OPEN_RE.search(text)
+        if match is None:
+            return None, missing, "writes 'exclude' in a form this edit cannot extend"
+        tail = text[match.end() :]
+        separator = "" if re.match(r"\s*\]", tail) else ", "
+        new_text = f"{text[: match.end()]}{_entries_literal(missing)}{separator}{tail}"
+
+    # Never write a file that does not parse to exactly the old data plus the new entries.
+    expected = dict(old)
+    expected["exclude"] = [*missing, *current]
+    try:
+        if tomllib.loads(new_text) != expected:
+            return None, missing, "could not be extended safely"
+    except tomllib.TOMLDecodeError:
+        return None, missing, "could not be extended safely"
+    return new_text, missing, None
+
+
+def record_sync_excludes(root: Path | None = None, dry_run: bool = False) -> list[str]:
+    """Record the paths ``cleanup --all`` deletes in ``sync-exclude.toml``.
+
+    Creates the file when absent. When present, inserts only the missing entries at
+    the start of its ``exclude`` array, so comments and line endings survive. The
+    result is re-parsed and must equal the old data plus the new entries; on
+    malformed TOML, a non-list ``exclude`` or a mismatch the file is left untouched
+    and the entries to add by hand are printed. Running it again changes nothing.
+
+    Args:
+        root: Project root directory (defaults to cwd).
+        dry_run: If True, report what would be added but write nothing.
+
+    Returns:
+        The entries added (or that would be added). Empty when nothing was needed or
+        the file was left untouched.
+
+    Raises:
+        OSError: The file could not be read or written.
+    """
+    if root is None:
+        root = Path.cwd()
+    path = root / SYNC_EXCLUDE_FILE
+
+    new_text, missing, problem = _plan_sync_excludes(path)
+    if problem is not None:
+        Logger.warning(
+            f"{SYNC_EXCLUDE_FILE.as_posix()} {problem}; left untouched. "
+            f"Add these to its exclude list by hand: {_entries_literal(missing)}"
+        )
+        return []
+    if new_text is None:
+        return []
+    if dry_run:
+        Logger.info(f"Would add {len(missing)} entries to {SYNC_EXCLUDE_FILE.as_posix()}")
+        return missing
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(new_text.encode("utf-8"))
+    Logger.success(f"Recorded {len(missing)} removed paths in {SYNC_EXCLUDE_FILE.as_posix()}")
+    return missing
 
 
 def get_files_to_delete(mode: CleanupMode, root: Path | None = None) -> list[Path]:
@@ -615,6 +742,10 @@ def cleanup_template_files(
             # but it's only called in the live path because dry_run already
             # promises no writes — running it here would just be noise.
             regenerate_doc_toc(root, dry_run=True)
+            try:
+                record_sync_excludes(root, dry_run=True)
+            except OSError as e:
+                Logger.warning(f"Could not read {SYNC_EXCLUDE_FILE.as_posix()}: {e}")
         return CleanupResult(files_to_delete, dirs_to_delete, [], mkdocs_would_update)
 
     # Delete files
@@ -646,6 +777,12 @@ def cleanup_template_files(
         # Regenerate the TOC from the surviving docs/ tree so any broken
         # template/*.md links naturally drop out (no per-line regex needed).
         regenerate_doc_toc(root, dry_run=False)
+        # Record the deleted paths so the drift check and the shipped doc tests
+        # agree the project does not carry them (#1406).
+        try:
+            record_sync_excludes(root, dry_run=False)
+        except OSError as e:
+            failed.append((root / SYNC_EXCLUDE_FILE, str(e)))
         # Warn-only regression sweep: surface any stale template references
         # that survived the targeted scrubs above. Catches future drift in
         # arbitrary docs files, not just the ones explicitly handled.
@@ -693,6 +830,8 @@ def prompt_cleanup(root: Path | None = None) -> CleanupMode | None:
     print()
     print("  [2] Remove all template files (no future update checking)")
     print("      Removes: All template tools and documentation")
+    print("      Keeps: .config/pyproject_template/ (your settings); the removed paths")
+    print("      are recorded in its sync-exclude.toml")
     print("      Warning: You won't be able to check for template updates")
     print()
     print("  [3] Keep all files")

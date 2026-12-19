@@ -1508,7 +1508,9 @@ doit template_clean --dry-run
 - All setup files (above)
 - `tools/pyproject_template/` directory
 - `docs/template/` directory
-- `.config/pyproject_template/` directory
+
+`.config/pyproject_template/` is kept, and `--all` records the removed paths in its
+`sync-exclude.toml`.
 
 **Options:**
 - `--setup`: Remove setup files only

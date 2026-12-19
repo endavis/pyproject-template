@@ -1228,3 +1228,174 @@ class TestSetupFilesIncludesTemplateOwnedTests:
             f"{sample_rel!r} was not targeted by SETUP_ONLY cleanup. "
             "Check that SETUP_FILES includes *TEMPLATE_OWNED_TEST_FILES."
         )
+
+
+class TestRecordSyncExcludes:
+    """`cleanup --all` records the paths it deletes in sync-exclude.toml (#1406)."""
+
+    @staticmethod
+    def _path(root: Path) -> Path:
+        return root / ".config" / "pyproject_template" / "sync-exclude.toml"
+
+    @staticmethod
+    def _load(path: Path) -> dict[str, object]:
+        import tomllib
+
+        return tomllib.loads(path.read_bytes().decode("utf-8"))
+
+    def test_absent_file_is_created(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        added = record_sync_excludes(tmp_path)
+
+        assert added == CLEANUP_SYNC_EXCLUDES
+        assert self._load(self._path(tmp_path)) == {"exclude": CLEANUP_SYNC_EXCLUDES}
+
+    def test_empty_file_gets_a_new_array(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text("", encoding="utf-8")
+
+        record_sync_excludes(tmp_path)
+
+        assert self._load(self._path(tmp_path)) == {"exclude": CLEANUP_SYNC_EXCLUDES}
+
+    def test_one_line_array_keeps_the_projects_entries(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text('exclude = ["examples/*"]\n', encoding="utf-8")
+
+        record_sync_excludes(tmp_path)
+
+        assert self._load(self._path(tmp_path)) == {
+            "exclude": [*CLEANUP_SYNC_EXCLUDES, "examples/*"]
+        }
+
+    def test_empty_array_is_extended(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text("exclude = []\n", encoding="utf-8")
+
+        record_sync_excludes(tmp_path)
+
+        assert self._load(self._path(tmp_path)) == {"exclude": CLEANUP_SYNC_EXCLUDES}
+
+    def test_multi_line_array_keeps_comments_and_other_keys(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        original = (
+            "# mine\nname = 'x'\nexclude = [\n    # keep my example\n    'examples/*',\n]\n"
+            "[other]\nexclude = ['not-this-one']\n"
+        )
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text(original, encoding="utf-8")
+
+        record_sync_excludes(tmp_path)
+
+        text = self._path(tmp_path).read_text(encoding="utf-8")
+        assert "# mine" in text
+        assert "# keep my example" in text
+        assert self._load(self._path(tmp_path)) == {
+            "name": "x",
+            "exclude": [*CLEANUP_SYNC_EXCLUDES, "examples/*"],
+            "other": {"exclude": ["not-this-one"]},
+        }
+
+    def test_only_missing_entries_are_added(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text('exclude = ["bootstrap.py"]\n', encoding="utf-8")
+
+        added = record_sync_excludes(tmp_path)
+
+        assert "bootstrap.py" not in added
+        recorded = self._load(self._path(tmp_path))["exclude"]
+        assert isinstance(recorded, list)
+        assert sorted(recorded) == sorted(CLEANUP_SYNC_EXCLUDES)
+
+    def test_crlf_line_endings_survive(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_bytes(b'# mine\r\nexclude = [\r\n    "examples/*",\r\n]\r\n')
+
+        record_sync_excludes(tmp_path)
+
+        raw = self._path(tmp_path).read_bytes()
+        assert raw.count(b"\r\n") == raw.count(b"\n")
+        assert self._load(self._path(tmp_path)) == {
+            "exclude": [*CLEANUP_SYNC_EXCLUDES, "examples/*"]
+        }
+
+    def test_file_without_an_exclude_key_gets_one(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text("# only a comment\n[table]\nkey = 1\n", encoding="utf-8")
+
+        record_sync_excludes(tmp_path)
+
+        assert self._load(self._path(tmp_path)) == {
+            "exclude": CLEANUP_SYNC_EXCLUDES,
+            "table": {"key": 1},
+        }
+
+    @pytest.mark.parametrize("content", ["not = valid toml [[\n", 'exclude = "a string"\n'])
+    def test_unusable_file_is_left_untouched_with_a_warning(
+        self, tmp_path: Path, content: str, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        from tools.pyproject_template.cleanup import record_sync_excludes
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text(content, encoding="utf-8")
+
+        assert record_sync_excludes(tmp_path) == []
+
+        assert self._path(tmp_path).read_text(encoding="utf-8") == content
+        assert "docs/template/*" in capsys.readouterr().out
+
+    def test_second_run_changes_nothing(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import record_sync_excludes
+
+        record_sync_excludes(tmp_path)
+        first = self._path(tmp_path).read_bytes()
+
+        assert record_sync_excludes(tmp_path) == []
+        assert self._path(tmp_path).read_bytes() == first
+
+    def test_dry_run_reports_and_writes_nothing(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CLEANUP_SYNC_EXCLUDES, record_sync_excludes
+
+        assert record_sync_excludes(tmp_path, dry_run=True) == CLEANUP_SYNC_EXCLUDES
+        assert not self._path(tmp_path).exists()
+
+    def test_cleanup_all_keeps_the_config_directory(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import (
+            CleanupMode,
+            cleanup_template_files,
+        )
+
+        config = tmp_path / ".config" / "pyproject_template"
+        config.mkdir(parents=True)
+        (config / "settings.toml").write_text("# mine\n", encoding="utf-8")
+        (config / "agents.local.toml").write_text("# agents\n", encoding="utf-8")
+        (tmp_path / "bootstrap.py").touch()
+
+        cleanup_template_files(CleanupMode.ALL, root=tmp_path)
+
+        assert (config / "settings.toml").read_text(encoding="utf-8") == "# mine\n"
+        assert (config / "agents.local.toml").read_text(encoding="utf-8") == "# agents\n"
+        assert (config / "sync-exclude.toml").is_file()
+
+    def test_cleanup_all_dry_run_writes_no_sync_exclude(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, cleanup_template_files
+
+        (tmp_path / "bootstrap.py").touch()
+
+        cleanup_template_files(CleanupMode.ALL, root=tmp_path, dry_run=True)
+
+        assert not self._path(tmp_path).exists()

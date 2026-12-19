@@ -54,7 +54,8 @@ The bootstrap script (`setup_repo.py`) automates the entire setup:
 8. **Removes the template management suite** (`tools/pyproject_template/`,
    `docs/template/`, `bootstrap.py`) so your consumer project owns a clean
    tree, and keeps `.config/pyproject_template/settings.toml`: the template commit and
-   date the project was made from, written into the same commit as the removal. If you
+   date the project was made from, written into the same commit as the removal, together
+   with `sync-exclude.toml`, which lists the removed paths. If you
    later want ongoing template sync, reinstall the suite with
    `bootstrap.py --sync` (see [Keeping Up to Date](updates.md)).
 9. **Applies the branch rules**, after the last push to `main`
@@ -225,7 +226,8 @@ uv run doit template_clean --all
 This deletes `tools/pyproject_template/`, `docs/template/` and `bootstrap.py` —
 the template's own management code, which a new project does not use. The automated
 setup also leaves `.config/pyproject_template/settings.toml` (the template commit the
-project was made from); `template_clean --all` deletes that directory too.
+project was made from) and `sync-exclude.toml` (the removed paths); `template_clean --all`
+keeps that directory and records the removed paths the same way.
 
 Keeping it costs nothing measurable: `pyproject.toml` omits
 `tools/pyproject_template/*` from the coverage gate, `docs/template/` is

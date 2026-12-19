@@ -104,7 +104,11 @@ exclude = [
   matches the hardcoded set never appears in either list.
 - This file is **separate** from `settings.toml` on purpose: `settings.toml`
   is rewritten by `manage.py sync`, which would clobber any user-managed
-  excludes. `sync-exclude.toml` is never touched by automation.
+  excludes. Only `cleanup --all` adds missing entries to `sync-exclude.toml`: it records
+  `docs/template/*`, `tools/pyproject_template/*`, `tools/doit/template_clean.py`,
+  `bootstrap.py` and `README.template.md`, keeping every other line, comment and entry. The
+  suite glob is ignored for a suite file that is back on disk, so a stale install from
+  `bootstrap.py --sync` is still reported.
 - Three shipped tests also read it: `tests/test_markdown_links.py`,
   `tests/test_documented_paths.py` and `tests/test_instruction_pointers.py` skip a link or
   documented-path target that matches a pattern here, so adopting a shared skill or ADR that
@@ -162,7 +166,10 @@ This keeps the template update checking capability intact.
 - All setup files (above)
 - `tools/pyproject_template/` directory (entire)
 - `docs/template/` directory (entire)
-- `.config/pyproject_template/` directory
+
+`.config/pyproject_template/` stays: it holds your `settings.toml` (the sync point),
+`agents.local.toml` and `sync-exclude.toml`. All mode records the paths it removed in
+`sync-exclude.toml` (see [Excluding upstream files from drift checks](#excluding-upstream-files-from-drift-checks)).
 
 ⚠️ **Warning:** After removing all template files, you won't be able to check for template updates.
 

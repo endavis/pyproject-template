@@ -1019,3 +1019,49 @@ class TestDocScanParity:
     def test_the_real_repo_file_agrees(self) -> None:
         """Against this repository's own (absent) sync-exclude.toml, not a fixture."""
         assert duplicated_load_sync_excludes(REPO_ROOT) == load_sync_excludes(REPO_ROOT)
+
+
+class TestSuiteExclusion:
+    """`cleanup --all` records the suite glob; a suite that is back is still drift (#1406)."""
+
+    def test_suite_file_present_in_project_is_still_reported(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        (project / "tools" / "pyproject_template").mkdir(parents=True)
+        (project / "tools" / "pyproject_template" / "utils.py").write_text("old", encoding="utf-8")
+        _write_exclude_file(project, ["tools/pyproject_template/*", "docs/template/*"])
+        template_root = _make_template(
+            tmp_path / "template",
+            {"tools/pyproject_template/utils.py": "new", "docs/template/index.md": "x"},
+        )
+
+        diff, excluded = compare_files(project, template_root)
+
+        assert [p.as_posix() for p in diff] == ["tools/pyproject_template/utils.py"]
+        assert [p.as_posix() for p in excluded] == ["docs/template/index.md"]
+
+    def test_absent_suite_file_stays_excluded(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        project.mkdir()
+        _write_exclude_file(project, ["tools/pyproject_template/*"])
+        template_root = _make_template(
+            tmp_path / "template", {"tools/pyproject_template/utils.py": "new"}
+        )
+
+        diff, excluded = compare_files(project, template_root)
+
+        assert diff == []
+        assert [p.as_posix() for p in excluded] == ["tools/pyproject_template/utils.py"]
+
+    def test_narrower_pattern_still_applies_to_a_present_file(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        (project / "tools" / "pyproject_template").mkdir(parents=True)
+        (project / "tools" / "pyproject_template" / "utils.py").write_text("old", encoding="utf-8")
+        _write_exclude_file(project, ["tools/pyproject_template/utils.py"])
+        template_root = _make_template(
+            tmp_path / "template", {"tools/pyproject_template/utils.py": "new"}
+        )
+
+        diff, excluded = compare_files(project, template_root)
+
+        assert diff == []
+        assert [p.as_posix() for p in excluded] == ["tools/pyproject_template/utils.py"]
