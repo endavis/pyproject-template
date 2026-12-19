@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from subprocess import CalledProcessError, CompletedProcess
-from typing import ClassVar
+from typing import Any, ClassVar
 from unittest.mock import patch
 
 import pytest
@@ -312,112 +312,134 @@ class TestConfigureRepositorySettings:
         )
 
 
+class TestMainRuleset:
+    """The branch rules new projects get are defined in code (#1403)."""
+
+    WORKFLOWS: ClassVar[Path] = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+    @staticmethod
+    def _rule(name: str) -> dict[str, Any]:
+        from tools.pyproject_template.repo_settings import MAIN_RULESET
+
+        matches = [r for r in MAIN_RULESET["rules"] if r["type"] == name]
+        assert len(matches) == 1
+        rule: dict[str, Any] = matches[0]
+        return rule
+
+    def test_required_checks_are_label_and_ci_and_strict(self) -> None:
+        params = self._rule("required_status_checks")["parameters"]
+        assert [c["context"] for c in params["required_status_checks"]] == [
+            "require-label",
+            "ci-complete",
+        ]
+        assert params["strict_required_status_checks_policy"] is True
+
+    def test_bypass_is_admin_role_on_pull_requests_only(self) -> None:
+        from tools.pyproject_template.repo_settings import MAIN_RULESET
+
+        assert MAIN_RULESET["bypass_actors"] == [
+            {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
+        ]
+
+    def test_other_rules_and_conditions(self) -> None:
+        from tools.pyproject_template.repo_settings import MAIN_RULESET
+
+        types = {r["type"] for r in MAIN_RULESET["rules"]}
+        assert types == {
+            "deletion",
+            "non_fast_forward",
+            "creation",
+            "required_linear_history",
+            "required_signatures",
+            "pull_request",
+            "code_scanning",
+            "code_quality",
+            "required_status_checks",
+        }
+        pr = self._rule("pull_request")["parameters"]
+        assert pr["allowed_merge_methods"] == ["squash"]
+        assert pr["required_review_thread_resolution"] is True
+        assert MAIN_RULESET["target"] == "branch"
+        assert MAIN_RULESET["enforcement"] == "active"
+        assert MAIN_RULESET["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH"]
+
+    def test_each_context_is_a_job_in_a_shipped_workflow(self) -> None:
+        ci = (self.WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+        gate = (self.WORKFLOWS / "merge-gate.yml").read_text(encoding="utf-8")
+        assert "\n  ci-complete:\n    if: always()\n" in ci
+        assert "\n  require-label:\n" in gate
+        for text in (ci, gate):
+            assert "pull_request:\n    branches: [main]" in text
+            assert "paths:" not in text
+            assert "paths-ignore:" not in text
+
+
 class TestConfigureBranchProtection:
     """Tests for configure_branch_protection function."""
 
     def test_configure_branch_protection_creates_new_ruleset(self) -> None:
-        """Test creating a new ruleset when none exists."""
-        from tools.pyproject_template.repo_settings import configure_branch_protection
-
-        mock_template_rulesets = [{"id": 1, "name": "main-protection"}]
-        mock_existing_rulesets: list[dict[str, object]] = []  # No existing rulesets
-        mock_full_ruleset = {
-            "id": 1,
-            "name": "main-protection",
-            "target": "branch",
-            "enforcement": "active",
-            "bypass_actors": [],
-            "conditions": {},
-            "rules": [],
-        }
+        """POSTs MAIN_RULESET when no ruleset exists; never reads the template."""
+        from tools.pyproject_template.repo_settings import MAIN_RULESET, configure_branch_protection
 
         with patch(
             "tools.pyproject_template.repo_settings.GitHubCLI.api",
             side_effect=[
-                mock_template_rulesets,  # GET template rulesets
-                mock_existing_rulesets,  # GET existing rulesets in target repo
-                mock_full_ruleset,  # GET full ruleset details
+                [],  # GET existing rulesets in target repo
                 None,  # POST new ruleset
             ],
         ) as mock_api:
             result = configure_branch_protection(repo_full="user/repo")
             assert result is True
-            # Verify POST was used (4th call)
-            assert mock_api.call_count == 4
-            last_call = mock_api.call_args_list[3]
+            assert mock_api.call_count == 2
+            last_call = mock_api.call_args_list[1]
             assert last_call.kwargs.get("method") == "POST"
             assert "rulesets" in last_call.args[0]
             assert "rulesets/" not in last_call.args[0]  # No ID in URL for POST
+            assert last_call.kwargs["data"] == MAIN_RULESET
+            assert all("pyproject-template" not in c.args[0] for c in mock_api.call_args_list)
 
     def test_configure_branch_protection_updates_existing_ruleset(self) -> None:
         """Test updating an existing ruleset instead of creating a duplicate."""
         from tools.pyproject_template.repo_settings import configure_branch_protection
 
-        mock_template_rulesets = [{"id": 1, "name": "main-protection"}]
-        mock_existing_rulesets = [{"id": 99, "name": "main-protection"}]  # Already exists
-        mock_full_ruleset = {
-            "id": 1,
-            "name": "main-protection",
-            "target": "branch",
-            "enforcement": "active",
-            "bypass_actors": [],
-            "conditions": {},
-            "rules": [],
-        }
-
         with patch(
             "tools.pyproject_template.repo_settings.GitHubCLI.api",
             side_effect=[
-                mock_template_rulesets,  # GET template rulesets
-                mock_existing_rulesets,  # GET existing rulesets in target repo
-                mock_full_ruleset,  # GET full ruleset details
+                [{"id": 99, "name": "main"}],  # GET existing rulesets: same name
                 None,  # PUT existing ruleset
             ],
         ) as mock_api:
             result = configure_branch_protection(repo_full="user/repo")
             assert result is True
-            # Verify PUT was used with correct ID (4th call)
-            assert mock_api.call_count == 4
-            last_call = mock_api.call_args_list[3]
+            assert mock_api.call_count == 2
+            last_call = mock_api.call_args_list[1]
             assert last_call.kwargs.get("method") == "PUT"
             assert "rulesets/99" in last_call.args[0]  # Uses existing ID
 
-    def test_configure_branch_protection_no_rulesets(self) -> None:
-        """Test branch protection when template has no rulesets."""
+    def test_configure_branch_protection_failure_returns_false(self) -> None:
         from tools.pyproject_template.repo_settings import configure_branch_protection
 
         with patch(
             "tools.pyproject_template.repo_settings.GitHubCLI.api",
-            return_value=[],
+            side_effect=CalledProcessError(1, "gh", stderr="boom"),
         ):
-            result = configure_branch_protection(repo_full="user/repo")
-            assert result is True  # No rulesets is not a failure
+            assert configure_branch_protection(repo_full="user/repo") is False
 
     def test_configure_branch_protection_matches_differently_named_ruleset_by_conditions(
         self,
     ) -> None:
         """A differently-named ruleset covering ~DEFAULT_BRANCH is updated, not duplicated (#1034).
 
-        Reported in #1034: bastproxy's ruleset is named 'main', the template's is 'main branch',
-        both targeting the same branch via ~DEFAULT_BRANCH. Matching by name alone would create
-        a duplicate; this must PUT the existing one instead, keeping its own name.
+        Reported in #1034: a repo names its ruleset 'protect-default' while the template's is
+        'main', both targeting the same branch via ~DEFAULT_BRANCH. Matching by name alone would
+        create a duplicate; this must PUT the existing one instead, keeping its own name.
         """
         from tools.pyproject_template.repo_settings import configure_branch_protection
 
-        mock_template_rulesets = [{"id": 1, "name": "main branch"}]
-        mock_existing_rulesets = [{"id": 99, "name": "main", "target": "branch"}]
-        mock_full_template_ruleset = {
-            "id": 1,
-            "name": "main branch",
-            "target": "branch",
-            "enforcement": "active",
-            "bypass_actors": [],
-            "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
-            "rules": [],
-        }
+        mock_existing_rulesets = [{"id": 99, "name": "protect-default", "target": "branch"}]
         mock_full_existing_ruleset = {
             "id": 99,
-            "name": "main",
+            "name": "protect-default",
             "target": "branch",
             "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
         }
@@ -425,51 +447,37 @@ class TestConfigureBranchProtection:
         with patch(
             "tools.pyproject_template.repo_settings.GitHubCLI.api",
             side_effect=[
-                mock_template_rulesets,  # GET template rulesets
                 mock_existing_rulesets,  # GET existing rulesets in target repo
-                mock_full_template_ruleset,  # GET full template ruleset details
                 mock_full_existing_ruleset,  # GET full existing ruleset details (match check)
                 None,  # PUT existing ruleset
             ],
         ) as mock_api:
             result = configure_branch_protection(repo_full="user/repo")
             assert result is True
-            assert mock_api.call_count == 5
-            put_call = mock_api.call_args_list[4]
+            assert mock_api.call_count == 3
+            put_call = mock_api.call_args_list[2]
             assert put_call.kwargs.get("method") == "PUT"
             assert "rulesets/99" in put_call.args[0]
-            # The existing ruleset's own name is kept, not renamed to the template's.
-            assert put_call.kwargs["data"]["name"] == "main"
+            # The existing ruleset's own name is kept, not renamed to MAIN_RULESET's.
+            assert put_call.kwargs["data"]["name"] == "protect-default"
 
     def test_configure_branch_protection_does_not_match_unrelated_ruleset(self) -> None:
         """A ruleset with a different name/target and no ~DEFAULT_BRANCH condition isn't matched."""
         from tools.pyproject_template.repo_settings import configure_branch_protection
 
-        mock_template_rulesets = [{"id": 1, "name": "main branch"}]
         mock_existing_rulesets = [{"id": 99, "name": "tag-protection", "target": "tag"}]
-        mock_full_template_ruleset = {
-            "id": 1,
-            "name": "main branch",
-            "target": "branch",
-            "enforcement": "active",
-            "bypass_actors": [],
-            "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
-            "rules": [],
-        }
 
         with patch(
             "tools.pyproject_template.repo_settings.GitHubCLI.api",
             side_effect=[
-                mock_template_rulesets,
                 mock_existing_rulesets,
-                mock_full_template_ruleset,
                 None,  # POST new ruleset (no full fetch of 'tag-protection': target mismatch)
             ],
         ) as mock_api:
             result = configure_branch_protection(repo_full="user/repo")
             assert result is True
-            assert mock_api.call_count == 4
-            post_call = mock_api.call_args_list[3]
+            assert mock_api.call_count == 2
+            post_call = mock_api.call_args_list[1]
             assert post_call.kwargs.get("method") == "POST"
             assert "rulesets/" not in post_call.args[0]
 

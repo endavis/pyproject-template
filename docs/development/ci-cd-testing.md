@@ -695,16 +695,19 @@ every time a label is added to a PR.
 
 ### Branch Protection Integration
 
-Configure branch protection rules to require the merge gate:
+New projects get a ruleset on `main` that requires both checks, applied by the
+setup wizard or `manage.py repo` (see
+[GitHub Repository Settings](github-repository-settings.md#branch-protection-rulesets)).
+To configure it by hand:
 
-1. Go to **Settings** → **Branches** → **Branch protection rules**
-2. Select or create rule for `main`
-3. Enable **Require status checks to pass before merging**
-4. Add `require-label` to required status checks
+1. Go to **Settings** → **Rules** → **Rulesets**
+2. Select or create the ruleset for `main`
+3. Enable **Require status checks to pass**
+4. Add `require-label` and `ci-complete` (job ids, not workflow names)
 
 This ensures PRs cannot be merged until:
-- The `ready-to-merge` label is present
-- All CI checks pass (default 6-job matrix)
+- The `ready-to-merge` label is present (`require-label`)
+- All CI jobs pass (`ci-complete`, which needs every CI job)
 
 ### Interaction with Approval Workflows
 

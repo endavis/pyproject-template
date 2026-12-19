@@ -175,8 +175,8 @@ See [Template Management](manage.md) for full documentation on the management sc
 ### 11) Commit the Migration
 
 Commit and push before configuring GitHub. The next step reads the workflows and labels
-you just brought in, and branch protection will require status checks that must exist on
-the remote first.
+you just brought in, and branch protection will require the `require-label` and `ci-complete` status checks, which
+must exist on the remote first.
 
 ### 12) Configure the GitHub Repository
 
@@ -196,7 +196,7 @@ This applies:
 | :--- | :--- |
 | Repository settings | Description, features (issues, discussions, wiki), merge options |
 | Security settings | Secret scanning, push protection, Dependabot security updates |
-| Branch protection | Rulesets on `main` — required reviews, required status checks, no force pushes |
+| Branch protection | Ruleset on `main` — pull requests, the `require-label` and `ci-complete` status checks, no force pushes |
 | Labels | Replicated from the template repository |
 | GitHub Pages | Enabled for the documentation site |
 

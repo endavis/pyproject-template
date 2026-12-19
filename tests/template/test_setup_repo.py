@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -486,6 +487,48 @@ class TestRunOrder:
             f"Expected setup_development_environment < cleanup_template_suite < "
             f"verify_post_cleanup < print_manual_steps, got order: {call_order}"
         )
+
+    def test_run_applies_branch_rules_after_last_push_to_main(self) -> None:
+        """run() applies the branch rules after cleanup_template_suite (#1403).
+
+        cleanup_template_suite is the wizard's last push to main; the rules
+        require signed commits and a pull request, so applying them earlier
+        would reject that push.
+        """
+        from tools.pyproject_template.setup_repo import RepositorySetup
+
+        setup = RepositorySetup()
+        call_order: list[str] = []
+        steps = [
+            "print_banner",
+            "check_requirements",
+            "gather_inputs",
+            "create_github_repository",
+            "configure_repository_settings",
+            "configure_branch_protection",
+            "replicate_labels",
+            "enable_github_pages",
+            "clone_repository",
+            "configure_placeholders",
+            "setup_development_environment",
+            "configure_actions_event_policy",
+            "cleanup_template_suite",
+            "verify_post_cleanup",
+            "print_manual_steps",
+        ]
+        with contextlib.ExitStack() as stack:
+            for name in steps:
+                stack.enter_context(
+                    patch.object(setup, name, side_effect=lambda n=name: call_order.append(n))
+                )
+            setup.run()
+
+        assert call_order.index("cleanup_template_suite") < call_order.index(
+            "configure_branch_protection"
+        ), call_order
+        assert call_order.index("configure_branch_protection") < call_order.index(
+            "verify_post_cleanup"
+        ), call_order
 
 
 class TestVerifyPostCleanup:

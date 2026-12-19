@@ -37,9 +37,11 @@ The bootstrap script (`setup_repo.py`) automates the entire setup:
    - Enables issues and discussions
    - Sets merge options (squash, delete branch on merge)
 3. **Sets up branch protection** for `main`:
-   - Requires PR reviews
-   - Requires status checks to pass
-   - Prevents force pushes
+   - Requires a pull request, squash merges only
+   - Requires the `require-label` and `ci-complete` status checks to pass
+   - Prevents force pushes; admins may bypass on pull requests only, not push directly
+   - Applied last, after the wizard's final push to `main`; if the run aborts, `main`
+     stays unprotected until you run `python tools/pyproject_template/manage.py repo`
 4. **Replicates labels** from the template repository
 5. **Runs placeholder replacement** (`configure.py`)
 6. **Clones the repository** locally
@@ -248,8 +250,8 @@ Manually configure what the automated setup does automatically:
 
 2. **Branch protection** (Settings → Branches):
    - Add rule for `main`
-   - Require pull request reviews
-   - Require status checks
+   - Require pull requests
+   - Require the `require-label` and `ci-complete` status checks
 
 3. **PyPI publishing environments**:
    - Run `doit repo_publish_setup` to create the `testpypi` and `pypi`

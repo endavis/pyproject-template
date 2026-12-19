@@ -593,6 +593,10 @@ chore: apply code formatting
                     if push_result.stderr:
                         print(f"  Error: {push_result.stderr.strip()}")
                     print("  You can push manually later with: git push")
+                    print(
+                        "  Once the branch rules are applied, changes to main go through a "
+                        "pull request; admins cannot push directly."
+                    )
                 else:
                     Logger.success("Formatting changes committed and pushed")
             else:
@@ -755,11 +759,8 @@ To reinstall the template-sync suite later, run:
         )
 
     def configure_branch_protection(self) -> None:
-        """Configure branch protection using rulesets."""
-        _configure_branch_protection(
-            repo_full=self.config["repo_full"],
-            template_repo=self.TEMPLATE_FULL,
-        )
+        """Apply the branch rules (``MAIN_RULESET``) requiring the label check and CI."""
+        _configure_branch_protection(repo_full=self.config["repo_full"])
 
     def configure_actions_event_policy(self) -> None:
         """Create the Actions event policy the dependabot workflows need.
@@ -857,8 +858,11 @@ To reinstall the template-sync suite later, run:
         3. Clone repository locally
         4. Configure local files and development environment, then the Actions
            event policy (needs the clone)
-        5. Remove template management suite from the consumer project
-        6. Re-run ``doit code_check`` to confirm the post-cleanup tree is valid
+        5. Remove template management suite from the consumer project (the
+           wizard's last push to ``main``)
+        6. Apply the branch rules, after the last push to ``main``. An aborted
+           run leaves ``main`` unprotected until ``manage.py repo`` is run.
+        7. Re-run ``doit code_check`` to confirm the post-cleanup tree is valid
         """
         self.print_banner()
         self.check_requirements()
@@ -871,7 +875,6 @@ To reinstall the template-sync suite later, run:
         # copies into the new repo automatically.
         self.create_github_repository()
         self.configure_repository_settings()
-        self.configure_branch_protection()
         self.replicate_labels()
         self.enable_github_pages()
 
@@ -889,6 +892,12 @@ To reinstall the template-sync suite later, run:
         # Consumers don't use or maintain the template's own tooling; they
         # can re-install it later with `bootstrap.py --sync` if desired.
         self.cleanup_template_suite()
+
+        # Apply the branch rules last, after the wizard's final push to main:
+        # the rules require signed commits and a pull request, which this
+        # wizard's own pushes are not. An aborted run therefore leaves main
+        # unprotected until `manage.py repo` is run (#1403).
+        self.configure_branch_protection()
 
         # Re-run `doit code_check` after cleanup to catch any stale references
         # that survived the template-suite removal. Lenient — logs a
