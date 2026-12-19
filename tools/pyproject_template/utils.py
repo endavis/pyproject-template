@@ -127,6 +127,8 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_configuration_routes_agree.py",
     # Cleans a scratch project with cleanup --all and runs the shipped doc tests (#1406).
     "tests/template/test_shipped_doc_tests_after_cleanup.py",
+    # Configures a scratch project with run_configure and runs its CLI (#1419).
+    "tests/template/test_cli_version_distinct_names.py",
 ]
 
 # Project-managed exclude file: paths or globs of upstream files the downstream
