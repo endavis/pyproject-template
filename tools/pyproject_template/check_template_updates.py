@@ -46,6 +46,8 @@ if str(_script_dir) not in sys.path:
 # Import shared utilities
 from utils import (  # noqa: E402  # sys.path is set up above
     SHA_RE,
+    SUITE_EXCLUDE_PATTERN,
+    SYNC_EXCLUDE_FILE,
     TEMPLATE_OWNED_TEST_FILES,
     TEMPLATE_REPO,
     TEMPLATE_URL,
@@ -61,10 +63,6 @@ _TEMPLATE_OWNED_TEST_SET: frozenset[str] = frozenset(TEMPLATE_OWNED_TEST_FILES)
 # Default archive URL derived from template constants
 # The template is a rolling `main`; a tag or SHA can be named explicitly.
 DEFAULT_TEMPLATE_REF = "main"
-
-# Project-managed exclude file: paths or globs of upstream files the downstream
-# project intentionally does not adopt. See docs/template/manage.md.
-SYNC_EXCLUDE_FILE = Path(".config/pyproject_template/sync-exclude.toml")
 
 # Downstream copies of the template-sync skill (#806, shared-skill layout #972).
 # These are downstream-owned: a sync adopts them through the normal drift triage,
@@ -298,7 +296,15 @@ def compare_files(
         if rel_str in _TEMPLATE_OWNED_TEST_SET:
             continue
 
-        if excludes and any(fnmatch.fnmatch(rel_str, pat) for pat in excludes):
+        # The suite glob `cleanup --all` records must not hide a suite that is back
+        # on disk (a stale install from `bootstrap.py --sync`): ignore exactly that
+        # pattern for files the project has. Narrower hand-written patterns still
+        # apply, and an absent suite file stays excluded.
+        active = excludes
+        if project_file.exists():
+            active = [pat for pat in excludes if pat != SUITE_EXCLUDE_PATTERN]
+
+        if active and any(fnmatch.fnmatch(rel_str, pat) for pat in active):
             excluded_files.append(rel_path)
         else:
             different_files.append(rel_path)

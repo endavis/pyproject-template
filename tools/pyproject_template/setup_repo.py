@@ -61,6 +61,7 @@ from settings import (  # noqa: E402  # sys.path is set up above
 
 # Import shared utilities
 from utils import (  # noqa: E402  # sys.path is set up above
+    SYNC_EXCLUDE_FILE,
     TEMPLATE_REPO,
     Colors,
     GitHubCLI,
@@ -650,10 +651,12 @@ chore: apply code formatting
     def _write_sync_record(self) -> bool:
         """Write the template sync record, returning whether one was written.
 
-        ``CleanupMode.ALL`` deletes ``.config/pyproject_template``, so the record is
-        written after the removal. Without a looked-up template commit there is
-        nothing to record.
+        ``CleanupMode.ALL`` keeps ``.config/pyproject_template``, so a ``settings.toml``
+        carried over from the template tree is removed first, whether or not a record
+        follows: it describes the template, not this project. Without a looked-up
+        template commit there is nothing to record.
         """
+        (Path.cwd() / SETTINGS_FILE).unlink(missing_ok=True)
         if self.template_commit is None:
             return False
         commit, commit_date = self.template_commit
@@ -683,12 +686,17 @@ chore: apply code formatting
         try:
             result = cleanup_template_files(CleanupMode.ALL, root=Path.cwd())
 
-            # Order matters: the removal deletes .config/pyproject_template, so
-            # the record is written after it and committed together with it.
+            # The record is written after the removal and committed together with it.
             recorded = self._write_sync_record()
+            excludes_written = (Path.cwd() / SYNC_EXCLUDE_FILE).is_file()
 
             # If nothing was deleted and nothing recorded, there's nothing to commit.
-            if not result.deleted_files and not result.deleted_dirs and not recorded:
+            if (
+                not result.deleted_files
+                and not result.deleted_dirs
+                and not recorded
+                and not excludes_written
+            ):
                 Logger.info("No template files found to clean up")
                 return
 
@@ -697,10 +705,14 @@ chore: apply code formatting
             # pre-commit hook would otherwise reject the commit on a freshly
             # spawned repo whose only branch is main.
             subprocess.run(["git", "add", "-A"], check=True, capture_output=True)
-            if recorded:
-                # -f in case a project's ignore rules cover the directory.
+            # -f in case a project's ignore rules cover the directory. The
+            # sync-exclude file is committed even when no sync record was written.
+            to_add = [SETTINGS_FILE] if recorded else []
+            if excludes_written:
+                to_add.append(SYNC_EXCLUDE_FILE)
+            for kept in to_add:
                 subprocess.run(
-                    ["git", "add", "-f", "--", SETTINGS_FILE.as_posix()],
+                    ["git", "add", "-f", "--", kept.as_posix()],
                     check=True,
                     capture_output=True,
                 )
@@ -718,7 +730,9 @@ template-only tooling:
 - Template nav section in mkdocs.yml
 
 Kept: .config/pyproject_template/settings.toml, the template commit and
-date this project was made from, so the template can be synced later.
+date this project was made from, so the template can be synced later, and
+.config/pyproject_template/sync-exclude.toml, which lists the removed paths
+so the sync check and the doc tests know they are gone.
 
 To reinstall the template-sync suite later, run:
   curl -sSL https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py \\

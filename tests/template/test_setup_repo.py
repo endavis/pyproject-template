@@ -296,6 +296,56 @@ class TestCleanupTemplateSuite:
         # Verify push was called.
         assert ["git", "push"] in commands, f"Expected 'git push' in commands, got: {commands}"
 
+    def _commands(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, commit: bool
+    ) -> list[list[str]]:
+        """Run cleanup_template_suite() in *tmp_path* and return the git commands it ran."""
+        from tools.pyproject_template.setup_repo import RepositorySetup
+
+        monkeypatch.chdir(tmp_path)
+        exclude = tmp_path / ".config" / "pyproject_template" / "sync-exclude.toml"
+        exclude.parent.mkdir(parents=True)
+        exclude.write_text('exclude = ["bootstrap.py"]\n', encoding="utf-8")
+        (exclude.parent / "settings.toml").write_text("# carried over\n", encoding="utf-8")
+        setup = RepositorySetup()
+        setup.template_commit = ("a" * 40, "2026-01-02") if commit else None
+        fake_result = self._make_cleanup_result(deleted_files=[Path("bootstrap.py")])
+        with (
+            patch(
+                "tools.pyproject_template.setup_repo.cleanup_template_files",
+                return_value=fake_result,
+            ),
+            patch("tools.pyproject_template.setup_repo.subprocess.run") as mock_run,
+        ):
+            setup.cleanup_template_suite()
+        return [call.args[0] for call in mock_run.call_args_list]
+
+    def test_commit_holds_settings_and_sync_exclude(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Both kept files are force-added, and a carried-over settings.toml is replaced (#1406)."""
+        commands = self._commands(tmp_path, monkeypatch, commit=True)
+
+        forced = [cmd[-1] for cmd in commands if cmd[:3] == ["git", "add", "-f"]]
+        assert forced == [
+            ".config/pyproject_template/settings.toml",
+            ".config/pyproject_template/sync-exclude.toml",
+        ]
+        settings = (tmp_path / ".config" / "pyproject_template" / "settings.toml").read_text(
+            encoding="utf-8"
+        )
+        assert "carried over" not in settings
+        assert "a" * 40 in settings
+
+    def test_commit_holds_only_sync_exclude_without_a_template_lookup(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        commands = self._commands(tmp_path, monkeypatch, commit=False)
+
+        forced = [cmd[-1] for cmd in commands if cmd[:3] == ["git", "add", "-f"]]
+        assert forced == [".config/pyproject_template/sync-exclude.toml"]
+        assert any(cmd[:2] == ["git", "commit"] for cmd in commands)
+
     def test_cleanup_skips_commit_when_nothing_was_deleted(self) -> None:
         """cleanup_template_suite() does not commit when no files were deleted.
 

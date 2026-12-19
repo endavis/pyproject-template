@@ -93,6 +93,7 @@ that test.
 - Issue #731: `configure.py`/`setup_repo.py` shed tests the spawned project's coverage gate
   depends on (PR #732) — established the membership test recorded above
 - Issue #691: `configure.py` and `cleanup.py` disagree on what is template-owned
+- Issue #1406: `cleanup --all` keeps `.config/pyproject_template/` and records the removed suite paths in `sync-exclude.toml`, so the shipped doc tests pass in a cleaned project ([ADR-9026](9026-doc-scanning-tests-honor-sync-excludetoml-and-discover-markdown-via-git.md))
 - Issue #1405: the wizard configures through `run_configure`, so `configure.py` is the one implementation of placeholder replacement and shedding
 - Issue #1090: `tools/doit/upstream.py` is a second shipped copy of `TEMPLATE_REPO` (the first is the update-check hook, #1086); the template-owned `tests/template/test_utils.py` keeps both equal to `tools/pyproject_template/utils.py`
 

@@ -125,7 +125,19 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_precommit_entries_survive_cleanup.py",
     # Compares configure_placeholders with run_configure (#1405).
     "tests/template/test_configuration_routes_agree.py",
+    # Cleans a scratch project with cleanup --all and runs the shipped doc tests (#1406).
+    "tests/template/test_shipped_doc_tests_after_cleanup.py",
 ]
+
+# Project-managed exclude file: paths or globs of upstream files the downstream
+# project intentionally does not adopt. `cleanup --all` records the paths it
+# deletes here, so the sync check and the shipped doc tests agree on them (#1406).
+SYNC_EXCLUDE_FILE = Path(".config/pyproject_template/sync-exclude.toml")
+
+# The glob `cleanup --all` records for the template suite. `compare_files` ignores
+# exactly this exclusion for suite files that still exist in the project, so a stale
+# suite installed by `bootstrap.py --sync` is still reported as drift.
+SUITE_EXCLUDE_PATTERN = "tools/pyproject_template/*"
 
 
 CHANGELOG_RESET_CONTENT = """# Changelog

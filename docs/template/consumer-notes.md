@@ -125,6 +125,22 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### `cleanup --all` now records the removed paths in `sync-exclude.toml`
+
+**Who.** Any project that already ran `cleanup --all` (or the wizard, which runs it), and so has
+no `tools/pyproject_template/`, `docs/template/` or `tools/doit/template_clean.py`.
+
+**What changed.** `cleanup --all` keeps `.config/pyproject_template/` and records the paths it
+removes in `sync-exclude.toml` (#1406). The shipped doc tests read that file: a doc may name a
+shed task such as `template_clean`, and a file deleted but not yet committed is no longer
+scanned. Before this, those tests failed in a cleaned project.
+
+**What to do.** Create or extend `.config/pyproject_template/sync-exclude.toml` with the five
+patterns `docs/template/*`, `tools/pyproject_template/*`, `tools/doit/template_clean.py`,
+`bootstrap.py` and `README.template.md`, keeping any entries you already have. Then adopt the
+updated shipped tests and helper (`tests/doc_scan.py`, `tests/test_doc_doit_commands.py`,
+`tests/test_instruction_pointers.py`, `tests/test_security_triage_skill.py`) through a normal sync.
+
 ### `manage.py repo` now requires `ci-complete` as well as `require-label`
 
 **Who.** Any project that runs `python tools/pyproject_template/manage.py repo` after syncing.

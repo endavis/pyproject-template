@@ -466,7 +466,8 @@ def _tracked_python_files() -> list[str]:
         text=True,
         check=True,
     )
-    return [name for name in result.stdout.split("\0") if name]
+    # `git ls-files` lists a tracked file until its deletion is committed (#1406).
+    return [name for name in result.stdout.split("\0") if name and (REPO_ROOT / name).is_file()]
 
 
 def _nosec_comments(source: str) -> list[tuple[int, str]]:

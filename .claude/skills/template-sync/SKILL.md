@@ -296,8 +296,9 @@ Syncs the following template improvements:
   to hide things in.
 - Small and frequent beats large and rare. A project two hundred commits behind produces a triage
   no one reviews honestly.
-- `sync-exclude.toml` is hand-managed and never rewritten by automation, unlike `settings.toml`.
-  That separation is deliberate; keep it.
+- `sync-exclude.toml` is hand-managed, unlike `settings.toml`. The one automated write is
+  `cleanup --all`, which adds only its missing entries and keeps every line you wrote. That
+  separation is deliberate; keep it.
 - Do not delete files merely because the template lacks them. **Extra** is the expected category for
   everything this project actually does.
 - Write scratch files to `tmp/agents/<agent>/` with the issue number in the name, and delete them

@@ -63,7 +63,7 @@ Automates the complete process of creating a new GitHub repository from this tem
 5. Clones repository locally
 6. Configures the clone by calling `configure.py`'s `run_configure` (no replacement logic of its own); a failure stops the run and prints the commands to finish by hand
 7. Installs dependencies and pre-commit hooks, then creates the Actions event policy
-8. Removes the template suite and writes `.config/pyproject_template/settings.toml` (the template commit the project was made from) in the same commit
+8. Removes the template suite, then commits `.config/pyproject_template/settings.toml` (the template commit the project was made from) and `sync-exclude.toml` (the removed paths) in the same commit
 9. Applies the branch rules after the last push to `main`
 10. Displays post-setup checklist
 
@@ -265,7 +265,10 @@ This mode keeps the template update checking capability intact.
 - All setup files (above)
 - `tools/pyproject_template/` directory (entire)
 - `docs/template/` directory (entire)
-- `.config/pyproject_template/` directory
+
+`.config/pyproject_template/` is kept (`settings.toml`, `agents.local.toml`). `--all` records
+the removed paths in its `sync-exclude.toml`, creating the file or adding only the missing
+entries, so the sync check and the shipped doc tests agree the project does not carry them.
 
 ### CLI Options
 
