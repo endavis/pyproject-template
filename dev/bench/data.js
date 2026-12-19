@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797709779268,
+  "lastUpdate": 1797709980267,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28615,6 +28615,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 3.123005053048102e-7",
             "extra": "mean: 1.2404414012956884 usec\nrounds: 87048"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "091a2857ab6c3eb2d6fc5c073cc26d8fd56603cf",
+          "message": "fix: require CI as well as the label check in new projects' branch rules (merges PR #1411, addresses #1403)\n\nDefine the main ruleset in code (MAIN_RULESET) instead of copying the\ntemplate repository's live rulesets, so a new project requires both\nrequire-label and ci-complete and the result follows the pinned template\ncommit. Admins bypass on pull requests only. The setup wizard now applies\nthe rules after its last push to main. Amend ADR-9006 and ADR-9008, update\nthe settings docs and add a consumer note.\n\nAddresses #1403\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T19:52:08Z",
+          "tree_id": "d00e6996a715cca04b5c073a245e9de92861ae77",
+          "url": "https://github.com/endavis/pyproject-template/commit/091a2857ab6c3eb2d6fc5c073cc26d8fd56603cf"
+        },
+        "date": 1797709978631,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12453572.780148337,
+            "unit": "iter/sec",
+            "range": "stddev: 9.119635089574696e-9",
+            "extra": "mean: 80.29824193054492 nsec\nrounds: 131269"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12785014.68581611,
+            "unit": "iter/sec",
+            "range": "stddev: 9.281423906369107e-9",
+            "extra": "mean: 78.21657030315463 nsec\nrounds: 133210"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9319322.76286727,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1462900984731103e-8",
+            "extra": "mean: 107.30393457177897 nsec\nrounds: 97144"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3507408.128216539,
+            "unit": "iter/sec",
+            "range": "stddev: 3.9213642079751396e-8",
+            "extra": "mean: 285.11081785868015 nsec\nrounds: 194970"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 790520.6645545091,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3577312972051516e-7",
+            "extra": "mean: 1.264989069657706 usec\nrounds: 84453"
           }
         ]
       }
