@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797715604991,
+  "lastUpdate": 1797716380714,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28910,6 +28910,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9594595031262028e-7",
             "extra": "mean: 2.0239577272279035 usec\nrounds: 54295"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b04a97c09cd00df6c931df20a00f74342c3c21e1",
+          "message": "fix: make cleanup rewrite the release docs and pyproject entries again (merges PR #1420, addresses #1416)\n\n* fix: make cleanup rewrite the release docs and pyproject entries again\n\nThe cleanup rewrites for the release-docs bootstrap paragraph, the ruff\nper-file-ignores entry and the suite's mypy override no longer matched the\nshipped files, so they did nothing and a new project kept references to\nfiles cleanup deletes. Cleanup now rewrites the current wording and forms,\nkeeping the old ones as legacy fallbacks.\n\nThe rewrites live in one table that cleanup and the tests share. A new test\nruns each rewrite's current patterns against the real shipped file, and\nagainst pyproject.toml after pyproject-fmt, and fails when one stops\nmatching. The two mypy exclude rewrites had no target since #705 and are\nremoved with their test.\n\nAddresses #1416\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: make the ruff cleanup patterns match a line in only one way (addresses #1416)\n\nCodeQL reported both patterns for the ruff per-file-ignores entry as\npy/redos: each indented line could be split in several ways, so the time\ngrew exponentially when the closing bracket was missing. They now match the\nsame text without the ambiguity.\n\nA test runs both patterns on such input in a child process and fails on a\ntimeout.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T21:38:54Z",
+          "tree_id": "43b3763172892b5c820c7739b6edd462891687c2",
+          "url": "https://github.com/endavis/pyproject-template/commit/b04a97c09cd00df6c931df20a00f74342c3c21e1"
+        },
+        "date": 1797716378978,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9534297.11368768,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0881416440029659e-8",
+            "extra": "mean: 104.88450150817879 nsec\nrounds: 98136"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9581891.342715707,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0710229415173862e-8",
+            "extra": "mean: 104.36352951969285 nsec\nrounds: 97934"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6638501.331864246,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5727242613259305e-8",
+            "extra": "mean: 150.63640873280906 nsec\nrounds: 76040"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2731817.3248413447,
+            "unit": "iter/sec",
+            "range": "stddev: 5.545706706302438e-8",
+            "extra": "mean: 366.05668721208394 nsec\nrounds: 191829"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 594283.0010826933,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9990544891724e-7",
+            "extra": "mean: 1.6826999900353063 usec\nrounds: 70205"
           }
         ]
       }
