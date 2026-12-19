@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797712677195,
+  "lastUpdate": 1797715604991,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28851,6 +28851,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.7026907096189698e-7",
             "extra": "mean: 2.221398900229321 usec\nrounds: 46555"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "35c327593837df5ba50f81805c82e7c089a391d9",
+          "message": "fix: make a new project's shipped doc tests pass after cleanup --setup (merges PR #1417, addresses #1415)\n\nfix: keep shipped doc tests passing after cleanup --setup (addresses #1415)\n\ncleanup --setup deletes bootstrap.py, setup_repo.py and two docs/template\npages, but shipped docs still name them, so a new project failed its own\ndoc tests and the strict docs build.\n\n- record the four deleted paths as exact entries in sync-exclude.toml,\n  through the #1406 record_sync_excludes mechanism; --setup then --all\n  adds only the missing entries and reruns change nothing\n- regenerate docs/TABLE_OF_CONTENTS.md and remove only the two deleted\n  pages' lines from the mkdocs.yml nav in --setup mode\n- drift check: a recorded exclusion is ignored for a present file only\n  for the template suite (tools/pyproject_template/* and setup_repo.py),\n  so a stale copy reinstalled by bootstrap.py --sync is still reported\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T21:25:55Z",
+          "tree_id": "3abc9dd6edbdb5e6385258f29b20d77fc60ed07b",
+          "url": "https://github.com/endavis/pyproject-template/commit/35c327593837df5ba50f81805c82e7c089a391d9"
+        },
+        "date": 1797715603396,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8264500.5812087655,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5607877468924167e-8",
+            "extra": "mean: 120.9994469930499 nsec\nrounds: 87413"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8403477.147996632,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3858319785269196e-8",
+            "extra": "mean: 118.99836012981808 nsec\nrounds: 87574"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5860215.000359629,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2222861586065953e-8",
+            "extra": "mean: 170.64220338991524 nsec\nrounds: 60003"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2106881.850357052,
+            "unit": "iter/sec",
+            "range": "stddev: 7.433529240589129e-8",
+            "extra": "mean: 474.6350631054753 nsec\nrounds: 186672"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 494081.4655104687,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9594595031262028e-7",
+            "extra": "mean: 2.0239577272279035 usec\nrounds: 54295"
           }
         ]
       }
