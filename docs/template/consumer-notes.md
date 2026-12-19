@@ -125,6 +125,20 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### `--version` crashes when the PyPI name differs from the import name
+
+**Who.** A project configured with a PyPI name that differs from its import name, such as
+`my-tool` and `mytool`. Names that differ only in `-` and `_` are not affected.
+
+**What changed.** The shipped CLI used `@click.version_option(package_name="package_name")`, which
+configuration turned into the import name. click looks that up as an installed distribution, so
+`--version` raised `RuntimeError: 'mytool' is not installed` and `tests/test_cli.py::test_version_option`
+failed (#1419). The template now passes `version=__version__`, which needs no lookup.
+
+**What to do.** In `src/<your_package>/cli.py`, add `from <your_package> import __version__` and
+change the decorator to `@click.version_option(version=__version__)`. Adopt the sync of
+`docs/usage/cli.md` if you keep it.
+
 ### `cleanup --all` now records the removed paths in `sync-exclude.toml`
 
 **Who.** Any project that already ran `cleanup --all` (or the wizard, which runs it), and so has

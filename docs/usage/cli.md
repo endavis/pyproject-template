@@ -78,11 +78,12 @@ subcommands attach to it via the `@main.command()` decorator:
 ```python
 import click
 
+from __PACKAGE_NAME__ import __version__
 from __PACKAGE_NAME__.core import greet as _greet
 
 
 @click.group()
-@click.version_option(__PACKAGE_NAME__="__PACKAGE_NAME__")
+@click.version_option(version=__version__)
 def main() -> None:
     """__PACKAGE_NAME__ command-line interface."""
 
@@ -98,9 +99,10 @@ Key properties:
 
 - **`main` is a `click.Group`.** This is what `[project.scripts]` points
   at. It has no behavior of its own — it dispatches to subcommands.
-- **`@click.version_option(__PACKAGE_NAME__="__PACKAGE_NAME__")`** wires up
-  `--version` using the installed package metadata, so the version never
-  drifts out of sync with the git tag.
+- **`@click.version_option(version=__version__)`** wires up `--version`
+  with the package's own `__version__`, which is derived from the git tag,
+  so the version never drifts out of sync with it. It needs no distribution
+  lookup, so it works when the PyPI name differs from the import name.
 - **Subcommands call into the runtime package.** The `greet` command
   delegates to `__PACKAGE_NAME__.core.greet`. The CLI layer handles parsing
   and output; the core module owns the logic. This keeps the core
