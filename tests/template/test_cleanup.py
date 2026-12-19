@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import subprocess
+import sys
+import tomllib
 from pathlib import Path
 from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
+
+from tools.pyproject_template.cleanup import SCRUB_REWRITES, ScrubRewrite, scrub_template_references
 
 
 class TestCleanupMode:
@@ -398,8 +402,7 @@ lint.per-file-ignores."tools/pyproject_template/*.py" = [
 
 [tool.mypy]
 strict = true
-# tools/pyproject_template/ uses sys.path manipulation for standalone execution
-exclude = [ "tools/pyproject_template/", ".claude/", ".codex/" ]
+exclude = [ ".claude/", ".codex/" ]
 overrides = [
   { module = "doit.*", ignore_missing_imports = true },
   # Standalone scripts using sys.path manipulation; excluded from discovery
@@ -694,31 +697,6 @@ git push origin v0.0.0
         assert "[tool.pytest.ini_options]" in new
         assert pyproject in changed
 
-    def test_scrubs_pyproject_mypy_exclude_entry_and_comment(self, tmp_path: Path) -> None:
-        """Mypy ``exclude`` entry and its comment go; other excludes stay (#469 follow-up)."""
-        from tools.pyproject_template.cleanup import scrub_template_references
-
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            "[tool.mypy]\n"
-            "strict = true\n"
-            "# tools/pyproject_template/ uses sys.path manipulation for standalone execution\n"
-            'exclude = [ "tools/pyproject_template/", ".claude/", ".codex/" ]\n',
-            encoding="utf-8",
-        )
-
-        changed = scrub_template_references(tmp_path)
-
-        new = pyproject.read_text(encoding="utf-8")
-        assert "tools/pyproject_template" not in new
-        # The comment line is gone (it was specifically about the removed entry).
-        assert "uses sys.path manipulation" not in new
-        # The remaining AI-config excludes survive intact.
-        assert '".claude/"' in new
-        assert '".codex/"' in new
-        assert '".codex/"' in new
-        assert pyproject in changed
-
     def test_scrub_is_idempotent(self, tmp_path: Path) -> None:
         """Running the scrubber twice must change nothing on the second pass."""
         from tools.pyproject_template.cleanup import scrub_template_references
@@ -895,6 +873,180 @@ git push origin v0.0.0
             github_settings.read_text(encoding="utf-8") == self._GITHUB_SETTINGS_WITH_TEMPLATE_REFS
         )
         assert release_auto.read_text(encoding="utf-8") == self._RELEASE_AUTO_WITH_TEMPLATE_REFS
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+_SUITE_MENTION = "tools/pyproject_template"
+
+
+def _non_legacy(name: str | None = None) -> list[ScrubRewrite]:
+    return [r for r in SCRUB_REWRITES if not r.legacy and (name is None or r.name == name)]
+
+
+@pytest.fixture(scope="module")
+def formatted_pyproject(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """The real pyproject.toml after ``pyproject-fmt``, as the wizard feeds the scrubber."""
+    path = tmp_path_factory.mktemp("pyproject_fmt") / "pyproject.toml"
+    path.write_text((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    # Exit code 1 means the formatter rewrote the file, which is expected here.
+    result = subprocess.run(
+        [sys.executable, "-m", "pyproject_fmt", str(path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode in (0, 1), result.stderr
+    text = path.read_text(encoding="utf-8")
+    tomllib.loads(text)
+    assert text != (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    return text
+
+
+def _real_forms(target: str, formatted_pyproject: str) -> list[str]:
+    """Every form of ``target`` a spawned project can hold when the scrubber runs."""
+    forms = [(REPO_ROOT / target).read_text(encoding="utf-8")]
+    if target == "pyproject.toml":
+        forms.append(formatted_pyproject)
+    return forms
+
+
+class TestScrubRewritesReachRealFiles:
+    """Every rewrite must change the real shipped file, not only a hand-built fixture.
+
+    The unit tests above feed the scrubber fixtures written to match its own
+    patterns, so they pass even when the real file has drifted away from them
+    (#1416). Legacy patterns are excluded: matching an old wording proves
+    nothing about the file as shipped.
+    """
+
+    @pytest.mark.parametrize("name", sorted({r.name for r in SCRUB_REWRITES}))
+    def test_non_legacy_patterns_change_every_real_form(
+        self, name: str, formatted_pyproject: str
+    ) -> None:
+        rewrites = _non_legacy(name)
+        assert rewrites, f"{name} has only legacy patterns"
+        target = rewrites[0].target
+        for form in _real_forms(target, formatted_pyproject):
+            new = form
+            for rewrite in rewrites:
+                new = rewrite.pattern.sub(rewrite.replacement, new)
+            assert new != form, f"{name}: non-legacy patterns do not change {target}"
+
+    @pytest.mark.parametrize(
+        "rewrite",
+        _non_legacy(),
+        ids=[f"{r.name}-{i}" for i, r in enumerate(_non_legacy())],
+    )
+    def test_each_non_legacy_pattern_matches_a_real_form(
+        self, rewrite: ScrubRewrite, formatted_pyproject: str
+    ) -> None:
+        forms = _real_forms(rewrite.target, formatted_pyproject)
+        assert any(rewrite.pattern.search(form) for form in forms), (
+            f"{rewrite.name}: pattern {rewrite.pattern.pattern!r} matches no real form"
+        )
+
+    @pytest.mark.parametrize(
+        "rewrite, opening",
+        [
+            (
+                _non_legacy("pyproject-ruff-per-file-ignores")[0],
+                '"tools/pyproject_template/*.py" = [\n',
+            ),
+            (
+                _non_legacy("pyproject-ruff-per-file-ignores")[1],
+                'lint.per-file-ignores."tools/pyproject_template/*.py" = [\n',
+            ),
+        ],
+        ids=["table-form", "dotted-form"],
+    )
+    def test_ruff_ignores_pattern_does_not_backtrack_exponentially(
+        self, rewrite: ScrubRewrite, opening: str
+    ) -> None:
+        """A body of tab-only lines with no closing ``]`` must fail fast (CodeQL py/redos).
+
+        An ambiguous body line such as ``[ \\t]+[^\\n]*`` lets the engine split each
+        run of tabs many ways, so the time doubles with every added line. The search
+        runs in a child process so a regression fails on the timeout instead of
+        hanging the test run; no duration is measured.
+        """
+        text = opening + "\t\t\n" * 40
+        code = "import re, sys; re.compile(sys.argv[1], int(sys.argv[2])).search(sys.argv[3])"
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    code,
+                    rewrite.pattern.pattern,
+                    str(rewrite.pattern.flags),
+                    text,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            pytest.fail(f"{rewrite.pattern.pattern!r} backtracks exponentially on tab-only lines")
+        assert result.returncode == 0, result.stderr
+
+    @pytest.mark.parametrize("form", ["shipped", "formatted"])
+    def test_whole_run_on_real_pyproject(
+        self, form: str, formatted_pyproject: str, tmp_path: Path
+    ) -> None:
+        original = (
+            (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+            if form == "shipped"
+            else formatted_pyproject
+        )
+        pyproject = tmp_path / "pyproject.toml"
+        pyproject.write_text(original, encoding="utf-8")
+
+        changed = scrub_template_references(tmp_path)
+
+        assert changed == [pyproject]
+        new = pyproject.read_text(encoding="utf-8")
+
+        expected = tomllib.loads(original)
+        ruff_ignores = expected["tool"]["ruff"]["lint"]["per-file-ignores"]
+        del ruff_ignores["tools/pyproject_template/*.py"]
+        overrides = expected["tool"]["mypy"]["overrides"]
+        remaining = [o for o in overrides if "check_template_updates" not in o["module"]]
+        assert len(remaining) == len(overrides) - 1
+        expected["tool"]["mypy"]["overrides"] = remaining
+        assert tomllib.loads(new) == expected
+        assert {"module": "doit.*", "ignore_missing_imports": True} in remaining
+        assert "tests/benchmarks/*.py" in ruff_ignores
+
+        # Only the coverage ``run.omit`` entry and its comment may still name the suite.
+        mentions = [line for line in new.splitlines() if _SUITE_MENTION in line]
+        assert len(mentions) == 2, mentions
+        assert mentions[0].startswith("# tools/pyproject_template/ is the template's own")
+        assert "omit" in mentions[1]
+        omit = tomllib.loads(new)["tool"]["coverage"]["run"]["omit"]
+        assert omit == ["tools/pyproject_template/*"]
+
+        # Idempotent: a second run changes nothing.
+        assert scrub_template_references(tmp_path) == []
+        assert pyproject.read_text(encoding="utf-8") == new
+
+    def test_release_doc_keeps_the_rest_of_the_paragraph(self, tmp_path: Path) -> None:
+        doc = tmp_path / "docs" / "development" / "release-and-automation.md"
+        doc.parent.mkdir(parents=True)
+        original = (REPO_ROOT / "docs/development/release-and-automation.md").read_text(
+            encoding="utf-8"
+        )
+        doc.write_text(original, encoding="utf-8")
+
+        assert scrub_template_references(tmp_path) == [doc]
+
+        new = doc.read_text(encoding="utf-8")
+        assert "configure.py" not in new
+        flat = " ".join(new.split())  # the paragraph wraps lines
+        assert "stays local" in flat
+        assert "starts the release workflow" in flat
+        assert "```bash\ngit push origin v0.0.0\n```" in new
 
 
 class TestCleanupAllDeletesTemplateCleanTask:

@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 import shutil
 import sys
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import NamedTuple
@@ -361,116 +362,169 @@ def update_mkdocs_nav(root: Path | None = None, dry_run: bool = False) -> bool:
     return True
 
 
-# Regex patterns used by scrub_template_references. Defined at module scope so
-# tests can import/inspect them if needed. The patterns are applied blindly
-# (``re.sub`` is a no-op when nothing matches), and the function detects
-# whether any scrub occurred by comparing the final content to the original.
+@dataclass(frozen=True)
+class ScrubRewrite:
+    """One regex rewrite that ``scrub_template_references`` applies to a shipped file.
 
-# ``pyproject.toml`` stanza for the template-only tools.pyproject_template.*
-# mypy override. Removes the ``[[tool.mypy.overrides]]`` block (including its
-# two trailing preceding comment lines and the ``follow_imports = "skip"`` row)
-# plus the single blank line that separates it from the next section. Greedy
-# comment capture is avoided by anchoring on the module line.
-#
-# Kept as a fallback because ``doit pyproject_format`` in the wizard rewrites the
-# stanza form into inline-array form before the scrubber runs
-# (see ``_PYPROJECT_TEMPLATE_MYPY_OVERRIDE_INLINE_RE``); downstream users that
-# invoke the scrubber on an un-formatted file still need this pattern to hit.
-_PYPROJECT_TEMPLATE_MYPY_OVERRIDE_RE = re.compile(
-    r"\[\[tool\.mypy\.overrides\]\]\n"
-    r"(?:# [^\n]*\n)*"  # optional explanatory comments
-    r'module = "tools\.pyproject_template\.\*"\n'
-    r'follow_imports = "skip"\n'
-    r"\n?",  # trailing blank line (optional so trailing-file case is tolerated)
-)
+    Attributes:
+        name: Identifier shared by the patterns that scrub one fragment.
+        target: POSIX path of the file to rewrite, relative to the project root.
+        pattern: Regex to substitute.
+        replacement: Substitution text (empty string deletes the match).
+        legacy: True for a pattern that matches only an older wording or format of
+            the fragment. A legacy match never proves the scrubber still reaches
+            the file as shipped: each ``name`` needs a non-legacy pattern that
+            matches the real shipped file (tests/template/test_cleanup.py).
+    """
 
-# ``pyproject.toml`` inline-array form of the mypy override. ``doit
-# pyproject_format`` (run earlier in the wizard) rewrites the stanza form into
-# an entry inside ``overrides = [...]``. The two comment lines above the
-# dict entry are preserved by the formatter, so they're part of the match.
-_PYPROJECT_TEMPLATE_MYPY_OVERRIDE_INLINE_RE = re.compile(
-    r"  # Standalone scripts using sys\.path manipulation; excluded from discovery\n"
-    r"  # but still followed via imports from bootstrap\.py\n"
-    r'  \{ module = "tools\.pyproject_template\.\*", follow_imports = "skip" \},\n',
-)
+    name: str
+    target: str
+    pattern: re.Pattern[str]
+    replacement: str = ""
+    legacy: bool = False
 
-# ``pyproject.toml`` ruff ``per-file-ignores`` block targeting
-# ``tools/pyproject_template/*.py``. Matches the whole TOML entry from the
-# ``lint.per-file-ignores."tools/pyproject_template/*.py" = [`` line through
-# the closing ``]\n``; the indented body is captured non-greedily.
-_PYPROJECT_TEMPLATE_RUFF_PERFILE_RE = re.compile(
-    r'lint\.per-file-ignores\."tools/pyproject_template/\*\.py" = \[\n'
-    r"(?:  [^\n]*\n)*?"
-    r"\]\n",
-)
 
-# ``pyproject.toml`` comment line above ``[tool.mypy]::exclude`` that
-# specifically references ``tools/pyproject_template/``. Removed alongside
-# the corresponding array entry so the remaining AI-config excludes are not
-# left dangling beneath a now-irrelevant explanatory comment.
-_PYPROJECT_TEMPLATE_MYPY_EXCLUDE_COMMENT_RE = re.compile(
-    r"# tools/pyproject_template/ uses sys\.path manipulation for standalone execution\n",
-)
+_PYPROJECT = "pyproject.toml"
+_DOIT_REF = "docs/development/doit-tasks-reference.md"
+_GITHUB_SETTINGS = "docs/development/github-repository-settings.md"
+_RELEASE_AUTO = "docs/development/release-and-automation.md"
 
-# ``pyproject.toml`` array entry ``"tools/pyproject_template/"`` inside
-# ``[tool.mypy]::exclude = [...]``. The trailing ``\s*`` consumes the
-# separator between array entries (comma, optional whitespace and/or
-# newline), which handles both pyproject-fmt-normalized form (``[ ... ]``
-# padded with spaces) and the raw template form.
-_PYPROJECT_TEMPLATE_MYPY_EXCLUDE_ENTRY_RE = re.compile(
-    r'"tools/pyproject_template/",\s*',
-)
-
-# doit-tasks-reference.md ``### template_clean`` section. Runs from the heading
-# up to (but not including) the next ``### package_build`` heading. The non-greedy body
-# match guards against consuming adjacent sections.
-_DOIT_REF_TEMPLATE_CLEAN_RE = re.compile(
-    r"### `template_clean`\n.*?(?=### `package_build`)",
-    re.DOTALL,
-)
-
-# doit-tasks-reference.md table rows for the ``template`` target: one in the
-# targets table and one in the Task Categories table. ``template_clean`` is the
-# only task under that target, so both rows go when the section is removed.
-_DOIT_REF_TOC_TEMPLATE_CLEAN_RE = re.compile(
-    r"^\| `template` \|[^\n]*\n",
-    re.MULTILINE,
-)
-
-# docs/development/github-repository-settings.md intro paragraph (lines 16-20).
-# Surgical scrub: removes ONLY the broken-link sentence pointing at deleted
-# ``tools/pyproject_template/repo_settings.py``. The trailing space after
-# ``update_all_repo_settings()\.`` is part of the match so the next sentence
-# (``This page documents...``) joins cleanly to the previous newline. The
-# preceding sentence (``Complete reference for the GitHub repository settings
-# this template expects.``) and the doc-purpose sentence both survive.
-_GITHUB_SETTINGS_REPO_SETTINGS_INTRO_RE = re.compile(
-    r"New repositories created from the template are configured automatically by\n"
-    r"\[`repo_settings\.py`\]\(\.\./\.\./tools/pyproject_template/repo_settings\.py\) via\n"
-    r"`update_all_repo_settings\(\)`\. ",
-)
-
-# docs/development/github-repository-settings.md Security Settings paragraph
-# (lines 233-234). Strips the entire paragraph plus its trailing blank line so
-# the table that follows sits directly under the heading. The table is
-# self-explanatory, so removing the prose introduction does not leave a gap.
-_GITHUB_SETTINGS_SECURITY_REPO_SETTINGS_RE = re.compile(
-    r"Security features are configured by `_configure_security_settings\(\)` in\n"
-    r"`repo_settings\.py`\.\n\n",
-)
-
-# docs/development/release-and-automation.md "New projects (bootstrap flow)"
-# paragraph (lines 94-96). REWRITES (not strips) the paragraph: the spawned
-# project does have a ``v0.0.0`` tag (``configure.py`` created it during
-# bootstrap before being deleted), so the user-facing instruction "push it
-# when ready" is still correct — only the broken
-# ``tools/pyproject_template/configure.py`` link needs to go. The lead
-# ``**New projects (bootstrap flow).**`` and the trailing
-# ``git push origin v0.0.0`` code block both survive untouched.
-_RELEASE_AUTO_NEW_PROJECTS_BOOTSTRAP_RE = re.compile(
-    r"\*\*New projects \(bootstrap flow\)\.\*\* `tools/pyproject_template/configure\.py`\n"
-    r"auto-seeds a `v0\.0\.0` tag on the root commit, so nothing else is required —\n"
-    r"only push it when you're ready:\n",
+# Rewrites applied by ``scrub_template_references``. Patterns are applied blindly
+# (``re.sub`` is a no-op when nothing matches); the function detects a scrub by
+# comparing the final content to the original. Order within one target is the
+# order of this table.
+SCRUB_REWRITES: tuple[ScrubRewrite, ...] = (
+    # --- pyproject.toml: ruff per-file-ignores for the suite -----------------
+    # Shipped table form: the quoted key line through the closing ``]``. Body
+    # lines are indented and may carry trailing comments.
+    ScrubRewrite(
+        name="pyproject-ruff-per-file-ignores",
+        target=_PYPROJECT,
+        pattern=re.compile(
+            r'^"tools/pyproject_template/\*\.py" = \[\n'
+            r"(?:[ \t][^\n]*\n)*"
+            r"\]\n",
+            re.MULTILINE,
+        ),
+    ),
+    # Dotted form that ``pyproject-fmt`` produces from the table form.
+    ScrubRewrite(
+        name="pyproject-ruff-per-file-ignores",
+        target=_PYPROJECT,
+        pattern=re.compile(
+            r'lint\.per-file-ignores\."tools/pyproject_template/\*\.py" = \[\n'
+            r"(?:[ \t][^\n]*\n)*?"
+            r"\]\n",
+        ),
+    ),
+    # --- pyproject.toml: mypy override for the suite -------------------------
+    # Current: the override that suppresses import errors for the suite's bare
+    # module names (#700). Tolerant of indentation and further items, so it
+    # matches both the shipped file and its ``pyproject-fmt`` form. The
+    # ``doit.*`` override has a string ``module`` and is never matched.
+    ScrubRewrite(
+        name="pyproject-mypy-override",
+        target=_PYPROJECT,
+        pattern=re.compile(
+            r"\[\[tool\.mypy\.overrides\]\]\n"
+            r"(?:#[^\n]*\n)*"  # optional explanatory comments
+            r'module = \[\s*"check_template_updates"[^\]]*\]\n'
+            r"ignore_missing_imports = true\n"
+            r"\n?",  # trailing blank line (optional so end-of-file is tolerated)
+        ),
+    ),
+    # Legacy stanza form (``module = "tools.pyproject_template.*"``).
+    ScrubRewrite(
+        name="pyproject-mypy-override",
+        target=_PYPROJECT,
+        pattern=re.compile(
+            r"\[\[tool\.mypy\.overrides\]\]\n"
+            r"(?:# [^\n]*\n)*"
+            r'module = "tools\.pyproject_template\.\*"\n'
+            r'follow_imports = "skip"\n'
+            r"\n?",
+        ),
+        legacy=True,
+    ),
+    # Legacy inline-array form that ``pyproject-fmt`` produced from the stanza.
+    ScrubRewrite(
+        name="pyproject-mypy-override",
+        target=_PYPROJECT,
+        pattern=re.compile(
+            r"  # Standalone scripts using sys\.path manipulation; excluded from discovery\n"
+            r"  # but still followed via imports from bootstrap\.py\n"
+            r'  \{ module = "tools\.pyproject_template\.\*", follow_imports = "skip" \},\n',
+        ),
+        legacy=True,
+    ),
+    # --- doit-tasks-reference.md ---------------------------------------------
+    # ``### template_clean`` section, up to (not including) ``### package_build``.
+    ScrubRewrite(
+        name="doit-tasks-reference-section",
+        target=_DOIT_REF,
+        pattern=re.compile(r"### `template_clean`\n.*?(?=### `package_build`)", re.DOTALL),
+    ),
+    # Table rows for the ``template`` target (targets table and Task Categories
+    # table); ``template_clean`` is its only task.
+    ScrubRewrite(
+        name="doit-tasks-reference-rows",
+        target=_DOIT_REF,
+        pattern=re.compile(r"^\| `template` \|[^\n]*\n", re.MULTILINE),
+    ),
+    # --- github-repository-settings.md ---------------------------------------
+    # Intro sentence linking the deleted ``repo_settings.py``. The trailing space
+    # is part of the match so the next sentence joins cleanly.
+    ScrubRewrite(
+        name="github-settings-intro",
+        target=_GITHUB_SETTINGS,
+        pattern=re.compile(
+            r"New repositories created from the template are configured automatically by\n"
+            r"\[`repo_settings\.py`\]\(\.\./\.\./tools/pyproject_template/repo_settings\.py\) via\n"
+            r"`update_all_repo_settings\(\)`\. ",
+        ),
+    ),
+    # Security Settings paragraph naming ``_configure_security_settings()``, plus
+    # its trailing blank line.
+    ScrubRewrite(
+        name="github-settings-security",
+        target=_GITHUB_SETTINGS,
+        pattern=re.compile(
+            r"Security features are configured by `_configure_security_settings\(\)` in\n"
+            r"`repo_settings\.py`\.\n\n",
+        ),
+    ),
+    # --- release-and-automation.md -------------------------------------------
+    # "New projects (bootstrap flow)" paragraph. REWRITES the first two lines
+    # (the ``configure.py`` link goes); the rest of the paragraph and the
+    # ``git push origin v0.0.0`` block are untouched.
+    ScrubRewrite(
+        name="release-bootstrap-paragraph",
+        target=_RELEASE_AUTO,
+        pattern=re.compile(
+            r"\*\*New projects \(bootstrap flow\)\.\*\* `tools/pyproject_template/configure\.py`\n"
+            r"auto-seeds a `v0\.0\.0` tag on the root commit, so nothing else is required\. The\n",
+        ),
+        replacement=(
+            "**New projects (bootstrap flow).** A `v0.0.0` tag is auto-seeded on the "
+            "root commit during initial setup, so nothing else is required. The\n"
+        ),
+    ),
+    # Older wording of the same paragraph.
+    ScrubRewrite(
+        name="release-bootstrap-paragraph",
+        target=_RELEASE_AUTO,
+        pattern=re.compile(
+            r"\*\*New projects \(bootstrap flow\)\.\*\* `tools/pyproject_template/configure\.py`\n"
+            r"auto-seeds a `v0\.0\.0` tag on the root commit, so nothing else is required —\n"
+            r"only push it when you're ready:\n",
+        ),
+        replacement=(
+            "**New projects (bootstrap flow).** A `v0.0.0` tag is auto-seeded on the\n"
+            "root commit during initial setup, so nothing else is required — only push\n"
+            "it when you're ready:\n"
+        ),
+        legacy=True,
+    ),
 )
 
 # Markers used by ``check_stale_template_references`` to surface any future
@@ -492,43 +546,33 @@ _STALE_TEMPLATE_MARKERS = (
 def scrub_template_references(root: Path | None = None, dry_run: bool = False) -> list[Path]:
     """Remove user-visible stale references to template-only machinery.
 
-    Applies targeted regex rewrites to five files that retain documentation
-    or configuration for template-only tooling after the cleanup phase has
-    deleted the files those references point at:
+    Applies every rewrite in :data:`SCRUB_REWRITES` to the files that keep
+    documentation or configuration for template-only tooling after the cleanup
+    phase has deleted what those references point at. The targets are:
 
-    * ``pyproject.toml`` — removes every ``tools/pyproject_template/``
-      artifact: the ruff ``per-file-ignores`` block, the mypy ``exclude``
-      entry (and its explanatory comment), and the mypy override (in both
-      stanza and inline-array form, because ``doit pyproject_format`` rewrites
-      the file before cleanup runs in the wizard).
-    * ``docs/development/doit-tasks-reference.md`` — removes the
-      ``### template_clean`` section and the two table rows for the
-      ``template`` target.
+    * ``pyproject.toml`` — the ruff ``per-file-ignores`` entry for
+      ``tools/pyproject_template/*.py`` and the mypy override naming the suite's
+      bare module names, in the shipped form and the ``pyproject-fmt`` form.
+    * ``docs/development/doit-tasks-reference.md`` — the ``### template_clean``
+      section and the two table rows for the ``template`` target.
+    * ``docs/development/github-repository-settings.md`` — the broken-link
+      sentence in the intro and the ``Security Settings`` introductory paragraph
+      that name the deleted ``repo_settings.py``.
+    * ``docs/development/release-and-automation.md`` — rewrites the first lines
+      of the "New projects (bootstrap flow)" paragraph so the broken link to
+      ``configure.py`` is gone; the rest of the paragraph and the
+      ``git push origin v0.0.0`` code block survive untouched.
 
-    ``README.md`` is deliberately absent from this list. It used to be scrubbed
-    of template-only sections here; since #697 the consumer README ships
-    separately as ``README.template.md``, which ``configure`` moves into place
-    and which never contained those sections.
-    * ``docs/development/github-repository-settings.md`` — strips the
-      broken-link sentence in the intro paragraph that points at
-      ``tools/pyproject_template/repo_settings.py``, and removes the
-      ``Security Settings`` introductory paragraph that names
-      ``_configure_security_settings()`` in the same deleted module.
-    * ``docs/development/release-and-automation.md`` — rewrites the
-      "New projects (bootstrap flow)" paragraph so the broken link to
-      ``tools/pyproject_template/configure.py`` is gone but the user-facing
-      "push the v0.0.0 tag when ready" instruction (and its trailing
-      ``git push origin v0.0.0`` code block) survives untouched.
+    ``README.md`` is deliberately absent: since #697 the consumer README ships
+    separately as ``README.template.md``, which never contained those sections.
 
-    Patterns are applied blindly; ``re.sub`` is a no-op when nothing matches,
-    and the function detects whether a file changed by comparing final
-    content to the original. That makes the scrubber idempotent — repeat
-    calls and already-scrubbed files record no change.
+    Files that do not exist are skipped. Patterns are applied blindly; ``re.sub``
+    is a no-op when nothing matches, and a file counts as changed only when its
+    final content differs from the original, so repeat calls record no change.
 
     Companion helpers in this module handle the cases where a regex per file
     is the wrong tool: :func:`regenerate_doc_toc` rebuilds
-    ``docs/TABLE_OF_CONTENTS.md`` from the surviving ``docs/`` tree (so all
-    broken ``template/*.md`` links drop out in one pass), and
+    ``docs/TABLE_OF_CONTENTS.md`` from the surviving ``docs/`` tree, and
     :func:`check_stale_template_references` performs a warn-only post-cleanup
     sweep that surfaces any future regression of this bug class.
 
@@ -543,95 +587,27 @@ def scrub_template_references(root: Path | None = None, dry_run: bool = False) -
     if root is None:
         root = Path.cwd()
 
+    targets: dict[str, list[ScrubRewrite]] = {}
+    for rewrite in SCRUB_REWRITES:
+        targets.setdefault(rewrite.target, []).append(rewrite)
+
     changed: list[Path] = []
-
-    # 1. pyproject.toml — scrub all template-only configuration fragments.
-    pyproject = root / "pyproject.toml"
-    if pyproject.is_file():
-        original = pyproject.read_text(encoding="utf-8")
+    for target, rewrites in targets.items():
+        path = root / target
+        if not path.is_file():
+            continue
+        original = path.read_text(encoding="utf-8")
         new_content = original
-        new_content = _PYPROJECT_TEMPLATE_RUFF_PERFILE_RE.sub("", new_content)
-        new_content = _PYPROJECT_TEMPLATE_MYPY_EXCLUDE_COMMENT_RE.sub("", new_content)
-        new_content = _PYPROJECT_TEMPLATE_MYPY_EXCLUDE_ENTRY_RE.sub("", new_content)
-        new_content = _PYPROJECT_TEMPLATE_MYPY_OVERRIDE_RE.sub("", new_content)
-        new_content = _PYPROJECT_TEMPLATE_MYPY_OVERRIDE_INLINE_RE.sub("", new_content)
-        if new_content != original:
-            if dry_run:
-                Logger.info("Would scrub template-only references in pyproject.toml")
-            else:
-                pyproject.write_text(new_content, encoding="utf-8")
-                Logger.success("Removed template-only references from pyproject.toml")
-            changed.append(pyproject)
-
-    # 2. docs/development/doit-tasks-reference.md — remove the template_clean
-    #    section and the ``template`` target table rows.
-    doit_ref = root / "docs" / "development" / "doit-tasks-reference.md"
-    if doit_ref.is_file():
-        original = doit_ref.read_text(encoding="utf-8")
-        new_content = original
-        new_content = _DOIT_REF_TEMPLATE_CLEAN_RE.sub("", new_content)
-        new_content = _DOIT_REF_TOC_TEMPLATE_CLEAN_RE.sub("", new_content)
-        if new_content != original:
-            if dry_run:
-                Logger.info(
-                    "Would scrub template_clean references in "
-                    "docs/development/doit-tasks-reference.md"
-                )
-            else:
-                doit_ref.write_text(new_content, encoding="utf-8")
-                Logger.success(
-                    "Removed template_clean references from "
-                    "docs/development/doit-tasks-reference.md"
-                )
-            changed.append(doit_ref)
-
-    # 3. docs/development/github-repository-settings.md — strip the broken
-    #    intro-link sentence and the Security Settings introductory paragraph.
-    github_settings = root / "docs" / "development" / "github-repository-settings.md"
-    if github_settings.is_file():
-        original = github_settings.read_text(encoding="utf-8")
-        new_content = original
-        new_content = _GITHUB_SETTINGS_REPO_SETTINGS_INTRO_RE.sub("", new_content)
-        new_content = _GITHUB_SETTINGS_SECURITY_REPO_SETTINGS_RE.sub("", new_content)
-        if new_content != original:
-            if dry_run:
-                Logger.info(
-                    "Would scrub repo_settings.py references in "
-                    "docs/development/github-repository-settings.md"
-                )
-            else:
-                github_settings.write_text(new_content, encoding="utf-8")
-                Logger.success(
-                    "Removed repo_settings.py references from "
-                    "docs/development/github-repository-settings.md"
-                )
-            changed.append(github_settings)
-
-    # 4. docs/development/release-and-automation.md — rewrite the "New
-    #    projects (bootstrap flow)" paragraph so the broken configure.py link
-    #    is gone but the surrounding instruction and code block survive.
-    release_auto = root / "docs" / "development" / "release-and-automation.md"
-    if release_auto.is_file():
-        original = release_auto.read_text(encoding="utf-8")
-        new_content = _RELEASE_AUTO_NEW_PROJECTS_BOOTSTRAP_RE.sub(
-            "**New projects (bootstrap flow).** A `v0.0.0` tag is auto-seeded on the\n"
-            "root commit during initial setup, so nothing else is required — only push\n"
-            "it when you're ready:\n",
-            original,
-        )
-        if new_content != original:
-            if dry_run:
-                Logger.info(
-                    "Would scrub configure.py references in "
-                    "docs/development/release-and-automation.md"
-                )
-            else:
-                release_auto.write_text(new_content, encoding="utf-8")
-                Logger.success(
-                    "Removed configure.py references from "
-                    "docs/development/release-and-automation.md"
-                )
-            changed.append(release_auto)
+        for rewrite in rewrites:
+            new_content = rewrite.pattern.sub(rewrite.replacement, new_content)
+        if new_content == original:
+            continue
+        if dry_run:
+            Logger.info(f"Would scrub template-only references in {target}")
+        else:
+            path.write_text(new_content, encoding="utf-8")
+            Logger.success(f"Removed template-only references from {target}")
+        changed.append(path)
 
     return sorted(changed)
 
