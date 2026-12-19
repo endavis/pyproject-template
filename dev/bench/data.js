@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797709980267,
+  "lastUpdate": 1797710564772,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28674,6 +28674,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3577312972051516e-7",
             "extra": "mean: 1.264989069657706 usec\nrounds: 84453"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "abafce33271252ecbca4cf7e356c741c448cef6a",
+          "message": "fix: stop the pre-commit mypy hook from naming a file that cleanup deletes (merges PR #1412, addresses #1407)\n\n* fix: run the pre-commit mypy hook through doit code_type_check\n\nThe hook named bootstrap.py, which cleanup --setup and --all delete, so mypy\nexited 2 on every commit in a configured project. The doit task already treats\nbootstrap.py as optional and keeps one definition of the scope, so the hook now\ncalls it. Synced projects pick the fix up with the file; a consumer note says so.\n\nA test checks that no hook entry names a path that does not exist.\n\nAddresses #1407\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* test: fail the template's CI when a hook entry names a file cleanup deletes (addresses #1407)\n\nThe shipped test only sees files that exist, and bootstrap.py exists in the\ntemplate, so it passed against the old mypy hook entry. This template-owned\ntest takes the files and directories each cleanup mode deletes from cleanup.py\nand fails when a .pre-commit-config.yaml entry names one of them or a path\nunder one.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T20:01:42Z",
+          "tree_id": "2447487f134bf9169d0169d6ce71e29f9dbc3ef2",
+          "url": "https://github.com/endavis/pyproject-template/commit/abafce33271252ecbca4cf7e356c741c448cef6a"
+        },
+        "date": 1797710562894,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12445713.814136289,
+            "unit": "iter/sec",
+            "range": "stddev: 9.2045536154774e-9",
+            "extra": "mean: 80.34894702979301 nsec\nrounds: 129016"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12761533.263202626,
+            "unit": "iter/sec",
+            "range": "stddev: 8.546110492474195e-9",
+            "extra": "mean: 78.36049002696724 nsec\nrounds: 134013"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9427252.900896216,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0124514895393321e-8",
+            "extra": "mean: 106.07544005793392 nsec\nrounds: 97953"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3490517.9784528976,
+            "unit": "iter/sec",
+            "range": "stddev: 3.956762131448739e-8",
+            "extra": "mean: 286.4904309827477 nsec\nrounds: 192939"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 795885.5862718741,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3102099973979248e-7",
+            "extra": "mean: 1.2564620056561755 usec\nrounds: 84531"
           }
         ]
       }
