@@ -382,6 +382,11 @@ BREAKING CHANGE: All public methods are now async.
 Update calling code to use `await`.
 ```
 
+When griffe reports an API break, CI looks for that footer in the commit messages of the PR. The
+PR description and the "Breaking change" checkbox do not count. The footer must start a line, in
+exactly the case `BREAKING CHANGE:`, followed by text; the `BREAKING-CHANGE:` hyphen form is not
+accepted.
+
 ### Signed Commits
 
 Commits merged into `main` must have a verified signature: the `main` ruleset requires it (see

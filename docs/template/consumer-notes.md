@@ -253,6 +253,14 @@ installed environment.
 
 ## Behaviour you will notice
 
+### Breaking-change detection requires a `BREAKING CHANGE:` footer in a commit
+
+The `Breaking Change Detection` workflow used to accept any mention of "breaking change" in the PR
+description. It now reads the PR's commit messages and looks for a `BREAKING CHANGE: <text>` footer, the
+form commitizen uses. A PR that passed on the old wording fails when griffe reports an API break and no
+commit carries the footer. Fix it by adding the footer, as its own paragraph and in exactly that case, to a
+commit message.
+
 ### The uv cache is uv's default, no longer `tmp/.uv_cache`
 
 `tools/doit/base.py` no longer sets `UV_CACHE_DIR`, so uv uses `~/.cache/uv` (or
