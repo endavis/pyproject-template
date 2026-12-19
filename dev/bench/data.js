@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797453649278,
+  "lastUpdate": 1797682974296,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28497,6 +28497,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3044544329834916e-7",
             "extra": "mean: 1.2777261418128776 usec\nrounds: 85281"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "77622b8654d144f81d9972704d2f2e4f6909669d",
+          "message": "fix: apply repository settings from an explicit list (merges PR #1409, addresses #1408)\n\nconfigure_repository_settings copied every field of the template\nrepository's API response except a hand-kept skip list. It now copies only\nthe settings named in MANAGED_REPOSITORY_SETTINGS, plus the description and,\nfor organization owners, allow_forking. Security settings are still applied\nin their own step.\n\nThe settings page now lists what is applied.\n\nAddresses #1408\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T12:21:57Z",
+          "tree_id": "84138615c96a94f362e59c0eae94bfe090cf242f",
+          "url": "https://github.com/endavis/pyproject-template/commit/77622b8654d144f81d9972704d2f2e4f6909669d"
+        },
+        "date": 1797682973155,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12466258.827690735,
+            "unit": "iter/sec",
+            "range": "stddev: 8.965003145622042e-9",
+            "extra": "mean: 80.21652797539751 nsec\nrounds: 129400"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12775594.657589776,
+            "unit": "iter/sec",
+            "range": "stddev: 9.34028027585144e-9",
+            "extra": "mean: 78.2742429453893 nsec\nrounds: 134409"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9307857.660369527,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1221169354334992e-8",
+            "extra": "mean: 107.43610790888475 nsec\nrounds: 96619"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3456055.301733007,
+            "unit": "iter/sec",
+            "range": "stddev: 3.963811181771638e-8",
+            "extra": "mean: 289.34722181631736 nsec\nrounds: 191278"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 786147.847466537,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4297190167635586e-7",
+            "extra": "mean: 1.2720253616703638 usec\nrounds: 83362"
           }
         ]
       }
