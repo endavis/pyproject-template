@@ -79,6 +79,7 @@ def test_setup_repo_resets_template_history(
     from tools.pyproject_template.setup_repo import RepositorySetup
 
     (tmp_path / "CHANGELOG.md").write_text(TEMPLATE_HISTORY, encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "package_name"\n', encoding="utf-8")
     monkeypatch.chdir(tmp_path)
 
     setup = RepositorySetup()

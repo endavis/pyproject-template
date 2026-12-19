@@ -60,9 +60,14 @@ Automates the complete process of creating a new GitHub repository from this tem
 2. Configures repository settings
 3. Sets up branch protection rules (applied after the last push to `main`; requires `require-label` and `ci-complete`)
 4. Replicates labels from template
-5. Runs `configure.py` for placeholder replacement
-6. Clones repository locally
-7. Displays post-setup checklist
+5. Clones repository locally
+6. Configures the clone by calling `configure.py`'s `run_configure` (no replacement logic of its own); a failure stops the run and prints the commands to finish by hand
+7. Installs dependencies and pre-commit hooks, then creates the Actions event policy
+8. Removes the template suite and writes `.config/pyproject_template/settings.toml` (the template commit the project was made from) in the same commit
+9. Applies the branch rules after the last push to `main`
+10. Displays post-setup checklist
+
+`manage.py create` runs the same sequence (`RepositorySetup.provision()`).
 
 ### Interactive Prompts
 
@@ -120,6 +125,7 @@ Interactively prompts for project information and replaces all placeholder value
 
 - `pyproject.toml`
 - `README.md`
+- `.github/CODEOWNERS` (`@username` becomes `@<owner>`, in that file only)
 - `mkdocs.yml`
 - `dodo.py`
 - `AGENTS.md`

@@ -112,8 +112,13 @@ def test_wizards_shed_through_the_shared_helper() -> None:
     """
     for wizard in WIZARDS:
         source = wizard.read_text(encoding="utf-8")
-        assert "remove_template_owned_tests(" in source, (
-            f"{wizard.name} must shed template tests via remove_template_owned_tests()"
+        # setup_repo.py sheds through run_configure (#1405); configure.py holds the
+        # call to the helper.
+        configure = wizard.name == "configure.py"
+        required = "remove_template_owned_tests(" if configure else "run_configure("
+        assert required in source, (
+            f"{wizard.name} must shed template tests via remove_template_owned_tests() "
+            "(setup_repo.py: through run_configure)"
         )
         offenders = {literal for literal in _path_literals(wizard) if "tests/template" in literal}
         assert not offenders, (

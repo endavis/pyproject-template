@@ -107,14 +107,18 @@ class TestSubstitutionTargets:
         configure = (PACKAGE_DIR / "configure.py").read_text(encoding="utf-8")
         setup_repo = (PACKAGE_DIR / "setup_repo.py").read_text(encoding="utf-8")
 
-        for source, name in ((configure, "configure.py"), (setup_repo, "setup_repo.py")):
-            assert '"security@example.com":' in source, (
-                f"{name} does not substitute the security-report address; a project "
-                "configured through it ships an address nobody owns"
-            )
-            assert '"[INSERT CONTACT EMAIL]":' in source, (
-                f"{name} does not substitute the code-of-conduct contact address"
-            )
+        # setup_repo.py has no replacement map of its own since #1405: it calls
+        # run_configure, so the mapping in configure.py is the one both routes use.
+        assert '"security@example.com":' in configure, (
+            "configure.py does not substitute the security-report address; a project "
+            "configured through it ships an address nobody owns"
+        )
+        assert '"[INSERT CONTACT EMAIL]":' in configure, (
+            "configure.py does not substitute the code-of-conduct contact address"
+        )
+        assert "run_configure(" in setup_repo, (
+            "setup_repo.py must configure through run_configure so it shares that mapping"
+        )
 
     def test_configure_routes_the_security_contact_to_the_maintainer(self) -> None:
         """configure.py runs against projects that may have changed hands."""

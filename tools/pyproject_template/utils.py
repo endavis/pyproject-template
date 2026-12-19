@@ -123,6 +123,8 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_changelog_reset.py",
     # Imports cleanup's deletion lists to check hook entries against them (#1407).
     "tests/template/test_precommit_entries_survive_cleanup.py",
+    # Compares configure_placeholders with run_configure (#1405).
+    "tests/template/test_configuration_routes_agree.py",
 ]
 
 
@@ -142,9 +144,9 @@ def reset_changelog(root: Path) -> None:
 
     A spawned project starts its own release history. Release sections copied
     from the template would survive ``cz changelog --incremental`` into the
-    project's first generated release (#1315). ``configure.py`` and
-    ``setup_repo.py`` both call this so the two paths cannot disagree. A missing
-    CHANGELOG.md is created: the project wants one.
+    project's first generated release (#1315). ``configure.py`` calls this,
+    and ``setup_repo.py`` reaches it through ``run_configure``, so the two paths
+    cannot disagree. A missing CHANGELOG.md is created: the project wants one.
     """
     (root / "CHANGELOG.md").write_text(CHANGELOG_RESET_CONTENT, encoding="utf-8")
 
@@ -153,8 +155,8 @@ def remove_template_owned_tests(root: Path) -> list[Path]:
     """Delete the template-owned test files under *root*, returning what was removed.
 
     The single shedding implementation for every path that turns the template
-    into a real project: ``configure.py`` and ``setup_repo.py`` both call this,
-    and ``cleanup --setup`` sheds the same list through ``SETUP_FILES``. That
+    into a real project: ``configure.py`` calls this (``setup_repo.py`` through
+    ``run_configure``), and ``cleanup --setup`` sheds the same list through ``SETUP_FILES``. That
     keeps ADR-9017's "single authoritative list" claim true in practice rather
     than only in the constant.
 
@@ -187,7 +189,7 @@ def remove_template_owned_tests(root: Path) -> list[Path]:
 
 
 # Files to update during placeholder replacement (single source of truth)
-# Used by both configure.py and setup_repo.py
+# Used by configure.py (setup_repo.py configures through it)
 FILES_TO_UPDATE: tuple[str, ...] = (
     "pyproject.toml",
     "README.md",
