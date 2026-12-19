@@ -266,6 +266,19 @@ types (`pre-commit uninstall -t post-checkout -t post-merge`, a no-op if they we
 `doit code_check` and `doit code_test` now warn instead, without failing, when `uv.lock` has drifted from the
 installed environment.
 
+### The pre-commit mypy hook runs `doit code_type_check`
+
+**Who.** Any project that ran `cleanup --setup` or `cleanup --all` and has not yet synced
+`.pre-commit-config.yaml`.
+
+**What changed.** The `mypy` hook's entry was `uv run mypy src/ tools/ tests/ bootstrap.py`.
+Cleanup deletes `bootstrap.py`, so mypy exited 2 with `bootstrap.py: error: Cannot read file`
+on every commit that included a Python file. The entry is now `uv run doit code_type_check`,
+which treats `bootstrap.py` as optional (#1407).
+
+**What to do.** Adopt the `.pre-commit-config.yaml` change from the sync. If you keep a local
+copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
+
 ## Behaviour you will notice
 
 ### Breaking-change detection requires a `BREAKING CHANGE:` footer in a commit
