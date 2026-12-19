@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797716380714,
+  "lastUpdate": 1797717153452,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28969,6 +28969,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9990544891724e-7",
             "extra": "mean: 1.6826999900353063 usec\nrounds: 70205"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "57e7161b3babcac92d6f479c1479391d60191cf6",
+          "message": "fix: stop pyproject_format from adding an unsupported Python classifier (merges PR #1421, addresses #1418)\n\nfix: stop pyproject-fmt from adding an unsupported Python classifier\n\npyproject-fmt derives Python version classifiers from the newest Python it\nknows, so doit pyproject_format added 3.15 while the supported range ends at\n3.14, failing test_python_versions_agree and the wizard's code_check. Set\ngenerate_python_version_classifiers = false under [tool.pyproject-fmt], add a\nshipped test that runs pyproject-fmt on a copy of the real pyproject.toml, and\nnote the change in the consumer notes.\n\nAddresses #1418\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T21:51:43Z",
+          "tree_id": "ee390958e706da38726a2ab1044cd669baeb7cfb",
+          "url": "https://github.com/endavis/pyproject-template/commit/57e7161b3babcac92d6f479c1479391d60191cf6"
+        },
+        "date": 1797717151451,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8878689.108705705,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1895475044042043e-8",
+            "extra": "mean: 112.62923926680608 nsec\nrounds: 91609"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9135450.143804945,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0708172680014753e-8",
+            "extra": "mean: 109.463680963563 nsec\nrounds: 94823"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6099648.884708134,
+            "unit": "iter/sec",
+            "range": "stddev: 1.252084497006563e-8",
+            "extra": "mean: 163.94386281922021 nsec\nrounds: 64805"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2467504.346392787,
+            "unit": "iter/sec",
+            "range": "stddev: 7.120484666649823e-8",
+            "extra": "mean: 405.2677765134992 nsec\nrounds: 191571"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 565998.4508665133,
+            "unit": "iter/sec",
+            "range": "stddev: 1.777253008973304e-7",
+            "extra": "mean: 1.7667892879725264 usec\nrounds: 61641"
           }
         ]
       }
