@@ -121,6 +121,8 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_changelog_placeholder.py",
     # Targets reset_changelog, called only by the shed wizards (#1315).
     "tests/template/test_changelog_reset.py",
+    # Imports cleanup's deletion lists to check hook entries against them (#1407).
+    "tests/template/test_precommit_entries_survive_cleanup.py",
 ]
 
 
