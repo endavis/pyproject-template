@@ -316,6 +316,12 @@ bump_pattern = "^(feat|fix|refactor|perf)"
 bump_map = { "feat" = "MINOR", "fix" = "PATCH", "refactor" = "PATCH", "perf" = "PATCH" }
 change_type_order = ["BREAKING CHANGE", "feat", "fix", "refactor", "perf"]
 
+[tool.pyproject-fmt]
+# Keep the classifiers declared above. Without this, pyproject-fmt adds a
+# classifier for the newest Python it knows, which can be one the project
+# does not support yet (#1418).
+generate_python_version_classifiers = false
+
 [tool.pyright]
 # LSP support for Claude Code - provides fast code navigation and type checking
 include = [

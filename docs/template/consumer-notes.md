@@ -425,6 +425,26 @@ Actions or check TestPyPI/PyPI — it says the tag is the release, since nothing
 from it. If you patched this locally (as gnome-connection-manager did in endavis/gnome-connection-manager#306), drop your patch; the
 template now carries the condition.
 
+### `doit pyproject_format` adds a classifier for a Python you do not support
+
+**Who.** Any project that runs `doit pyproject_format` (the new-project wizard does).
+
+**What changed.** `pyproject-fmt` derives `Programming Language :: Python :: 3.x` classifiers from
+`requires-python` and the newest Python it knows, so it added `3.15` while the supported range ended
+at `3.14`. `tests/test_python_versions_agree.py` then failed, and so did `doit code_check` (#1418).
+The template now sets `generate_python_version_classifiers = false`, and a new test,
+`tests/test_pyproject_fmt_classifiers.py`, checks the classifiers survive `pyproject-fmt`.
+
+**What to do.** Add this to your `pyproject.toml`, and adopt the new test:
+
+```toml
+[tool.pyproject-fmt]
+generate_python_version_classifiers = false
+```
+
+If `doit pyproject_format` already added an unsupported classifier, delete that line. The task also
+reports as failed whenever it changes the file, because `pyproject-fmt` exits 1 then; that is expected.
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a
