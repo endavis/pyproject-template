@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797711144627,
+  "lastUpdate": 1797712677195,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28792,6 +28792,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.748554827506565e-7",
             "extra": "mean: 2.107167678529574 usec\nrounds: 48525"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d1552c039dfd2ea20860898fe2001967c35a16f4",
+          "message": "fix: keep shipped doc tests passing after template cleanup (merges PR #1414, addresses #1406)\n\n`cleanup --all` deleted docs/template/ and tools/pyproject_template/, but\nshipped docs, ADRs and skills still point into them, so a new project\nfailed its own doc tests (38 before the deletions were committed, 20 after).\n\n- cleanup --all keeps .config/pyproject_template/ and records the removed\n  paths in sync-exclude.toml, merging into an existing file without\n  overwriting it or duplicating entries\n- the doc tests honor those exclusions only for targets missing on disk\n- scanners skip files git lists but that are missing on disk\n- the drift check still reports a stale installed suite\n- add an end-to-end test that configures and cleans a scratch project and\n  runs the shipped doc tests before and after the deletions are committed\n- document the change, amend ADR-9026 and add a consumer note\n\nAddresses #1406\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T20:37:10Z",
+          "tree_id": "4e6b322e6b751880b19bed87d06ff9b62d0a7e1e",
+          "url": "https://github.com/endavis/pyproject-template/commit/d1552c039dfd2ea20860898fe2001967c35a16f4"
+        },
+        "date": 1797712675340,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8063442.778596228,
+            "unit": "iter/sec",
+            "range": "stddev: 1.32441821896027e-8",
+            "extra": "mean: 124.01650603318238 nsec\nrounds: 79726"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7746385.609104659,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1400997189147599e-8",
+            "extra": "mean: 129.09246330632664 nsec\nrounds: 81281"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4555290.596065536,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8326257460193156e-8",
+            "extra": "mean: 219.5249630975712 nsec\nrounds: 47964"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2079910.5124791781,
+            "unit": "iter/sec",
+            "range": "stddev: 6.765959006121154e-8",
+            "extra": "mean: 480.7899157199971 nsec\nrounds: 195734"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 450166.7844963673,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7026907096189698e-7",
+            "extra": "mean: 2.221398900229321 usec\nrounds: 46555"
           }
         ]
       }
