@@ -402,7 +402,7 @@ SCRUB_REWRITES: tuple[ScrubRewrite, ...] = (
         target=_PYPROJECT,
         pattern=re.compile(
             r'^"tools/pyproject_template/\*\.py" = \[\n'
-            r"(?:[ \t]+[^\n]*\n)*"
+            r"(?:[ \t][^\n]*\n)*"
             r"\]\n",
             re.MULTILINE,
         ),
@@ -413,7 +413,7 @@ SCRUB_REWRITES: tuple[ScrubRewrite, ...] = (
         target=_PYPROJECT,
         pattern=re.compile(
             r'lint\.per-file-ignores\."tools/pyproject_template/\*\.py" = \[\n'
-            r"(?:[ \t]+[^\n]*\n)*?"
+            r"(?:[ \t][^\n]*\n)*?"
             r"\]\n",
         ),
     ),

@@ -946,6 +946,51 @@ class TestScrubRewritesReachRealFiles:
             f"{rewrite.name}: pattern {rewrite.pattern.pattern!r} matches no real form"
         )
 
+    @pytest.mark.parametrize(
+        "rewrite, opening",
+        [
+            (
+                _non_legacy("pyproject-ruff-per-file-ignores")[0],
+                '"tools/pyproject_template/*.py" = [\n',
+            ),
+            (
+                _non_legacy("pyproject-ruff-per-file-ignores")[1],
+                'lint.per-file-ignores."tools/pyproject_template/*.py" = [\n',
+            ),
+        ],
+        ids=["table-form", "dotted-form"],
+    )
+    def test_ruff_ignores_pattern_does_not_backtrack_exponentially(
+        self, rewrite: ScrubRewrite, opening: str
+    ) -> None:
+        """A body of tab-only lines with no closing ``]`` must fail fast (CodeQL py/redos).
+
+        An ambiguous body line such as ``[ \\t]+[^\\n]*`` lets the engine split each
+        run of tabs many ways, so the time doubles with every added line. The search
+        runs in a child process so a regression fails on the timeout instead of
+        hanging the test run; no duration is measured.
+        """
+        text = opening + "\t\t\n" * 40
+        code = "import re, sys; re.compile(sys.argv[1], int(sys.argv[2])).search(sys.argv[3])"
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    code,
+                    rewrite.pattern.pattern,
+                    str(rewrite.pattern.flags),
+                    text,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            pytest.fail(f"{rewrite.pattern.pattern!r} backtracks exponentially on tab-only lines")
+        assert result.returncode == 0, result.stderr
+
     @pytest.mark.parametrize("form", ["shipped", "formatted"])
     def test_whole_run_on_real_pyproject(
         self, form: str, formatted_pyproject: str, tmp_path: Path
