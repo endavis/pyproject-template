@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797710564772,
+  "lastUpdate": 1797711144627,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28733,6 +28733,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3102099973979248e-7",
             "extra": "mean: 1.2564620056561755 usec\nrounds: 84531"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fecbb9262fe02ee26a9d9a919a14566d4241dd2c",
+          "message": "fix: use one configuration path for the new-project wizard and configure.py (merges PR #1413, addresses #1405)\n\nThe wizard's configure_placeholders now calls run_configure, so the wizard\nand configure.py give the same project: consumer README, local v0.0.0 tag,\nPyPI name in [project].name, no `username` rewrite in examples/api, and the\nreal owner and repo in the issue template config.\n\n- manage.py create shares the wizard's provision() sequence, so it also\n  removes the template suite and sets the Actions policy.\n- Both routes write the template sync record (commit looked up before the\n  repository is generated) into the cleanup commit; no push follows the\n  branch rules.\n- A failed configuration stops provisioning before cleanup and branch\n  rules, and prints the clone path and the commands to finish.\n- CODEOWNERS is filled in by run_configure; the manual steps no longer\n  ask for PYPI_TOKEN secrets.\n\nAddresses #1405\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T20:11:37Z",
+          "tree_id": "9f5b62a71d9233d987282f0c27e314a9c756dfc8",
+          "url": "https://github.com/endavis/pyproject-template/commit/fecbb9262fe02ee26a9d9a919a14566d4241dd2c"
+        },
+        "date": 1797711143170,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7731992.362059672,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1868311131527669e-8",
+            "extra": "mean: 129.3327713186743 nsec\nrounds: 79215"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7262984.904369296,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3463876424884386e-8",
+            "extra": "mean: 137.68443872138795 nsec\nrounds: 75729"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4644398.608878932,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6418004190858106e-8",
+            "extra": "mean: 215.31312968879314 nsec\nrounds: 48810"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2127919.690417472,
+            "unit": "iter/sec",
+            "range": "stddev: 6.126466706621357e-8",
+            "extra": "mean: 469.9425474106178 nsec\nrounds: 183151"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 474570.6809141173,
+            "unit": "iter/sec",
+            "range": "stddev: 1.748554827506565e-7",
+            "extra": "mean: 2.107167678529574 usec\nrounds: 48525"
           }
         ]
       }
