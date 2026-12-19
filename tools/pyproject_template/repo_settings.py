@@ -19,6 +19,7 @@ manage.py (updating existing repositories).
 
 from __future__ import annotations
 
+import copy
 import os
 import shutil
 import subprocess  # nosec B404  # subprocess is required to run git and gh
@@ -320,6 +321,66 @@ def _configure_security_settings(
                 print(f"  Error: {e.stderr.strip()}")
 
 
+# The branch rules every new project gets (#1403). Defined here, not copied from
+# the template's live rulesets, so a new project always requires both checks.
+# The check names are job ids: `require-label` (merge-gate.yml) and
+# `ci-complete` (ci.yml). Repository admins (role id 5) may bypass on pull
+# requests only, never push straight to the default branch.
+MAIN_RULESET: dict[str, Any] = {
+    "name": "main",
+    "target": "branch",
+    "enforcement": "active",
+    "bypass_actors": [
+        {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
+    ],
+    "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+    "rules": [
+        {"type": "deletion"},
+        {"type": "non_fast_forward"},
+        {"type": "creation"},
+        {"type": "required_linear_history"},
+        {"type": "required_signatures"},
+        {
+            "type": "pull_request",
+            "parameters": {
+                "allowed_merge_methods": ["squash"],
+                "dismiss_stale_reviews_on_push": True,
+                "require_code_owner_review": False,
+                "require_extra_approval_for_unattributed_changes": True,
+                "require_last_push_approval": False,
+                "required_approving_review_count": 0,
+                "required_review_thread_resolution": True,
+                "required_reviewers": [],
+            },
+        },
+        {
+            "type": "code_scanning",
+            "parameters": {
+                "code_scanning_tools": [
+                    {
+                        "tool": "CodeQL",
+                        "alerts_threshold": "errors",
+                        "security_alerts_threshold": "high_or_higher",
+                    }
+                ]
+            },
+        },
+        {"type": "code_quality", "parameters": {"severity": "errors"}},
+        {
+            "type": "required_status_checks",
+            "parameters": {
+                "required_status_checks": [
+                    {"context": "require-label"},
+                    {"context": "ci-complete"},
+                ],
+                "strict_required_status_checks_policy": True,
+                "do_not_enforce_on_create": False,
+            },
+        },
+    ],
+}
+
+
 def _ruleset_covers_default_branch(ruleset: dict[str, Any]) -> bool:
     """Whether *ruleset*'s conditions include ``~DEFAULT_BRANCH``, like the template's own."""
     include = ruleset.get("conditions", {}).get("ref_name", {}).get("include", [])
@@ -365,15 +426,17 @@ def _find_matching_ruleset(
     return None
 
 
-def configure_branch_protection(
-    repo_full: str,
-    template_repo: str = TEMPLATE_REPO,
-) -> bool:
-    """Configure branch protection using rulesets.
+def configure_branch_protection(repo_full: str) -> bool:
+    """Apply the ``MAIN_RULESET`` branch rules to *repo_full*.
+
+    The ruleset is defined in code, not copied from the template's live
+    rulesets, so the result depends on the pinned template commit (ADR-9020)
+    and always requires both the label check and CI (#1403). An existing
+    ruleset covering the default branch is updated in place and keeps its own
+    name (#1034); otherwise a new one is created.
 
     Args:
         repo_full: Full repository name (owner/repo)
-        template_repo: Template repository to copy rulesets from
 
     Returns:
         True if successful, False otherwise
@@ -381,60 +444,30 @@ def configure_branch_protection(
     Logger.step("Configuring branch protection rulesets...")
 
     try:
-        # Get rulesets from template
-        template_rulesets = GitHubCLI.api(f"repos/{template_repo}/rulesets")
+        existing_rulesets = GitHubCLI.api(f"repos/{repo_full}/rulesets") or []
+        ruleset_data = copy.deepcopy(MAIN_RULESET)
+        ruleset_name = str(ruleset_data["name"])
 
-        if not template_rulesets:
-            Logger.warning("No rulesets found in template repository")
-            return True  # Not a failure, just nothing to do
-
-        # Get existing rulesets from target repository to check for duplicates
-        existing_rulesets = GitHubCLI.api(f"repos/{repo_full}/rulesets")
-
-        # Replicate each ruleset
-        for template_ruleset in template_rulesets:
-            # Get full ruleset details
-            ruleset_id = template_ruleset["id"]
-            full_ruleset = GitHubCLI.api(f"repos/{template_repo}/rulesets/{ruleset_id}")
-
-            # Prepare ruleset data (remove read-only fields)
-            ruleset_data: dict[str, Any] = {
-                "name": full_ruleset["name"],
-                "target": full_ruleset["target"],
-                "enforcement": full_ruleset["enforcement"],
-                "bypass_actors": full_ruleset.get("bypass_actors", []),
-                "conditions": full_ruleset.get("conditions", {}),
-                "rules": full_ruleset.get("rules", []),
-            }
-
-            ruleset_name = full_ruleset["name"]
-
-            matched = _find_matching_ruleset(
-                repo_full, existing_rulesets, ruleset_name, full_ruleset
+        matched = _find_matching_ruleset(repo_full, existing_rulesets, ruleset_name, ruleset_data)
+        if matched is not None:
+            matched_name = matched.get("name", ruleset_name)
+            if matched_name != ruleset_name:
+                # Matched only by target + conditions, not by name: keep the
+                # existing ruleset's own name instead of renaming it (#1034).
+                ruleset_data["name"] = matched_name
+            GitHubCLI.api(
+                f"repos/{repo_full}/rulesets/{matched['id']}",
+                method="PUT",
+                data=ruleset_data,
             )
-            if matched is not None:
-                existing_id = matched["id"]
-                matched_name = matched.get("name", ruleset_name)
-                if matched_name != ruleset_name:
-                    # Matched only by target + conditions, not by name: keep the
-                    # existing ruleset's own name. The PUT would otherwise rename
-                    # it to the template's name, which isn't what updating it in
-                    # place is meant to do (#1034).
-                    ruleset_data["name"] = matched_name
-                GitHubCLI.api(
-                    f"repos/{repo_full}/rulesets/{existing_id}",
-                    method="PUT",
-                    data=ruleset_data,
-                )
-                Logger.success(f"Ruleset '{matched_name}' updated")
-            else:
-                # Create new ruleset
-                GitHubCLI.api(
-                    f"repos/{repo_full}/rulesets",
-                    method="POST",
-                    data=ruleset_data,
-                )
-                Logger.success(f"Ruleset '{ruleset_name}' created")
+            Logger.success(f"Ruleset '{matched_name}' updated")
+        else:
+            GitHubCLI.api(
+                f"repos/{repo_full}/rulesets",
+                method="POST",
+                data=ruleset_data,
+            )
+            Logger.success(f"Ruleset '{ruleset_name}' created")
 
         return True
 
@@ -667,7 +700,7 @@ def update_all_repo_settings(
 
     results = [
         configure_repository_settings(repo_full, description, visibility, template_repo),
-        configure_branch_protection(repo_full, template_repo),
+        configure_branch_protection(repo_full),
         configure_actions_event_policy(repo_full),
         disable_codeql_default_setup(repo_full),
         sync_labels_from_file(repo_full),

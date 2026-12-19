@@ -66,8 +66,12 @@ here; they are set when the repository is created.
 ## Branch Protection (Rulesets)
 
 Branch protection uses GitHub **repository rulesets** rather than the legacy
-branch protection API. The template has a single ruleset named `main` applied
-to the default branch.
+branch protection API. A new project gets a single ruleset named `main` applied
+to the default branch. It is defined in code (`MAIN_RULESET` in
+`tools/pyproject_template/repo_settings.py`), not copied from this repository's
+live settings, so it depends on the pinned template commit (ADR-9020). The
+table below is that definition; this repository's own live ruleset is a
+separate setting and is not changed by it.
 
 ### Ruleset: `main`
 
@@ -87,15 +91,23 @@ to the default branch.
 | | Require last push approval: No |
 | | Required review thread resolution: Yes |
 | | Allowed merge methods: squash only |
-| **Required status checks** | `require-label` (from the Merge Gate workflow) |
+| **Required status checks** | `require-label` (job id in `.github/workflows/merge-gate.yml`) and `ci-complete` (job id in `.github/workflows/ci.yml`) |
 | | Strict policy: Yes (branch must be up to date) |
-| **Required status checks** | `CodeQL` check-run emitted by `.github/workflows/codeql.yml` |
+| **Code scanning** | `CodeQL` tool, errors threshold, high-or-higher security alerts |
 | **Code quality** | Errors severity threshold |
-| **Bypass actors** | Repository admin role (always) |
+| **Bypass actors** | Repository admin role, on pull requests only (`bypass_mode: pull_request`); admins cannot push directly to `main` |
 
-**Automated:** Yes, rulesets are replicated from the template by
-`configure_branch_protection()`. A ruleset is matched to an existing one by
-name first; if no name matches and the template's ruleset targets the
+The check names are job ids, not workflow names. `ci-complete` runs with
+`if: always()` and needs every CI job, so requiring it requires all of CI;
+`require-label` is the Merge Gate. Both workflows run on `pull_request` to
+`main` with no path filter, so the checks always report (#1403).
+
+**Automated:** Yes, the ruleset is applied by `configure_branch_protection()`.
+The wizard applies it after its last push to `main`, because the rules require
+signed commits and a pull request. An aborted wizard run therefore leaves
+`main` unprotected until `python tools/pyproject_template/manage.py repo` is run.
+An existing ruleset is matched by
+name first; if no name matches and `MAIN_RULESET` targets the
 default branch (`~DEFAULT_BRANCH` in `conditions.ref_name.include`),
 it falls back to matching any existing ruleset with the same `target` and
 the same `~DEFAULT_BRANCH` condition, regardless of its name, and keeps that

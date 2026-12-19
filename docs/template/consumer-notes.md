@@ -125,6 +125,21 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### `manage.py repo` now requires `ci-complete` as well as `require-label`
+
+**Who.** Any project that runs `python tools/pyproject_template/manage.py repo` after syncing.
+New projects created by the wizard already get the new rules.
+
+**What changed.** The `main` ruleset it applies is now defined in code (`MAIN_RULESET`) rather
+than copied from the template's live rulesets. It requires the `require-label` and `ci-complete`
+status checks (strict), and repository admins may bypass it on pull requests only (#1403).
+
+**What to do.** Confirm `ci-complete` exists first: your `.github/workflows/ci.yml` must have a
+`ci-complete` job (`if: always()`, `needs` every CI job) and run on `pull_request` to `main`
+with no path filter. Otherwise no PR can merge, because the required check never reports. Then
+run `manage.py repo`. The run replaces the ruleset it matches (by name, or by covering the
+default branch) with `MAIN_RULESET`, so re-add any local differences afterwards.
+
 ### `manage.py repo` now disables CodeQL default setup
 
 **Who.** Any repository that enabled GitHub's own CodeQL **default setup** (Settings →

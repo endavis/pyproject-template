@@ -44,7 +44,7 @@ GitHub-level enforcement applies to **all** contributors - humans and AI agents 
 
 **Branch Rulesets** (Settings → Rules → Rulesets):
 - Require pull request before merging
-- Require status checks to pass (CI, merge-gate)
+- Require status checks to pass (`ci-complete`, `require-label`)
 - Require linear history (no merge commits)
 - Restrict force pushes and deletions
 - Require signed commits
@@ -52,7 +52,7 @@ GitHub-level enforcement applies to **all** contributors - humans and AI agents 
 **Example**: Required status checks ensure CI passes before merge:
 ```
 Branch protection for 'main':
-├─ Require status checks: ci, merge-gate
+├─ Require status checks: ci-complete, require-label
 ├─ Require branches to be up to date
 └─ Restrict who can push: (none - all changes via PR)
 ```
@@ -166,11 +166,12 @@ reason = "BLOCKED: Use 'doit pr_create' instead of 'gh pr create'. See AGENTS.md
 | Rule | Setting | Effect |
 |------|---------|--------|
 | All changes via PR | Branch ruleset | Direct push to `main` blocked server-side |
-| CI must pass | Required status check | Merge blocked until `ci` workflow succeeds |
-| Merge gate label | Required status check | Merge blocked until `merge-gate` succeeds |
+| CI must pass | Required status check | Merge blocked until the `ci-complete` job succeeds |
+| Merge gate label | Required status check | Merge blocked until the `require-label` job succeeds |
 | Linear history | Branch ruleset | Merge commits rejected |
 
 > **Note**: GitHub settings require repository admin access to configure. See Settings → Rules → Rulesets.
+> New projects get this ruleset from `MAIN_RULESET` (see [GitHub Repository Settings](../github-repository-settings.md#branch-protection-rulesets)); this repository's own live settings are separate.
 
 ### By AI Agent Enforcement (Claude, Copilot, Codex, Antigravity)
 
