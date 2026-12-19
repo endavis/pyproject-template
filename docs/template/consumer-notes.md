@@ -141,6 +141,24 @@ patterns `docs/template/*`, `tools/pyproject_template/*`, `tools/doit/template_c
 updated shipped tests and helper (`tests/doc_scan.py`, `tests/test_doc_doit_commands.py`,
 `tests/test_instruction_pointers.py`, `tests/test_security_triage_skill.py`) through a normal sync.
 
+### `cleanup --setup` now records the removed paths, fixes the nav and the TOC
+
+**Who.** Any project that ran `cleanup --setup`, and so has no `bootstrap.py`,
+`tools/pyproject_template/setup_repo.py`, `docs/template/new-project.md` or
+`docs/template/migration.md`.
+
+**What changed.** `cleanup --setup` now records those four exact paths in `sync-exclude.toml`,
+removes only the two deleted pages from the `mkdocs.yml` nav and regenerates
+`docs/TABLE_OF_CONTENTS.md` (#1415). Before this, `test_documented_paths_exist` failed on the
+four paths and `mkdocs build --strict` failed on the two nav lines. In the drift check an entry is
+ignored for a file that is present only for `setup_repo.py` (and the `cleanup --all` suite glob), so
+a copy `bootstrap.py --sync` reinstalls is reported; the other three entries keep meaning "skip
+this file".
+
+**What to do.** Add the four paths to `.config/pyproject_template/sync-exclude.toml`, keeping any
+entries you have, delete the two `mkdocs.yml` nav lines for the new-project and migration pages, and run `uv run python tools/generate_doc_toc.py`. Then adopt the updated
+shipped tests through a normal sync.
+
 ### `manage.py repo` now requires `ci-complete` as well as `require-label`
 
 **Who.** Any project that runs `python tools/pyproject_template/manage.py repo` after syncing.

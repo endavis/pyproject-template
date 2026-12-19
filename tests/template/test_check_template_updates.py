@@ -10,6 +10,7 @@ import types
 from collections.abc import Callable, Iterator
 from email.message import Message
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
 import pytest
@@ -1065,3 +1066,47 @@ class TestSuiteExclusion:
 
         assert diff == []
         assert [p.as_posix() for p in excluded] == ["tools/pyproject_template/utils.py"]
+
+
+class TestSetupExclusions:
+    """`cleanup --setup` records four exact paths; a present `setup_repo.py` is drift (#1415)."""
+
+    ALL_FOUR: ClassVar[list[str]] = [
+        "bootstrap.py",
+        "tools/pyproject_template/setup_repo.py",
+        "docs/template/new-project.md",
+        "docs/template/migration.md",
+    ]
+
+    def _run(self, tmp_path: Path, present: list[str]) -> tuple[list[str], list[str]]:
+        project = tmp_path / "project"
+        project.mkdir()
+        for rel in present:
+            path = project / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("old", encoding="utf-8")
+        _write_exclude_file(project, self.ALL_FOUR)
+        template_root = _make_template(tmp_path / "template", dict.fromkeys(self.ALL_FOUR, "new"))
+        diff, excluded = compare_files(project, template_root)
+        return [p.as_posix() for p in diff], [p.as_posix() for p in excluded]
+
+    def test_present_setup_repo_is_reported(self, tmp_path: Path) -> None:
+        diff, excluded = self._run(tmp_path, ["tools/pyproject_template/setup_repo.py"])
+
+        assert diff == ["tools/pyproject_template/setup_repo.py"]
+        assert sorted(excluded) == sorted(set(self.ALL_FOUR) - set(diff))
+
+    @pytest.mark.parametrize(
+        "rel", ["bootstrap.py", "docs/template/new-project.md", "docs/template/migration.md"]
+    )
+    def test_other_entries_keep_skipping_a_present_file(self, tmp_path: Path, rel: str) -> None:
+        diff, excluded = self._run(tmp_path, [rel])
+
+        assert diff == []
+        assert rel in excluded
+
+    def test_all_four_absent_stay_excluded(self, tmp_path: Path) -> None:
+        diff, excluded = self._run(tmp_path, [])
+
+        assert diff == []
+        assert sorted(excluded) == sorted(self.ALL_FOUR)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
@@ -1003,8 +1004,8 @@ class TestCleanupAllInvokesScrubber:
         """ALL-mode invokes ``regenerate_doc_toc`` AND ``check_stale_template_references`` (#474).
 
         Mocks both helpers so we don't depend on the real subprocess; asserts
-        that they're each called exactly once. Also asserts the SETUP_ONLY
-        path leaves both helpers untouched.
+        that they're each called exactly once. Also asserts the SETUP_ONLY path
+        regenerates the TOC but never runs the stale-reference sweep (#1415).
         """
         from tools.pyproject_template import cleanup as cleanup_module
         from tools.pyproject_template.cleanup import (
@@ -1027,7 +1028,7 @@ class TestCleanupAllInvokesScrubber:
         mock_regen.assert_called_once_with(tmp_path, dry_run=False)
         mock_check.assert_called_once_with(tmp_path)
 
-        # SETUP_ONLY mode must NOT call either helper.
+        # SETUP_ONLY mode regenerates the TOC but never runs the stale-reference sweep.
         (tmp_path / "bootstrap.py").touch()  # recreate (was deleted above)
         with (
             patch.object(cleanup_module, "regenerate_doc_toc", return_value=False) as mock_regen2,
@@ -1037,7 +1038,7 @@ class TestCleanupAllInvokesScrubber:
         ):
             cleanup_template_files(CleanupMode.SETUP_ONLY, tmp_path)
 
-        mock_regen2.assert_not_called()
+        mock_regen2.assert_called_once_with(tmp_path, dry_run=False)
         mock_check2.assert_not_called()
 
 
@@ -1399,3 +1400,174 @@ class TestRecordSyncExcludes:
         cleanup_template_files(CleanupMode.ALL, root=tmp_path, dry_run=True)
 
         assert not self._path(tmp_path).exists()
+
+
+class TestSetupModeRecordsAndFixesDocs:
+    """`cleanup --setup` records the four removed paths, fixes the nav and the TOC (#1415)."""
+
+    FOUR: ClassVar[list[str]] = [
+        "bootstrap.py",
+        "tools/pyproject_template/setup_repo.py",
+        "docs/template/new-project.md",
+        "docs/template/migration.md",
+    ]
+    NAV = (
+        "nav:\n"
+        "  - Home: index.md\n"
+        "  - Template:\n"
+        "      - Overview: template/index.md\n"
+        "      - New Project Setup: template/new-project.md\n"
+        "      - Migration Guide: template/migration.md\n"
+        "      - Tools Reference: template/tools-reference.md\n"
+        "  - Decisions:\n"
+        "      - Overview: decisions/README.md\n"
+    )
+
+    @staticmethod
+    def _path(root: Path) -> Path:
+        return root / ".config" / "pyproject_template" / "sync-exclude.toml"
+
+    @staticmethod
+    def _load(path: Path) -> dict[str, object]:
+        import tomllib
+
+        return tomllib.loads(path.read_bytes().decode("utf-8"))
+
+    def test_setup_excludes_are_the_four_exact_paths(self) -> None:
+        from tools.pyproject_template.cleanup import SETUP_SYNC_EXCLUDES
+
+        assert SETUP_SYNC_EXCLUDES == self.FOUR
+        assert not any("*" in entry for entry in SETUP_SYNC_EXCLUDES)
+
+    def test_setup_records_exactly_the_four_entries(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, cleanup_template_files
+
+        (tmp_path / "bootstrap.py").touch()
+
+        cleanup_template_files(CleanupMode.SETUP_ONLY, root=tmp_path)
+
+        assert self._load(self._path(tmp_path))["exclude"] == self.FOUR
+
+    def test_setup_then_all_gives_the_union_without_duplicates(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import (
+            CLEANUP_SYNC_EXCLUDES,
+            CleanupMode,
+            cleanup_template_files,
+        )
+
+        (tmp_path / "bootstrap.py").touch()
+        cleanup_template_files(CleanupMode.SETUP_ONLY, root=tmp_path)
+        (tmp_path / "bootstrap.py").touch()
+        cleanup_template_files(CleanupMode.ALL, root=tmp_path)
+
+        recorded = self._load(self._path(tmp_path))["exclude"]
+        assert isinstance(recorded, list)
+        assert len(recorded) == len(set(recorded))
+        assert set(recorded) == set(self.FOUR) | set(CLEANUP_SYNC_EXCLUDES)
+
+    def test_setup_twice_changes_nothing(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, cleanup_template_files
+
+        (tmp_path / "mkdocs.yml").write_bytes(self.NAV.encode("utf-8"))
+        (tmp_path / "bootstrap.py").touch()
+        cleanup_template_files(CleanupMode.SETUP_ONLY, root=tmp_path)
+        first = (self._path(tmp_path).read_bytes(), (tmp_path / "mkdocs.yml").read_bytes())
+
+        (tmp_path / "bootstrap.py").touch()
+        cleanup_template_files(CleanupMode.SETUP_ONLY, root=tmp_path)
+
+        assert (self._path(tmp_path).read_bytes(), (tmp_path / "mkdocs.yml").read_bytes()) == first
+
+    def test_setup_keeps_comments_and_existing_entries(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, cleanup_template_files
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text('# mine\nexclude = [\n    "mine/*",\n]\n', encoding="utf-8")
+        (tmp_path / "bootstrap.py").touch()
+
+        cleanup_template_files(CleanupMode.SETUP_ONLY, root=tmp_path)
+
+        text = self._path(tmp_path).read_text(encoding="utf-8")
+        assert "# mine" in text
+        recorded = self._load(self._path(tmp_path))["exclude"]
+        assert isinstance(recorded, list)
+        assert set(recorded) == {"mine/*", *self.FOUR}
+
+    def test_setup_leaves_a_malformed_file_untouched(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, cleanup_template_files
+
+        self._path(tmp_path).parent.mkdir(parents=True)
+        self._path(tmp_path).write_text("exclude = [\n", encoding="utf-8")
+        (tmp_path / "bootstrap.py").touch()
+
+        cleanup_template_files(CleanupMode.SETUP_ONLY, root=tmp_path)
+
+        assert self._path(tmp_path).read_text(encoding="utf-8") == "exclude = [\n"
+
+    def test_setup_dry_run_changes_nothing(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, cleanup_template_files
+
+        (tmp_path / "mkdocs.yml").write_bytes(self.NAV.encode("utf-8"))
+        (tmp_path / "bootstrap.py").touch()
+
+        cleanup_template_files(CleanupMode.SETUP_ONLY, root=tmp_path, dry_run=True)
+
+        assert not self._path(tmp_path).exists()
+        assert (tmp_path / "mkdocs.yml").read_bytes() == self.NAV.encode("utf-8")
+        assert (tmp_path / "bootstrap.py").exists()
+
+    def test_nav_removes_only_the_two_deleted_pages(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import remove_setup_nav_lines
+
+        (tmp_path / "mkdocs.yml").write_bytes(self.NAV.encode("utf-8"))
+
+        assert remove_setup_nav_lines(tmp_path) is True
+
+        text = (tmp_path / "mkdocs.yml").read_text(encoding="utf-8")
+        assert "new-project.md" not in text
+        assert "migration.md" not in text
+        for kept in ("Template:", "template/index.md", "template/tools-reference.md"):
+            assert kept in text
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            '      - "New Project Setup": "template/new-project.md"\n',
+            "      - 'Migration': 'template/migration.md'\n",
+            "      - template/migration.md\n",
+            "          - Migration Guide:   template/migration.md   \n",
+        ],
+    )
+    def test_nav_handles_quotes_bare_targets_and_indent(self, tmp_path: Path, line: str) -> None:
+        from tools.pyproject_template.cleanup import remove_setup_nav_lines
+
+        content = f"nav:\n  - Template:\n      - Overview: template/index.md\n{line}"
+        (tmp_path / "mkdocs.yml").write_bytes(content.encode("utf-8"))
+
+        assert remove_setup_nav_lines(tmp_path) is True
+
+        assert (tmp_path / "mkdocs.yml").read_bytes() == (
+            b"nav:\n  - Template:\n      - Overview: template/index.md\n"
+        )
+
+    def test_nav_preserves_crlf_line_endings(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import remove_setup_nav_lines
+
+        (tmp_path / "mkdocs.yml").write_bytes(self.NAV.replace("\n", "\r\n").encode("utf-8"))
+
+        assert remove_setup_nav_lines(tmp_path) is True
+
+        data = (tmp_path / "mkdocs.yml").read_bytes()
+        assert b"new-project.md" not in data
+        assert data.count(b"\r\n") == data.count(b"\n")
+        assert b"template/tools-reference.md\r\n" in data
+
+    def test_nav_without_the_pages_is_a_no_op(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import remove_setup_nav_lines
+
+        content = b"nav:\n  - Home: index.md\n"
+        (tmp_path / "mkdocs.yml").write_bytes(content)
+
+        assert remove_setup_nav_lines(tmp_path) is False
+        assert (tmp_path / "mkdocs.yml").read_bytes() == content
+        assert remove_setup_nav_lines(tmp_path / "missing") is False

@@ -46,7 +46,7 @@ if str(_script_dir) not in sys.path:
 # Import shared utilities
 from utils import (  # noqa: E402  # sys.path is set up above
     SHA_RE,
-    SUITE_EXCLUDE_PATTERN,
+    SUITE_ONLY_EXCLUDES,
     SYNC_EXCLUDE_FILE,
     TEMPLATE_OWNED_TEST_FILES,
     TEMPLATE_REPO,
@@ -296,13 +296,14 @@ def compare_files(
         if rel_str in _TEMPLATE_OWNED_TEST_SET:
             continue
 
-        # The suite glob `cleanup --all` records must not hide a suite that is back
-        # on disk (a stale install from `bootstrap.py --sync`): ignore exactly that
-        # pattern for files the project has. Narrower hand-written patterns still
-        # apply, and an absent suite file stays excluded.
+        # The suite glob `cleanup --all` records, and the exact `setup_repo.py` entry
+        # `cleanup --setup` records, must not hide a suite file that is back on disk (a
+        # stale install from `bootstrap.py --sync`): ignore exactly those entries for
+        # files the project has. Every other entry keeps meaning "skip this file", and
+        # an absent file stays excluded.
         active = excludes
         if project_file.exists():
-            active = [pat for pat in excludes if pat != SUITE_EXCLUDE_PATTERN]
+            active = [pat for pat in excludes if pat not in SUITE_ONLY_EXCLUDES]
 
         if active and any(fnmatch.fnmatch(rel_str, pat) for pat in active):
             excluded_files.append(rel_path)

@@ -1,4 +1,4 @@
-"""The doc tests a project ships still pass after ``cleanup --all`` (#1406).
+"""The doc tests a project ships still pass after ``cleanup --all`` (#1406) and ``--setup`` (#1415).
 
 ``cleanup --all`` deletes ``docs/template/``, ``tools/pyproject_template/`` and
 ``tools/doit/template_clean.py``. The shipped doc scanners read ``git ls-files``,
@@ -7,6 +7,9 @@ and doit tasks the deletion removed. This test builds a project the way a user
 does -- configure, then ``cleanup --all`` -- and runs every shipped scanner in it,
 before and after the deletions are committed, so a scanner that stops tolerating
 the deletions fails here instead of in the new project.
+
+``cleanup --setup`` deletes only ``bootstrap.py``, ``setup_repo.py`` and the new-project and
+migration pages, and must also fix the nav and the table of contents; it gets the same run.
 
 Template-owned: it drives ``run_configure`` and ``cleanup``, which a project sheds.
 No network and no GitHub; git runs against a scratch copy of the tracked tree.
@@ -25,6 +28,7 @@ import pytest
 
 from tools.pyproject_template.cleanup import CleanupMode, cleanup_template_files
 from tools.pyproject_template.configure import run_configure
+from tools.pyproject_template.utils import SETUP_REMOVED_PATHS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "mytool"
@@ -108,11 +112,13 @@ def _defaults() -> dict[str, str]:
     }
 
 
-def _configure_and_clean(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Configure *root* as a new project, then run ``cleanup --all`` in it."""
+def _configure_and_clean(
+    root: Path, monkeypatch: pytest.MonkeyPatch, mode: CleanupMode = CleanupMode.ALL
+) -> None:
+    """Configure *root* as a new project, then run ``cleanup`` in *mode* in it."""
     monkeypatch.chdir(root)
     assert run_configure(auto=True, yes=True, defaults=_defaults()) == 0
-    cleanup_template_files(CleanupMode.ALL, root=root)
+    cleanup_template_files(mode, root=root)
     # gitignored and normally written by the install; test_documented_paths needs it.
     version_file = root / "src" / PACKAGE / "_version.py"
     version_file.write_text('__version__ = "0.0.0"\n', encoding="utf-8")
@@ -189,13 +195,14 @@ def _clone(source: Path, dest: Path) -> None:
         _git(dest, "config", key, value)
 
 
-def test_shipped_doc_tests_pass_after_cleanup_all(
-    template_tree: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("mode", [CleanupMode.ALL, CleanupMode.SETUP_ONLY], ids=["all", "setup"])
+def test_shipped_doc_tests_pass_after_cleanup(
+    mode: CleanupMode, template_tree: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Every shipped doc scanner passes in a cleaned project, committed or not."""
     root = tmp_path / "project"
     _clone(template_tree, root)
-    _configure_and_clean(root, monkeypatch)
+    _configure_and_clean(root, monkeypatch, mode)
 
     scanners = _scanner_files(root)
     assert set(scanners) >= KNOWN_SCANNERS, (
@@ -248,16 +255,69 @@ def cleaned_tree(template_tree: Path, tmp_path_factory: pytest.TempPathFactory) 
     return root
 
 
-@pytest.mark.parametrize("where", ["template", "cleaned"])
+@pytest.fixture(scope="module")
+def setup_cleaned_tree(template_tree: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A configured, ``cleanup --setup``-ed and committed project."""
+    root = tmp_path_factory.mktemp("setup-cleaned") / "project"
+    _clone(template_tree, root)
+    with pytest.MonkeyPatch.context() as patcher:
+        _configure_and_clean(root, patcher, CleanupMode.SETUP_ONLY)
+    _commit_deletions(root)
+    return root
+
+
+def _nav_targets(root: Path) -> list[str]:
+    """Every ``.md`` target named in the ``mkdocs.yml`` nav, as written."""
+    text = (root / "mkdocs.yml").read_text(encoding="utf-8")
+    return re.findall(r":\s+[\"']?([\w./-]+\.md)[\"']?\s*$", text, re.MULTILINE)
+
+
+def test_setup_cleanup_leaves_a_consistent_nav_and_toc(setup_cleaned_tree: Path) -> None:
+    """Only the two deleted pages leave the nav and the TOC; every nav target exists."""
+    root = setup_cleaned_tree
+    targets = _nav_targets(root)
+    assert "template/index.md" in targets
+    assert "template/tools-reference.md" in targets
+    assert "template/new-project.md" not in targets
+    assert "template/migration.md" not in targets
+    missing = [t for t in targets if not (root / "docs" / t).is_file()]
+    assert missing == []
+
+    toc = (root / "docs" / "TABLE_OF_CONTENTS.md").read_text(encoding="utf-8")
+    assert "new-project.md" not in toc
+    assert "migration.md" not in toc
+    assert "tools-reference.md" in toc
+
+
+def test_setup_cleanup_records_the_four_removed_paths(setup_cleaned_tree: Path) -> None:
+    """``sync-exclude.toml`` lists exactly the four deleted paths, none of them a glob."""
+    import tomllib
+
+    path = setup_cleaned_tree / ".config" / "pyproject_template" / "sync-exclude.toml"
+    recorded = tomllib.loads(path.read_text(encoding="utf-8"))["exclude"]
+    assert sorted(recorded) == sorted(SETUP_REMOVED_PATHS)
+    for rel in SETUP_REMOVED_PATHS:
+        assert not (setup_cleaned_tree / rel).exists()
+
+
+@pytest.mark.parametrize("where", ["template", "cleaned", "setup_cleaned"])
 def test_a_planted_documentation_mistake_still_fails(
-    where: str, template_tree: Path, cleaned_tree: Path, tmp_path: Path
+    where: str,
+    template_tree: Path,
+    cleaned_tree: Path,
+    setup_cleaned_tree: Path,
+    tmp_path: Path,
 ) -> None:
     """The tolerance for deleted files does not hide a real broken link, anchor, path or task."""
-    source = template_tree if where == "template" else cleaned_tree
+    source = {
+        "template": template_tree,
+        "cleaned": cleaned_tree,
+        "setup_cleaned": setup_cleaned_tree,
+    }[where]
     root = tmp_path / "planted"
     shutil.copytree(source, root)
     (root / "docs" / "planted-mistakes.md").write_text(PLANTED_DOC, encoding="utf-8")
-    if where == "cleaned":
+    if where != "template":
         (root / "src" / PACKAGE / "_version.py").write_text('__version__ = "0.0.0"\n')
 
     for name in PLANTED_FAILS:

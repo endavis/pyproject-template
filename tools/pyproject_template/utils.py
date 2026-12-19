@@ -134,10 +134,25 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
 # deletes here, so the sync check and the shipped doc tests agree on them (#1406).
 SYNC_EXCLUDE_FILE = Path(".config/pyproject_template/sync-exclude.toml")
 
+# The four non-test paths `cleanup --setup` deletes. Exact paths, never globs: the
+# project keeps the rest of `docs/template/` and `tools/pyproject_template/` (#1415).
+SETUP_REMOVED_PATHS = [
+    "bootstrap.py",
+    "tools/pyproject_template/setup_repo.py",
+    "docs/template/new-project.md",
+    "docs/template/migration.md",
+]
+
 # The glob `cleanup --all` records for the template suite. `compare_files` ignores
 # exactly this exclusion for suite files that still exist in the project, so a stale
 # suite installed by `bootstrap.py --sync` is still reported as drift.
 SUITE_EXCLUDE_PATTERN = "tools/pyproject_template/*"
+
+# The exact entry `cleanup --setup` records for `setup_repo.py`. Like the suite glob,
+# `compare_files` ignores it for a copy that is present (`bootstrap.py --sync`
+# reinstalls it). The other `--setup` entries keep their meaning, skip this file, even
+# when the file is present.
+SUITE_ONLY_EXCLUDES = frozenset({SUITE_EXCLUDE_PATTERN, "tools/pyproject_template/setup_repo.py"})
 
 
 CHANGELOG_RESET_CONTENT = """# Changelog

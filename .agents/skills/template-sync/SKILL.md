@@ -297,7 +297,7 @@ Syncs the following template improvements:
 - Small and frequent beats large and rare. A project two hundred commits behind produces a triage
   no one reviews honestly.
 - `sync-exclude.toml` is hand-managed, unlike `settings.toml`. The one automated write is
-  `cleanup --all`, which adds only its missing entries and keeps every line you wrote. That
+  `cleanup --setup` or `--all`, which adds only their missing entries and keeps every line you wrote. That
   separation is deliberate; keep it.
 - Do not delete files merely because the template lacks them. **Extra** is the expected category for
   everything this project actually does.
