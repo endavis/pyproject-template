@@ -1509,8 +1509,9 @@ doit template_clean --dry-run
 - `tools/pyproject_template/` directory
 - `docs/template/` directory
 
-`.config/pyproject_template/` is kept, and `--all` records the removed paths in its
-`sync-exclude.toml`.
+`.config/pyproject_template/` is kept. Both modes record the paths they remove in its
+`sync-exclude.toml`; `--setup` also removes the two deleted pages from the `mkdocs.yml` nav and
+regenerates `docs/TABLE_OF_CONTENTS.md`.
 
 **Options:**
 - `--setup`: Remove setup files only

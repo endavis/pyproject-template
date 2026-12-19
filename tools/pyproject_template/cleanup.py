@@ -35,6 +35,7 @@ if str(_script_dir) not in sys.path:
     sys.path.insert(0, str(_script_dir))
 
 from utils import (  # noqa: E402  # sys.path is set up above
+    SETUP_REMOVED_PATHS,
     SYNC_EXCLUDE_FILE,
     TEMPLATE_OWNED_TEST_FILES,
     Logger,
@@ -67,10 +68,7 @@ class CleanupResult(NamedTuple):
 # TEMPLATE_OWNED_TEST_FILES are included so that SETUP_ONLY sheds tooling
 # tests from downstream projects (they only run in the template's own CI).
 SETUP_FILES = [
-    "bootstrap.py",
-    "tools/pyproject_template/setup_repo.py",
-    "docs/template/new-project.md",
-    "docs/template/migration.md",
+    *SETUP_REMOVED_PATHS,
     *TEMPLATE_OWNED_TEST_FILES,
 ]
 
@@ -115,7 +113,21 @@ CLEANUP_SYNC_EXCLUDES = [
     "README.template.md",
 ]
 
-_SYNC_EXCLUDE_HEADER = "# Upstream paths this project does not adopt (recorded by cleanup --all).\n"
+# Upstream paths ``cleanup --setup`` deletes (the non-test files; the template-owned
+# tests are never adoptable drift). Exact entries, never globs: the project keeps the
+# rest of ``docs/template/`` and ``tools/pyproject_template/`` (#1415).
+SETUP_SYNC_EXCLUDES = list(SETUP_REMOVED_PATHS)
+
+_SYNC_EXCLUDE_HEADER = (
+    "# Upstream paths this project does not adopt (recorded by cleanup --setup and --all).\n"
+)
+
+# A ``mkdocs.yml`` nav list line whose target is a page ``cleanup --setup`` deletes:
+# ``- Label: template/new-project.md``, a quoted or bare target, any indent.
+_SETUP_NAV_LINE_RE = re.compile(
+    rb"^[ \t]*-[ \t]+(?:[^\r\n]*?:[ \t]+)?[\"']?"
+    rb"template/(?:new-project|migration)\.md[\"']?[ \t]*\r?$"
+)
 
 # The opening ``[`` of the top-level ``exclude`` array, at the start of a line.
 _EXCLUDE_ARRAY_OPEN_RE = re.compile(r"^[ \t]*exclude[ \t]*=[ \t]*\[", re.MULTILINE)
@@ -128,7 +140,7 @@ def _entries_literal(entries: list[str]) -> str:
     )
 
 
-def _plan_sync_excludes(path: Path) -> tuple[str | None, list[str], str | None]:
+def _plan_sync_excludes(path: Path, entries: list[str]) -> tuple[str | None, list[str], str | None]:
     """Work out the new text of the sync-exclude file without writing it.
 
     Returns:
@@ -136,7 +148,6 @@ def _plan_sync_excludes(path: Path) -> tuple[str | None, list[str], str | None]:
         ``new_text`` is the text to write, or ``None`` when nothing is to be written
         (nothing missing, or *problem* says why the file is left alone).
     """
-    entries = CLEANUP_SYNC_EXCLUDES
     if not path.exists():
         body = "".join(f'    "{entry}",\n' for entry in entries)
         return f"{_SYNC_EXCLUDE_HEADER}exclude = [\n{body}]\n", list(entries), None
@@ -178,8 +189,12 @@ def _plan_sync_excludes(path: Path) -> tuple[str | None, list[str], str | None]:
     return new_text, missing, None
 
 
-def record_sync_excludes(root: Path | None = None, dry_run: bool = False) -> list[str]:
-    """Record the paths ``cleanup --all`` deletes in ``sync-exclude.toml``.
+def record_sync_excludes(
+    root: Path | None = None,
+    dry_run: bool = False,
+    entries: list[str] | None = None,
+) -> list[str]:
+    """Record the paths a cleanup deletes in ``sync-exclude.toml``.
 
     Creates the file when absent. When present, inserts only the missing entries at
     the start of its ``exclude`` array, so comments and line endings survive. The
@@ -190,6 +205,8 @@ def record_sync_excludes(root: Path | None = None, dry_run: bool = False) -> lis
     Args:
         root: Project root directory (defaults to cwd).
         dry_run: If True, report what would be added but write nothing.
+        entries: The entries to record (defaults to :data:`CLEANUP_SYNC_EXCLUDES`).
+            ``cleanup --setup`` passes :data:`SETUP_SYNC_EXCLUDES`.
 
     Returns:
         The entries added (or that would be added). Empty when nothing was needed or
@@ -202,7 +219,9 @@ def record_sync_excludes(root: Path | None = None, dry_run: bool = False) -> lis
         root = Path.cwd()
     path = root / SYNC_EXCLUDE_FILE
 
-    new_text, missing, problem = _plan_sync_excludes(path)
+    new_text, missing, problem = _plan_sync_excludes(
+        path, CLEANUP_SYNC_EXCLUDES if entries is None else entries
+    )
     if problem is not None:
         Logger.warning(
             f"{SYNC_EXCLUDE_FILE.as_posix()} {problem}; left untouched. "
@@ -270,6 +289,40 @@ def get_dirs_to_delete(mode: CleanupMode, root: Path | None = None) -> list[Path
             existing_dirs.append(full_path)
 
     return existing_dirs
+
+
+def remove_setup_nav_lines(root: Path | None = None, dry_run: bool = False) -> bool:
+    """Remove only the nav lines for the pages ``cleanup --setup`` deletes.
+
+    The rest of the Template section stays: the project keeps those pages. The file
+    is read and written as bytes so line endings survive.
+
+    Args:
+        root: Project root directory (defaults to cwd)
+        dry_run: If True, only report what would be changed
+
+    Returns:
+        True if mkdocs.yml was updated (or would be), False otherwise
+    """
+    if root is None:
+        root = Path.cwd()
+
+    mkdocs_file = root / "mkdocs.yml"
+    if not mkdocs_file.is_file():
+        return False
+
+    lines = mkdocs_file.read_bytes().splitlines(keepends=True)
+    kept = [line for line in lines if not _SETUP_NAV_LINE_RE.match(line.rstrip(b"\n"))]
+    if len(kept) == len(lines):
+        return False
+
+    if dry_run:
+        Logger.info("Would remove the New Project Setup and Migration nav lines from mkdocs.yml")
+        return True
+
+    mkdocs_file.write_bytes(b"".join(kept))
+    Logger.success("Removed the New Project Setup and Migration nav lines from mkdocs.yml")
+    return True
 
 
 def update_mkdocs_nav(root: Path | None = None, dry_run: bool = False) -> bool:
@@ -732,6 +785,13 @@ def cleanup_template_files(
     if dry_run:
         # Check mkdocs update
         mkdocs_would_update = False
+        if mode == CleanupMode.SETUP_ONLY:
+            mkdocs_would_update = remove_setup_nav_lines(root, dry_run=True)
+            regenerate_doc_toc(root, dry_run=True)
+            try:
+                record_sync_excludes(root, dry_run=True, entries=SETUP_SYNC_EXCLUDES)
+            except OSError as e:
+                Logger.warning(f"Could not read {SYNC_EXCLUDE_FILE.as_posix()}: {e}")
         if mode == CleanupMode.ALL:
             mkdocs_would_update = update_mkdocs_nav(root, dry_run=True)
             # Also report any scrub targets; the return value is discarded
@@ -768,6 +828,15 @@ def cleanup_template_files(
 
     # Update mkdocs.yml if removing all template files
     mkdocs_updated = False
+    if mode == CleanupMode.SETUP_ONLY:
+        # The deleted pages leave the nav and the TOC, and the four removed paths are
+        # recorded, so the shipped doc tests and the drift check agree (#1415).
+        mkdocs_updated = remove_setup_nav_lines(root, dry_run=False)
+        regenerate_doc_toc(root, dry_run=False)
+        try:
+            record_sync_excludes(root, dry_run=False, entries=SETUP_SYNC_EXCLUDES)
+        except OSError as e:
+            failed.append((root / SYNC_EXCLUDE_FILE, str(e)))
     if mode == CleanupMode.ALL:
         mkdocs_updated = update_mkdocs_nav(root, dry_run=False)
         # Scrub user-visible references (pyproject.toml, README.md,
@@ -825,8 +894,9 @@ def prompt_cleanup(root: Path | None = None) -> CleanupMode | None:
     print("Would you like to remove template-specific files?")
     print()
     print("  [1] Remove setup files only (keep update checking)")
-    print("      Removes: bootstrap.py, setup_repo.py")
-    print("      Keeps: manage.py, check_template_updates.py (for future updates)")
+    print("      Removes: bootstrap.py, setup_repo.py, the new-project and migration pages")
+    print("      Keeps: manage.py, check_template_updates.py (for future updates); the removed")
+    print("      paths are recorded in .config/pyproject_template/sync-exclude.toml")
     print()
     print("  [2] Remove all template files (no future update checking)")
     print("      Removes: All template tools and documentation")

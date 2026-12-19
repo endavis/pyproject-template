@@ -258,7 +258,12 @@ Removes template-specific files that are no longer needed after project setup. T
 - `docs/template/new-project.md` - New project instructions
 - `docs/template/migration.md` - Migration guide
 
-This mode keeps the template update checking capability intact.
+This mode keeps the template update checking capability intact. It also records those four exact
+paths in `.config/pyproject_template/sync-exclude.toml` (never a glob: the project keeps the rest of
+`docs/template/` and `tools/pyproject_template/`), removes only the two deleted pages from the
+`mkdocs.yml` nav and regenerates `docs/TABLE_OF_CONTENTS.md`, so the shipped doc tests pass. In the
+drift check an exclusion is ignored for a file that is present only for `setup_repo.py` and the
+suite glob (`bootstrap.py --sync` reinstalls them); `bootstrap.py` and the two pages stay skipped.
 
 **All mode (`--all`):** Removes all template files:
 

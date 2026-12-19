@@ -104,11 +104,15 @@ exclude = [
   matches the hardcoded set never appears in either list.
 - This file is **separate** from `settings.toml` on purpose: `settings.toml`
   is rewritten by `manage.py sync`, which would clobber any user-managed
-  excludes. Only `cleanup --all` adds missing entries to `sync-exclude.toml`: it records
+  excludes. Only `cleanup` adds missing entries to `sync-exclude.toml`. `--all` records
   `docs/template/*`, `tools/pyproject_template/*`, `tools/doit/template_clean.py`,
-  `bootstrap.py` and `README.template.md`, keeping every other line, comment and entry. The
-  suite glob is ignored for a suite file that is back on disk, so a stale install from
-  `bootstrap.py --sync` is still reported.
+  `bootstrap.py` and `README.template.md`; `--setup` records the four exact paths it deletes
+  (`bootstrap.py`, `tools/pyproject_template/setup_repo.py`, `docs/template/new-project.md`,
+  `docs/template/migration.md`). Both keep every other line, comment and entry, and never add
+  a duplicate. For a file the project has, the drift check ignores only the suite glob
+  `tools/pyproject_template/*` and the exact entry `tools/pyproject_template/setup_repo.py`, so a
+  stale install from `bootstrap.py --sync` is still reported; the entries for `bootstrap.py`,
+  `docs/template/new-project.md` and `docs/template/migration.md` keep meaning "skip this file".
 - Three shipped tests also read it: `tests/test_markdown_links.py`,
   `tests/test_documented_paths.py` and `tests/test_instruction_pointers.py` skip a link or
   documented-path target that matches a pattern here, so adopting a shared skill or ADR that
@@ -159,7 +163,9 @@ Removes template-specific files that are no longer needed after project setup:
 - `docs/template/new-project.md` - New project instructions
 - `docs/template/migration.md` - Migration guide
 
-This keeps the template update checking capability intact.
+This keeps the template update checking capability intact. It also records those four paths in
+`sync-exclude.toml`, removes only their two nav lines from `mkdocs.yml` and regenerates
+`docs/TABLE_OF_CONTENTS.md`.
 
 **All mode:** Removes all template files:
 
