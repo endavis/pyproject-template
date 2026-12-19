@@ -160,6 +160,26 @@ def _warn_codeql_403(repo_full: str, action: str) -> None:
     Logger.info(f"  https://github.com/{repo_full}/settings/security_analysis")
 
 
+# Settings copied from the template repository by configure_repository_settings.
+MANAGED_REPOSITORY_SETTINGS: tuple[str, ...] = (
+    "has_issues",
+    "has_wiki",
+    "has_projects",
+    "has_discussions",
+    "allow_squash_merge",
+    "allow_merge_commit",
+    "allow_rebase_merge",
+    "allow_auto_merge",
+    "allow_update_branch",
+    "delete_branch_on_merge",
+    "squash_merge_commit_title",
+    "squash_merge_commit_message",
+    "merge_commit_title",
+    "merge_commit_message",
+    "web_commit_signoff_required",
+)
+
+
 def configure_repository_settings(
     repo_full: str,
     description: str,
@@ -167,6 +187,9 @@ def configure_repository_settings(
     template_repo: str = TEMPLATE_REPO,
 ) -> bool:
     """Configure repository settings to match template.
+
+    Only the settings listed in ``MANAGED_REPOSITORY_SETTINGS`` are copied, plus
+    ``allow_forking`` for organization owners and the security settings.
 
     Args:
         repo_full: Full repository name (owner/repo)
@@ -184,90 +207,11 @@ def configure_repository_settings(
         # Get ALL settings from template repository
         template_settings = GitHubCLI.api(f"repos/{template_repo}")
 
-        # Read-only fields that should not be copied
-        readonly_fields = {
-            # URLs
-            "archive_url",
-            "assignees_url",
-            "blobs_url",
-            "branches_url",
-            "clone_url",
-            "collaborators_url",
-            "comments_url",
-            "commits_url",
-            "compare_url",
-            "contents_url",
-            "contributors_url",
-            "deployments_url",
-            "downloads_url",
-            "events_url",
-            "forks_url",
-            "git_commits_url",
-            "git_refs_url",
-            "git_tags_url",
-            "git_url",
-            "hooks_url",
-            "html_url",
-            "issue_comment_url",
-            "issue_events_url",
-            "issues_url",
-            "keys_url",
-            "labels_url",
-            "languages_url",
-            "merges_url",
-            "milestones_url",
-            "notifications_url",
-            "pulls_url",
-            "releases_url",
-            "ssh_url",
-            "stargazers_url",
-            "statuses_url",
-            "subscribers_url",
-            "subscription_url",
-            "svn_url",
-            "tags_url",
-            "teams_url",
-            "trees_url",
-            "url",
-            # IDs and metadata
-            "id",
-            "node_id",
-            "owner",
-            "full_name",
-            "name",
-            # Timestamps
-            "created_at",
-            "updated_at",
-            "pushed_at",
-            # Counts and computed values
-            "forks",
-            "forks_count",
-            "open_issues",
-            "open_issues_count",
-            "size",
-            "stargazers_count",
-            "watchers",
-            "watchers_count",
-            "subscribers_count",
-            "network_count",
-            # Other read-only
-            "fork",
-            "language",
-            "license",
-            "permissions",
-            "disabled",
-            "mirror_url",
-            "default_branch",  # Keep as main
-            "private",  # Set separately via visibility
-            "is_template",  # Don't make new repos templates
-            # Deprecated
-            "use_squash_pr_title_as_default",
-        }
-
-        # Build settings data by copying all writable fields from template
+        # Copy only the settings the template manages
         data: dict[str, Any] = {}
-        for key, value in template_settings.items():
-            if key not in readonly_fields and value is not None:
+        for key in MANAGED_REPOSITORY_SETTINGS:
+            value = template_settings.get(key)
+            if value is not None:
                 data[key] = value
 
         # Override description with user's description
@@ -278,12 +222,12 @@ def configure_repository_settings(
         owner_info = GitHubCLI.api(f"users/{repo_owner}")
         is_org = owner_info.get("type") == "Organization"
 
-        # Remove allow_forking if not an org repo (only applies to orgs)
-        if not is_org and "allow_forking" in data:
-            data.pop("allow_forking")
+        # allow_forking only applies to organization repositories
+        if is_org and template_settings.get("allow_forking") is not None:
+            data["allow_forking"] = template_settings["allow_forking"]
 
-        # Remove security_and_analysis - we'll handle it separately
-        security_settings = data.pop("security_and_analysis", None)
+        # Security and analysis settings are applied in a separate step
+        security_settings = template_settings.get("security_and_analysis")
 
         # Apply all settings in one call
         GitHubCLI.api(f"repos/{repo_full}", method="PATCH", data=data)

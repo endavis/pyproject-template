@@ -42,7 +42,6 @@ These are the general repository-level settings applied by
 
 | Setting | Value | Purpose |
 | :--- | :--- | :--- |
-| **Default branch** | `main` | Standard branch for PRs and CI |
 | **Issues** | Enabled | Issue tracking with custom templates |
 | **Wiki** | Disabled | Documentation lives in `docs/` via MkDocs |
 | **Projects** | Enabled | Available for project management if needed |
@@ -52,9 +51,17 @@ These are the general repository-level settings applied by
 | **Allow rebase merge** | No | Enforces squash-only policy |
 | **Allow auto-merge** | Yes | Required by the [Dependabot Auto-merge](dependabot-automerge.md) workflow so it can call `gh pr merge --auto` |
 | **Delete branch on merge** | Yes | Cleans up feature branches automatically |
-| **Visibility** | Public | Template default; private repos may lack some security features |
+| **Allow update branch** | Copied | Offers the "Update branch" button on PRs |
+| **Squash commit title / message** | Copied | Default text for squash merge commits |
+| **Merge commit title / message** | Copied | Default text for merge commits |
+| **Require sign-off on web commits** | Copied | Matches the template's web commit sign-off setting |
+| **Allow forking** | Copied | Organization-owned repositories only |
+| **Security and analysis** | Copied | Applied in a separate step (see Security Settings) |
 
-**Automated:** Yes, all settings above are copied from the template repository.
+**Automated:** Yes. Only the settings listed above are applied, copied from the template
+repository (the list is `MANAGED_REPOSITORY_SETTINGS` in `tools/pyproject_template/repo_settings.py`),
+along with the description you provide. The default branch and visibility are not applied
+here; they are set when the repository is created.
 
 ## Branch Protection (Rulesets)
 

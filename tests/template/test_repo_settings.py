@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from subprocess import CalledProcessError, CompletedProcess
+from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
@@ -185,6 +186,130 @@ class TestConfigureRepositorySettings:
             )
 
             assert result is False
+
+    @staticmethod
+    def _template_response() -> dict[str, object]:
+        return {
+            # Managed
+            "has_issues": True,
+            "has_wiki": False,
+            "has_projects": True,
+            "has_discussions": False,
+            "allow_squash_merge": True,
+            "allow_merge_commit": False,
+            "allow_rebase_merge": False,
+            "allow_auto_merge": True,
+            "allow_update_branch": True,
+            "delete_branch_on_merge": True,
+            "squash_merge_commit_title": "PR_TITLE",
+            "squash_merge_commit_message": "PR_BODY",
+            "merge_commit_title": "MERGE_MESSAGE",
+            "merge_commit_message": "PR_TITLE",
+            "web_commit_signoff_required": False,
+            "allow_forking": True,
+            "security_and_analysis": {"secret_scanning": {"status": "enabled"}},
+            # Unmanaged
+            "description": "Template description",
+            "topics": ["python", "template"],
+            "archived": False,
+            "visibility": "public",
+            "private": False,
+            "is_template": True,
+            "default_branch": "main",
+            "homepage": "https://example.invalid",
+            "id": 123,
+            "node_id": "abc",
+            "name": "template",
+            "full_name": "owner/template",
+            "html_url": "https://github.com/owner/template",
+            "temp_clone_token": "token",
+            "some_future_field": "value",
+        }
+
+    _EXPECTED_MANAGED: ClassVar[dict[str, object]] = {
+        "has_issues": True,
+        "has_wiki": False,
+        "has_projects": True,
+        "has_discussions": False,
+        "allow_squash_merge": True,
+        "allow_merge_commit": False,
+        "allow_rebase_merge": False,
+        "allow_auto_merge": True,
+        "allow_update_branch": True,
+        "delete_branch_on_merge": True,
+        "squash_merge_commit_title": "PR_TITLE",
+        "squash_merge_commit_message": "PR_BODY",
+        "merge_commit_title": "MERGE_MESSAGE",
+        "merge_commit_message": "PR_TITLE",
+        "web_commit_signoff_required": False,
+    }
+
+    def test_patch_contains_only_managed_settings(self) -> None:
+        from tools.pyproject_template.repo_settings import configure_repository_settings
+
+        with (
+            patch(
+                "tools.pyproject_template.repo_settings.GitHubCLI.api",
+                side_effect=[self._template_response(), {"type": "User"}, None],
+            ) as mock_api,
+            patch("tools.pyproject_template.repo_settings._configure_security_settings"),
+        ):
+            assert configure_repository_settings("user/repo", "Mine", "public") is True
+
+        patch_call = mock_api.call_args_list[2]
+        assert patch_call.kwargs["method"] == "PATCH"
+        assert patch_call.kwargs["data"] == {**self._EXPECTED_MANAGED, "description": "Mine"}
+
+    def test_none_and_missing_values_are_skipped(self) -> None:
+        from tools.pyproject_template.repo_settings import configure_repository_settings
+
+        response: dict[str, object] = {"has_issues": True, "has_wiki": None, "allow_forking": None}
+        with patch(
+            "tools.pyproject_template.repo_settings.GitHubCLI.api",
+            side_effect=[response, {"type": "Organization"}, None],
+        ) as mock_api:
+            assert configure_repository_settings("org/repo", "Mine") is True
+
+        assert mock_api.call_args_list[2].kwargs["data"] == {
+            "has_issues": True,
+            "description": "Mine",
+        }
+
+    def test_allow_forking_sent_for_organization_owner(self) -> None:
+        from tools.pyproject_template.repo_settings import configure_repository_settings
+
+        with (
+            patch(
+                "tools.pyproject_template.repo_settings.GitHubCLI.api",
+                side_effect=[self._template_response(), {"type": "Organization"}, None],
+            ) as mock_api,
+            patch("tools.pyproject_template.repo_settings._configure_security_settings"),
+        ):
+            assert configure_repository_settings("org/repo", "Mine") is True
+
+        assert mock_api.call_args_list[2].kwargs["data"] == {
+            **self._EXPECTED_MANAGED,
+            "allow_forking": True,
+            "description": "Mine",
+        }
+
+    def test_security_step_receives_template_security_settings(self) -> None:
+        from tools.pyproject_template.repo_settings import configure_repository_settings
+
+        with (
+            patch(
+                "tools.pyproject_template.repo_settings.GitHubCLI.api",
+                side_effect=[self._template_response(), {"type": "User"}, None],
+            ),
+            patch(
+                "tools.pyproject_template.repo_settings._configure_security_settings"
+            ) as mock_security,
+        ):
+            configure_repository_settings("user/repo", "Mine", "public")
+
+        mock_security.assert_called_once_with(
+            "user/repo", {"secret_scanning": {"status": "enabled"}}, "public"
+        )
 
 
 class TestConfigureBranchProtection:
