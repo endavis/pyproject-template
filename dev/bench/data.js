@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797682974296,
+  "lastUpdate": 1797709779268,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -28556,6 +28556,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.4297190167635586e-7",
             "extra": "mean: 1.2720253616703638 usec\nrounds: 83362"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8eb279aa7445c654a79a2bbcbd052bf4cad5e118",
+          "message": "fix: count only a commit-message footer as breaking-change documentation (merges PR #1410, addresses #1404)\n\nfix: count only a commit-message footer as breaking-change documentation (addresses #1404)\n\nThe breaking-change check searched the PR body for \"breaking change\",\nwhich the PR template's own checklist satisfies, so an undocumented API\nbreak passed. It now requires a \"BREAKING CHANGE: <text>\" footer at the\nstart of a line in one of the PR's commit messages, the form commitizen\nand the squash body read. The PR description and checkboxes no longer\ncount.\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-19T19:48:54Z",
+          "tree_id": "06f2b0358ed1c84b265c7f9ea79b761b4c0d760c",
+          "url": "https://github.com/endavis/pyproject-template/commit/8eb279aa7445c654a79a2bbcbd052bf4cad5e118"
+        },
+        "date": 1797709777537,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 16022922.566243354,
+            "unit": "iter/sec",
+            "range": "stddev: 7.532331861985218e-9",
+            "extra": "mean: 62.41058682432705 nsec\nrounds: 158003"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 16082050.946802499,
+            "unit": "iter/sec",
+            "range": "stddev: 1.97987141106218e-8",
+            "extra": "mean: 62.18112374521635 nsec\nrounds: 165865"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11622969.22558077,
+            "unit": "iter/sec",
+            "range": "stddev: 9.342799630914885e-9",
+            "extra": "mean: 86.03653512212001 nsec\nrounds: 124039"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4434359.880150312,
+            "unit": "iter/sec",
+            "range": "stddev: 1.927194075993406e-8",
+            "extra": "mean: 225.5116921105878 nsec\nrounds: 44477"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 806164.6434530983,
+            "unit": "iter/sec",
+            "range": "stddev: 3.123005053048102e-7",
+            "extra": "mean: 1.2404414012956884 usec\nrounds: 87048"
           }
         ]
       }
