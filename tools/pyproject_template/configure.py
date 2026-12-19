@@ -253,7 +253,11 @@ def seed_baseline_tag() -> None:
     )
     if result.returncode == 0:
         print(f"  ✓ Seeded baseline tag v0.0.0 on root commit {root[:7]}")
-        Logger.info("   → push with `git push origin v0.0.0` when ready")
+        Logger.info(
+            "   → local only: a plain `git push` does not send tags. Pushing it "
+            "(`git push origin v0.0.0`) starts the release workflow, which runs "
+            "on every tag matching v[0-9]+.[0-9]+.[0-9]+"
+        )
     else:
         Logger.warning(f"Could not create v0.0.0 tag: {result.stderr.strip() or 'unknown error'}")
 
@@ -263,6 +267,7 @@ def run_configure(
     yes: bool = False,
     dry_run: bool = False,
     defaults: dict[str, str] | None = None,
+    show_next_steps: bool = True,
 ) -> int:
     """Run the configuration wizard.
 
@@ -271,6 +276,8 @@ def run_configure(
         yes: Skip confirmation prompt.
         dry_run: Show what would be done without making changes.
         defaults: Pre-loaded default values (if None, loads from pyproject.toml).
+        show_next_steps: Print the "Next Steps" list at the end. The new-project
+            wizard turns this off: it performs those steps itself.
 
     Returns:
         Exit code (0 for success, non-zero for error).
@@ -479,12 +486,20 @@ def run_configure(
     print("  ✓ Resetting CHANGELOG.md")
     reset_changelog(Path.cwd())
 
+    # CODEOWNERS lists the owner as `@username`. That token is replaced in this
+    # one file only: a global `username` mapping would rewrite code and prose
+    # elsewhere, such as the `username` field in examples/api.
+    codeowners_replacements = {**replacements, "@username": f"@{github_user}"}
+
     # Update files (using shared constant from utils.py)
     for file_path in FILES_TO_UPDATE:
         path = Path(file_path)
         if path.exists():
             print(f"  ✓ Updating {file_path}")
-            update_file(path, replacements)
+            if file_path == ".github/CODEOWNERS":
+                update_file(path, codeowners_replacements)
+            else:
+                update_file(path, replacements)
 
     # Update docs directory
     docs_dir = Path("docs")
@@ -552,23 +567,24 @@ def run_configure(
     seed_baseline_tag()
 
     Logger.success("Configuration complete!")
-    Logger.header("Next Steps")
-    print("1. Review the changes: git diff")
-    print("2. Initialize git repository: git init")
-    print("3. Install dependencies: uv sync --all-extras --dev")
-    print("4. Install pre-commit hooks: uv run doit pre_commit_install")
-    # The bootstrap wizard (setup_repo.py) runs this automatically. The manual
-    # route has to be told, or the project keeps a template management suite it
-    # does not use (#731).
-    print("5. Remove the template suite: uv run doit template_clean --all")
-    print("6. Run tests: uv run pytest")
-    print("7. Cut a prerelease (if desired): uv run doit release_create --prerelease=alpha")
-    print("8. Start coding!")
-    print("━" * 60)
-
-    if find_backup_pyproject() is not None:
-        print_migration_next_steps()
+    if show_next_steps:
+        Logger.header("Next Steps")
+        print("1. Review the changes: git diff")
+        print("2. Initialize git repository: git init")
+        print("3. Install dependencies: uv sync --all-extras --dev")
+        print("4. Install pre-commit hooks: uv run doit pre_commit_install")
+        # The bootstrap wizard (setup_repo.py) runs this automatically. The manual
+        # route has to be told, or the project keeps a template management suite it
+        # does not use (#731).
+        print("5. Remove the template suite: uv run doit template_clean --all")
+        print("6. Run tests: uv run pytest")
+        print("7. Cut a prerelease (if desired): uv run doit release_create --prerelease=alpha")
+        print("8. Start coding!")
         print("━" * 60)
+
+        if find_backup_pyproject() is not None:
+            print_migration_next_steps()
+            print("━" * 60)
 
     return 0
 

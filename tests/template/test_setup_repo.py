@@ -675,6 +675,9 @@ class TestConfigurePlaceholdersTemplateTestsRemoval:
 
         # Simulate a cloned consumer project: one template-owned test and one
         # test covering tools/doit/, which ships to the spawned project.
+        (tmp_path / "pyproject.toml").write_text(
+            '[project]\nname = "package_name"\n', encoding="utf-8"
+        )
         template_tests_dir = tmp_path / "tests" / "template"
         template_tests_dir.mkdir(parents=True)
         (template_tests_dir / "__init__.py").write_text("", encoding="utf-8")
@@ -706,6 +709,9 @@ class TestConfigurePlaceholdersTemplateTestsRemoval:
         """configure_placeholders() does not raise when tests/template/ is absent."""
         from tools.pyproject_template.setup_repo import RepositorySetup
 
+        (tmp_path / "pyproject.toml").write_text(
+            '[project]\nname = "package_name"\n', encoding="utf-8"
+        )
         # No tests/template/ directory; just an empty tests/ directory.
         (tmp_path / "tests").mkdir()
 
@@ -721,6 +727,8 @@ class TestConfigurePlaceholdersTemplateTestsRemoval:
 
         assert (tmp_path / "tests").exists()
         assert not (tmp_path / "tests" / "template").exists()
+        # Configuration ran: the package name was substituted.
+        assert 'name = "test-pkg"' in (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
 
 
 class TestCheckTokenPermissions:

@@ -207,7 +207,7 @@ def print_menu(recommended: int | None, dry_run: bool) -> None:
     print()
 
     options = [
-        (1, "Create new project from template"),
+        (1, "Create new project from template (removes the template suite)"),
         (2, "Configure project"),
         (3, "Check for template updates"),
         (4, "Update repository settings"),
@@ -233,7 +233,9 @@ def print_help() -> None:
     print()
     print(f"  {Colors.BOLD}[1] Create new project from template{Colors.NC}")
     print("      Create a new GitHub repo from the template, clone it,")
-    print("      and run configuration (requires gh CLI authenticated)")
+    print("      run configuration, then remove the template management suite")
+    print("      (keeping the template sync record) and apply the branch rules")
+    print("      (requires gh CLI authenticated)")
     print()
     print(f"  {Colors.BOLD}[2] Configure project{Colors.NC}")
     print("      Update placeholders in all files (project name, author,")
@@ -334,7 +336,12 @@ def run_action(
 
 
 def action_create_project(manager: SettingsManager, dry_run: bool, *, yes: bool = False) -> int:
-    """Create a new project from the template."""
+    """Create a new project from the template.
+
+    Runs the same ``RepositorySetup.provision()`` sequence as the wizard, so the two
+    routes cannot drift: configuration, development environment, Actions policy,
+    removal of the template suite, branch rules, and the post-cleanup check.
+    """
     del yes  # Kept for action_* signature uniformity; no confirmation prompts remain.
     Logger.header("Creating New Project from Template")
 
@@ -343,9 +350,14 @@ def action_create_project(manager: SettingsManager, dry_run: bool, *, yes: bool 
     if dry_run:
         Logger.info("Dry run: Would create new project")
         Logger.info(f"  - Create GitHub repo: {settings.github_user}/{settings.github_repo}")
+        Logger.info("  - Configure repository settings, labels and Pages")
         Logger.info("  - Clone from template")
-        Logger.info("  - Run configuration")
-        Logger.info("  - Save settings")
+        Logger.info("  - Run configuration (stops here if it fails)")
+        Logger.info("  - Set up the development environment")
+        Logger.info("  - Create the Actions event policy")
+        Logger.info("  - Remove the template suite and record the template sync state")
+        Logger.info("  - Apply the branch rules (after the last push to main)")
+        Logger.info("  - Re-run doit code_check")
         return 0
 
     try:
@@ -366,7 +378,15 @@ def action_create_project(manager: SettingsManager, dry_run: bool, *, yes: bool 
             "visibility": "public",  # Default to public
         }
 
-        # Run individual setup steps (skip gather_inputs since we have config)
+        # Configuration fails on a missing field or a bad email; find that out
+        # before a repository exists.
+        problems = setup.validate_config()
+        if problems:
+            for problem in problems:
+                Logger.error(problem)
+            Logger.error("Fix these settings (menu option e) and run create again")
+            return 1
+
         setup.print_banner()
         setup.check_requirements()
 
@@ -380,57 +400,11 @@ def action_create_project(manager: SettingsManager, dry_run: bool, *, yes: bool 
         print(f"  Author: {setup.config['author_name']} <{setup.config['author_email']}>")
         print()
 
-        # Create GitHub repo (no branch protection yet)
-        setup.create_github_repository()
-        setup.configure_repository_settings()
+        exit_code = setup.provision()
+        if exit_code != 0:
+            return int(exit_code)
 
-        # Clone and configure locally BEFORE branch protection
-        setup.clone_repository()
-
-        setup.configure_placeholders()
-        setup.setup_development_environment()
-
-        # Save and commit template state BEFORE branch protection rules
-        project_dir = Path.cwd()
-        latest = get_template_latest_commit()
-        if latest:
-            import subprocess  # nosec B404  # subprocess is required for git operations
-
-            new_manager = SettingsManager(root=project_dir)
-            new_manager.template_state.commit = latest[0]
-            new_manager.template_state.commit_date = latest[1]
-            new_manager.save()
-
-            # Commit the settings file (use --no-verify to bypass pre-commit
-            # hook that blocks commits to main - this is automated setup)
-            subprocess.run(
-                ["git", "add", ".config/pyproject_template/settings.toml"],
-                cwd=project_dir,
-                check=True,
-            )
-            subprocess.run(
-                [
-                    "git",
-                    "commit",
-                    "--no-verify",
-                    "-m",
-                    "chore: add template sync state",
-                ],
-                cwd=project_dir,
-                check=True,
-            )
-            subprocess.run(["git", "push"], cwd=project_dir, check=True)
-
-        # Now configure branch protection and other GitHub settings.
-        # CodeQL scanning is NOT set up here: it runs from the committed
-        # .github/workflows/codeql.yml workflow that was cloned with the repo.
-        setup.configure_branch_protection()
-        setup.replicate_labels()
-        setup.enable_github_pages()
-
-        setup.print_manual_steps()
-
-        Logger.success(f"Project created at {project_dir}")
+        Logger.success(f"Project created at {Path.cwd()}")
 
         return 0
 
@@ -751,7 +725,8 @@ def action_template_cleanup(
 def offer_cleanup_prompt(*, yes: bool = False) -> None:
     """Offer to clean up template files after successful setup.
 
-    This is called after "Create new project" or "Configure project" completes.
+    This is called after "Configure project" completes. "Create new project"
+    removes the template suite itself, so it does not offer it again.
     """
     if prompt_cleanup is None or cleanup_template_files is None:
         return  # Cleanup module not available
@@ -866,8 +841,9 @@ def interactive_menu(manager: SettingsManager, dry_run: bool = False, *, yes: bo
             result = run_action(action, manager, dry_run, yes=yes)
             if result == 0:
                 Logger.success("Action completed successfully")
-                # Offer cleanup after successful create/configure (but not for cleanup itself)
-                if action in (1, 2) and not dry_run:
+                # Offer cleanup after a successful configure. Create already removed the
+                # template suite, and cleanup is not offered after cleanup itself.
+                if action == 2 and not dry_run:
                     offer_cleanup_prompt(yes=yes)
             else:
                 Logger.error("Action failed")

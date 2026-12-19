@@ -21,7 +21,6 @@ License: MIT
 """
 
 import os
-import shutil
 import subprocess  # nosec B404  # subprocess is required to run git and gh
 import sys
 from pathlib import Path
@@ -40,6 +39,10 @@ from cleanup import (  # noqa: E402  # sys.path is set up above
     cleanup_template_files,
 )
 
+# Import the one configuration implementation shared with configure.py, so the
+# wizard and the manual route cannot drift apart (#1405).
+from configure import run_configure  # noqa: E402  # sys.path is set up above
+
 # Import repo settings functions (aliased to avoid shadowing class methods)
 from repo_settings import (  # noqa: E402  # sys.path is set up above
     configure_actions_event_policy as _configure_actions_event_policy,
@@ -49,9 +52,15 @@ from repo_settings import (  # noqa: E402  # sys.path is set up above
     replicate_labels as _replicate_labels,
 )
 
+# Template sync record (the commit and date the project was made from)
+from settings import (  # noqa: E402  # sys.path is set up above
+    SETTINGS_FILE,
+    get_template_latest_commit,
+    write_template_state,
+)
+
 # Import shared utilities
 from utils import (  # noqa: E402  # sys.path is set up above
-    FILES_TO_UPDATE,
     TEMPLATE_REPO,
     Colors,
     GitHubCLI,
@@ -60,12 +69,27 @@ from utils import (  # noqa: E402  # sys.path is set up above
     get_git_config,
     prompt,
     prompt_confirm,
-    remove_template_owned_tests,
-    reset_changelog,
-    update_file,
-    update_test_files,
+    validate_email,
 )
 # isort: on
+
+BOOTSTRAP_SYNC_COMMAND = (
+    "curl -sSL https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py "
+    "| python3 - --sync --yes"
+)
+
+
+class ConfigurationFailed(Exception):  # noqa: N818  # a named outcome, not an error type
+    """The clone could not be configured, so provisioning must stop.
+
+    ``configured`` is ``True`` when the files were rewritten but committing or
+    pushing them failed: the rewrite must not be run again, only the commit.
+    """
+
+    def __init__(self, reason: str, *, configured: bool = False) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.configured = configured
 
 
 class RepositorySetup:
@@ -77,6 +101,9 @@ class RepositorySetup:
     def __init__(self) -> None:
         self.config: dict[str, Any] = {}
         self.start_dir = os.getcwd()
+        # (commit, date) of the template's main when the repository was created;
+        # written to the sync record at cleanup. None when the lookup failed.
+        self.template_commit: tuple[str, str] | None = None
 
     def print_banner(self) -> None:
         """Print welcome banner."""
@@ -227,7 +254,12 @@ class RepositorySetup:
         git_email = get_git_config("user.email", "")
 
         self.config["author_name"] = prompt("Author name", default=git_name)
-        self.config["author_email"] = prompt("Author email", default=git_email)
+        while True:
+            self.config["author_email"] = prompt("Author email", default=git_email)
+            if validate_email(self.config["author_email"]):
+                break
+            Logger.warning("Invalid email format. Please try again.")
+            git_email = ""
 
         # Confirmation
         print()
@@ -244,8 +276,42 @@ class RepositorySetup:
             Logger.warning("Setup cancelled by user")
             sys.exit(0)
 
+    def validate_config(self) -> list[str]:
+        """Return what is wrong with ``self.config`` before any GitHub call.
+
+        Configuration runs in auto mode and fails on a missing field or an invalid
+        email. Checking here keeps that failure from happening after the repository
+        exists.
+        """
+        required = (
+            "repo_owner",
+            "repo_name",
+            "package_name",
+            "pypi_name",
+            "description",
+            "author_name",
+            "author_email",
+        )
+        problems = [f"missing value for {key}" for key in required if not self.config.get(key)]
+        email = self.config.get("author_email")
+        if email and not validate_email(str(email)):
+            problems.append(f"invalid author email: {email}")
+        return problems
+
     def create_github_repository(self) -> None:
-        """Create repository on GitHub from template (without cloning)."""
+        """Create repository on GitHub from template (without cloning).
+
+        The template commit is looked up first. GitHub generates the project from the
+        template's ``main`` at creation, so this is the closest knowable value for the
+        sync record (a template push in between can still make it one commit stale).
+        """
+        self.template_commit = get_template_latest_commit()
+        if self.template_commit is None:
+            Logger.warning(
+                "Could not look up the template commit; the project will have no "
+                "template sync record"
+            )
+
         Logger.step("Creating repository on GitHub from template...")
 
         try:
@@ -319,125 +385,42 @@ class RepositorySetup:
         os.chdir(self.config["repo_name"])
 
     def configure_placeholders(self) -> None:
-        """Configure project placeholders by replacing template strings."""
+        """Configure the clone with ``configure.run_configure``, then commit and push.
+
+        The replacement logic lives in ``configure.py`` only; this method supplies the
+        wizard's answers and commits the result.
+
+        Raises:
+            ConfigurationFailed: Configuration returned non-zero or exited, or the
+                commit or push failed. Nothing is committed in the first case.
+        """
         Logger.step("Configuring project placeholders...")
 
+        defaults = {
+            # The repository name is the project's display name (the wizard's
+            # "Package Name" mapping used it), and its own identity (#1268).
+            "project_name": self.config["repo_name"],
+            "package_name": self.config["package_name"],
+            "pypi_name": self.config["pypi_name"],
+            "description": self.config["description"],
+            "author_name": self.config["author_name"],
+            "author_email": self.config["author_email"],
+            "maintainer_name": self.config["author_name"],
+            "maintainer_email": self.config["author_email"],
+            "github_user": self.config["repo_owner"],
+            "github_repo": self.config["repo_name"],
+        }
+
         try:
-            # Define replacements
-            owner = self.config["repo_owner"]
-            pkg = self.config["package_name"]
-            # Repository identity comes from the repo name, never the package
-            # name: the two differ for names such as my-tool / mytool (#1268).
-            repo = self.config["repo_name"]
-            replacements = {
-                # Marker tokens (unambiguous, used in prose files). These take
-                # priority because ``update_file()`` treats them as blind
-                # replaces regardless of surrounding context.
-                "__PACKAGE_NAME__": self.config["package_name"],
-                "__PYPI_NAME__": self.config["pypi_name"],
-                "__PROJECT_NAME__": self.config["repo_name"],
-                "__GH_OWNER__": owner,
-                "__AUTHOR_NAME__": self.config["author_name"],
-                "__AUTHOR_EMAIL__": self.config["author_email"],
-                "__DESCRIPTION__": self.config["description"],
-                "__REPO_NAME__": repo,
-                "__REPO_URL__": f"https://github.com/{owner}/{repo}",
-                "__REPO_SLUG__": f"{owner}/{repo}",
-                # URLs — kept for runtime-critical files (pyproject.toml,
-                # workflows, LICENSE, mkdocs.yml, dodo.py, .envrc,
-                # .pre-commit-config.yaml) that retain literal placeholders,
-                # and for downstream consumer projects that have not yet
-                # migrated to marker tokens.
-                "https://github.com/username/package_name": (f"https://github.com/{owner}/{repo}"),
-                f"https://github.com/username/{pkg}": (f"https://github.com/{owner}/{repo}"),
-                "https://username.github.io/package_name": f"https://{owner}.github.io/{repo}",
-                "gh username/package_name": f"gh {owner}/{repo}",
-                "username/package_name": f"{owner}/{repo}",
-                "username": owner,
-                # Package names (literal forms; Python files receive
-                # word-boundary protection from ``update_file()``).
-                "package_name": self.config["package_name"],
-                "package-name": self.config["pypi_name"],
-                "Package Name": self.config["repo_name"],
-                # Metadata
-                "A short description of your package": self.config["description"],
-                "Your Name": self.config["author_name"],
-                "your.email@example.com": self.config["author_email"],
-                # Security-report address in .github/SECURITY.md. Absent from
-                # this map until #787, so every spawned project shipped a
-                # policy telling reporters to email security@example.com --
-                # a real-looking address nobody owns. The file was already in
-                # FILES_TO_UPDATE; only the mapping was missing.
-                #
-                # This is the author's address, unlike configure.py's, and for
-                # the same reason: `setup_repo` creates a brand-new project,
-                # where the person who wrote it is the person who answers for
-                # it. configure.py runs against projects that may have been
-                # adopted, so it reads [project].maintainers first.
-                "security@example.com": self.config["author_email"],
-                "[INSERT CONTACT EMAIL]": self.config["author_email"],
-            }
+            exit_code = run_configure(auto=True, yes=True, defaults=defaults, show_next_steps=False)
+        except SystemExit as e:
+            raise ConfigurationFailed(str(e.code) if e.code else "configuration exited") from e
+        if exit_code != 0:
+            raise ConfigurationFailed(f"configuration returned exit code {exit_code}")
 
-            # Start the project's own release history (#1315).
-            reset_changelog(Path.cwd())
+        Logger.success("Placeholders configured")
 
-            # Update main configuration files (using shared constant from utils.py)
-            for file_path in FILES_TO_UPDATE:
-                path = Path(file_path)
-                if path.exists():
-                    update_file(path, replacements)
-
-            # Update documentation files
-            docs_dir = Path("docs")
-            if docs_dir.exists():
-                for doc_file in docs_dir.rglob("*.md"):
-                    update_file(doc_file, replacements)
-
-            # Update test files (limited replacements to preserve test data)
-            tests_dir = Path("tests")
-            if tests_dir.exists():
-                update_test_files(tests_dir, self.config["package_name"])
-
-            # Shed template-only tests. Shares one implementation with
-            # configure.py so the two wizard paths cannot disagree about what
-            # "template-owned" means; see remove_template_owned_tests (#731).
-            shed = remove_template_owned_tests(Path.cwd())
-            if shed:
-                Logger.info(f"Removed {len(shed)} template-only test files")
-
-            # Update source files
-            src_dir = Path("src")
-            if src_dir.exists():
-                for src_file in src_dir.rglob("*.py"):
-                    update_file(src_file, replacements)
-
-            # Update issue templates
-            issue_templates_dir = Path(".github/ISSUE_TEMPLATE")
-            if issue_templates_dir.exists():
-                for template_file in issue_templates_dir.glob("*.md"):
-                    update_file(template_file, replacements)
-                # Also update config.yml if it exists
-                config_file = issue_templates_dir / "config.yml"
-                if config_file.exists():
-                    update_file(config_file, replacements)
-
-            # Update example files
-            examples_dir = Path("examples")
-            if examples_dir.exists():
-                for example_file in examples_dir.rglob("*"):
-                    if example_file.is_file():
-                        update_file(example_file, replacements)
-
-            # Rename package directory
-            old_package_dir = Path("src/package_name")
-            new_package_dir = Path(f"src/{self.config['package_name']}")
-            if old_package_dir.exists() and old_package_dir != new_package_dir:
-                shutil.move(str(old_package_dir), str(new_package_dir))
-                Logger.success(f"Renamed package directory to src/{self.config['package_name']}")
-
-            Logger.success("Placeholders configured")
-
-            # Commit the changes
+        try:
             subprocess.run(["git", "add", "."], check=True, capture_output=True)
             commit_msg = f"""
 chore: configure project from template
@@ -453,14 +436,46 @@ chore: configure project from template
             subprocess.run(
                 ["git", "commit", "-m", commit_msg, "--no-verify"], check=True, capture_output=True
             )
+            # A plain push sends no tags: the local v0.0.0 baseline stays local,
+            # because pushing it would start the release workflow.
             subprocess.run(["git", "push"], check=True, capture_output=True)
-            Logger.success("Changes committed and pushed")
+        except (subprocess.CalledProcessError, OSError) as e:
+            raise ConfigurationFailed(f"commit or push failed: {e}", configured=True) from e
+        Logger.success("Changes committed and pushed")
 
-        except Exception as e:
-            Logger.warning(f"Placeholder configuration failed: {e}")
-            import traceback
+    def report_configuration_failure(self, failure: ConfigurationFailed) -> None:
+        """Print where the clone is and the commands that finish what is left.
 
-            traceback.print_exc()
+        Every command printed here exists in the clone: ``manage.py configure``,
+        ``cleanup.py --all`` and ``manage.py repo``.
+        """
+        clone = Path.cwd()
+        commit = "git add -A && git commit -m 'chore: configure project from template'"
+        Logger.error(f"Project configuration failed: {failure.reason}")
+        print()
+        print(f"  The repository exists and is cloned at: {clone}")
+        print("  Nothing after configuration ran: no suite cleanup, no branch rules.")
+        print()
+        Logger.step("To finish, from the clone:")
+        print()
+        print(f"  cd {clone}")
+        if not failure.configured:
+            print("  python tools/pyproject_template/manage.py configure")
+            print(
+                "    (it prompts for each value; use the ones you gave: package "
+                f"{self.config.get('package_name')}, PyPI name {self.config.get('pypi_name')})"
+            )
+        print(f"  {commit}")
+        print("  git push")
+        print()
+        print("  Then remove the template management suite, and commit and push the removal:")
+        print("  python tools/pyproject_template/cleanup.py --all")
+        print()
+        print("  Last, apply the branch rules, once nothing more will be pushed to main:")
+        print("  python tools/pyproject_template/manage.py repo")
+        print("    (it needs the template suite; after the cleanup above, reinstall it first)")
+        print(f"  {BOOTSTRAP_SYNC_COMMAND}")
+        print()
 
     def setup_development_environment(self) -> None:
         """Set up the development environment with dependencies and pre-commit hooks."""
@@ -632,15 +647,29 @@ chore: apply code formatting
             print("  uv run doit code_check")
             print()
 
+    def _write_sync_record(self) -> bool:
+        """Write the template sync record, returning whether one was written.
+
+        ``CleanupMode.ALL`` deletes ``.config/pyproject_template``, so the record is
+        written after the removal. Without a looked-up template commit there is
+        nothing to record.
+        """
+        if self.template_commit is None:
+            return False
+        commit, commit_date = self.template_commit
+        write_template_state(Path.cwd(), commit, commit_date)
+        return True
+
     def cleanup_template_suite(self) -> None:
         """Remove the template management suite from the spawned consumer project.
 
         Consumer projects do not use or maintain the template's own tooling
         (``tools/pyproject_template/``, ``docs/template/``, ``bootstrap.py``).
         This step invokes :func:`cleanup_template_files` with
-        :attr:`CleanupMode.ALL` to delete the suite, then stages, commits, and
-        pushes the deletions so the consumer's default branch reflects a clean
-        tree.
+        :attr:`CleanupMode.ALL` to delete the suite, writes the template sync
+        record (the commit and date the project was made from), then stages,
+        commits, and pushes the deletions and the record in one commit so the
+        consumer's default branch reflects a clean tree.
 
         Consumers who later want the template-sync suite back can re-install
         it with ``curl -sSL .../bootstrap.py | python3 - --sync --yes``.
@@ -654,8 +683,12 @@ chore: apply code formatting
         try:
             result = cleanup_template_files(CleanupMode.ALL, root=Path.cwd())
 
-            # If nothing was deleted, there's nothing to commit.
-            if not result.deleted_files and not result.deleted_dirs:
+            # Order matters: the removal deletes .config/pyproject_template, so
+            # the record is written after it and committed together with it.
+            recorded = self._write_sync_record()
+
+            # If nothing was deleted and nothing recorded, there's nothing to commit.
+            if not result.deleted_files and not result.deleted_dirs and not recorded:
                 Logger.info("No template files found to clean up")
                 return
 
@@ -664,6 +697,13 @@ chore: apply code formatting
             # pre-commit hook would otherwise reject the commit on a freshly
             # spawned repo whose only branch is main.
             subprocess.run(["git", "add", "-A"], check=True, capture_output=True)
+            if recorded:
+                # -f in case a project's ignore rules cover the directory.
+                subprocess.run(
+                    ["git", "add", "-f", "--", SETTINGS_FILE.as_posix()],
+                    check=True,
+                    capture_output=True,
+                )
             commit_msg = """
 chore: remove template management suite
 
@@ -676,6 +716,9 @@ template-only tooling:
 - docs/template/
 - bootstrap.py
 - Template nav section in mkdocs.yml
+
+Kept: .config/pyproject_template/settings.toml, the template commit and
+date this project was made from, so the template can be synced later.
 
 To reinstall the template-sync suite later, run:
   curl -sSL https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py \\
@@ -801,13 +844,12 @@ To reinstall the template-sync suite later, run:
 
         Logger.step("Manual steps required:")
         print()
-        print(f"  {Colors.YELLOW}[ ]{Colors.NC} Add PyPI token to repository secrets:")
-        print(f"      gh secret set PYPI_TOKEN --repo {self.config['repo_full']}")
+        print(f"  {Colors.YELLOW}[ ]{Colors.NC} Set up publishing (uses OIDC trusted publishers):")
+        print("      uv run doit repo_publish_setup")
+        print("      Publishing needs no token secret: PyPI and TestPyPI trust this repository.")
         print()
-        print(
-            f"  {Colors.YELLOW}[ ]{Colors.NC} Add TestPyPI token to repository secrets (optional):"
-        )
-        print(f"      gh secret set TEST_PYPI_TOKEN --repo {self.config['repo_full']}")
+        print(f"  {Colors.YELLOW}[ ]{Colors.NC} The local v0.0.0 baseline tag stays local:")
+        print("      Pushing it (git push origin v0.0.0) starts the release workflow.")
         print()
         print(f"  {Colors.YELLOW}[ ]{Colors.NC} Enable Codecov uploads (optional, uses OIDC):")
         print(
@@ -849,25 +891,27 @@ To reinstall the template-sync suite later, run:
         )
         print()
 
-    def run(self) -> None:
-        """Run the complete setup process.
+    def provision(self) -> int:
+        """Create, configure and finish the repository (shared by the wizard and create).
+
+        ``self.config`` must be filled in (and valid: see :meth:`validate_config`).
 
         Order of operations:
         1. Create GitHub repository (fail fast if there are auth/permission issues)
         2. Configure all GitHub settings (before cloning to avoid partial setup)
         3. Clone repository locally
-        4. Configure local files and development environment, then the Actions
-           event policy (needs the clone)
-        5. Remove template management suite from the consumer project (the
-           wizard's last push to ``main``)
+        4. Configure local files (one implementation, ``configure.run_configure``)
+           and the development environment, then the Actions event policy (needs
+           the clone). A configuration failure stops here: nothing later runs.
+        5. Remove template management suite from the consumer project and write
+           the sync record (the wizard's last push to ``main``)
         6. Apply the branch rules, after the last push to ``main``. An aborted
            run leaves ``main`` unprotected until ``manage.py repo`` is run.
         7. Re-run ``doit code_check`` to confirm the post-cleanup tree is valid
-        """
-        self.print_banner()
-        self.check_requirements()
-        self.gather_inputs()
 
+        Returns:
+            0 on success, 1 when configuration failed.
+        """
         # Create repository on GitHub and configure all GitHub settings
         # BEFORE cloning to avoid partial setup if GitHub operations fail.
         # CodeQL scanning is NOT set up here: it runs from the committed
@@ -880,7 +924,11 @@ To reinstall the template-sync suite later, run:
 
         # Now clone and configure locally
         self.clone_repository()
-        self.configure_placeholders()
+        try:
+            self.configure_placeholders()
+        except ConfigurationFailed as failure:
+            self.report_configuration_failure(failure)
+            return 1
         self.setup_development_environment()
 
         # The Actions event policy runs `uv run doit repo_actions_policy`, which needs
@@ -893,7 +941,7 @@ To reinstall the template-sync suite later, run:
         # can re-install it later with `bootstrap.py --sync` if desired.
         self.cleanup_template_suite()
 
-        # Apply the branch rules last, after the wizard's final push to main:
+        # Apply the branch rules last, after the final push to main:
         # the rules require signed commits and a pull request, which this
         # wizard's own pushes are not. An aborted run therefore leaves main
         # unprotected until `manage.py repo` is run (#1403).
@@ -906,6 +954,16 @@ To reinstall the template-sync suite later, run:
         self.verify_post_cleanup()
 
         self.print_manual_steps()
+        return 0
+
+    def run(self) -> None:
+        """Run the complete setup process: gather answers, then :meth:`provision`."""
+        self.print_banner()
+        self.check_requirements()
+        self.gather_inputs()
+        exit_code = self.provision()
+        if exit_code != 0:
+            sys.exit(exit_code)
 
 
 def main() -> None:

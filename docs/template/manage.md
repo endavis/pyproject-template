@@ -34,8 +34,12 @@ Creates a new GitHub repository from the template:
 2. Configures repository settings
 3. Clones locally and configures placeholders
 4. Sets up development environment (dependencies, pre-commit hooks)
-5. Configures branch protection and other GitHub settings
-6. Saves template sync state
+5. Creates the Actions event policy the dependabot workflows need
+6. Removes the template management suite, keeping the template sync state
+   (`.config/pyproject_template/settings.toml`) in the same commit
+7. Applies the branch rules, after the last push to `main`
+
+If configuration fails, the run stops there and prints the commands to finish by hand.
 
 **When to use:** You're starting a brand new project and don't have a repository yet.
 

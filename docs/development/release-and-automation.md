@@ -93,8 +93,10 @@ commitizen has an anchor version to bump from. Without one the task refuses
 and prints guidance (see [issue #448](https://github.com/endavis/pyproject-template/issues/448)).
 
 **New projects (bootstrap flow).** `tools/pyproject_template/configure.py`
-auto-seeds a `v0.0.0` tag on the root commit, so nothing else is required —
-only push it when you're ready:
+auto-seeds a `v0.0.0` tag on the root commit, so nothing else is required. The
+tag stays local: a plain `git push` does not send tags, and pushing the tag starts
+the release workflow (`release.yml` runs on every `v[0-9]+.[0-9]+.[0-9]+` tag), so push it
+only when you want that release run:
 
 ```bash
 git push origin v0.0.0

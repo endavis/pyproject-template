@@ -395,27 +395,29 @@ class SettingsManager:
         if not self.template_state.commit:
             return
 
-        settings_dir = self.root / SETTINGS_DIR
-        settings_dir.mkdir(parents=True, exist_ok=True)
-
-        data: dict[str, Any] = {
-            "template": {
-                "commit": self.template_state.commit,
-                "commit_date": self.template_state.commit_date,
-            },
-        }
-
-        settings_path = self.root / SETTINGS_FILE
-        with settings_path.open("w", encoding="utf-8") as f:
-            f.write(_toml_serialize(data))
-
-        Logger.success(f"Settings saved to {SETTINGS_FILE}")
+        write_template_state(
+            self.root, self.template_state.commit, self.template_state.commit_date or ""
+        )
 
     def update_template_state(self, commit: str, commit_date: str) -> None:
         """Update the template sync state."""
         self.template_state.commit = commit
         self.template_state.commit_date = commit_date
         self.save()
+
+
+def write_template_state(root: Path, commit: str, commit_date: str) -> None:
+    """Write the template sync record under *root*.
+
+    Needs no :class:`SettingsManager`, whose construction runs preflight checks
+    (including ``gh auth status``) that a caller who only records the template
+    commit has no use for.
+    """
+    (root / SETTINGS_DIR).mkdir(parents=True, exist_ok=True)
+    data: dict[str, Any] = {"template": {"commit": commit, "commit_date": commit_date}}
+    with (root / SETTINGS_FILE).open("w", encoding="utf-8") as f:
+        f.write(_toml_serialize(data))
+    Logger.success(f"Settings saved to {SETTINGS_FILE}")
 
 
 def get_template_commit(ref: str = "main") -> tuple[str, str] | None:

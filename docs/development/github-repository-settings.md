@@ -376,9 +376,9 @@ deployment.
 ## Code Owners
 
 The `.github/CODEOWNERS` file defines default reviewers for pull requests.
-The template sets `@username` as the owner for all paths. After creating a
-new project, update the file with the actual repository owner's GitHub
-username.
+The template sets `@username` as the owner for all paths. Configuration
+(`configure.py`, which the new-project wizard also runs) replaces it with the
+repository owner, a user or an organization, in this file only.
 
 Key ownership areas defined:
 
@@ -432,7 +432,7 @@ configuration:
 1. **Environments** -- Run `doit repo_publish_setup` to create the `testpypi` and `pypi` environments in one step
 2. **OIDC Trusted Publishers** -- Configure on PyPI and TestPyPI
 3. **Variables and secrets** -- Optionally set `CODECOV_ENABLED=true` ([Codecov opt-in](#codecov-opt-in)) and add release app credentials
-4. **CODEOWNERS** -- Replace `@username` with the actual owner
+4. **CODEOWNERS** -- Filled in with the owner by configuration; check it for a project made another way
 5. **Dependabot** -- Verify Dependabot is enabled in repository settings
 6. **Actions event policy** (public repositories) -- Automated by setup. For an existing repository, run `doit repo_actions_policy` once; without the policy auto-merge never starts. See [Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy)
 

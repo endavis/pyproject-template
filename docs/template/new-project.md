@@ -43,13 +43,28 @@ The bootstrap script (`setup_repo.py`) automates the entire setup:
    - Applied last, after the wizard's final push to `main`; if the run aborts, `main`
      stays unprotected until you run `python tools/pyproject_template/manage.py repo`
 4. **Replicates labels** from the template repository
-5. **Runs placeholder replacement** (`configure.py`)
-6. **Clones the repository** locally
-7. **Removes the template management suite** (`tools/pyproject_template/`,
+5. **Clones the repository** locally
+6. **Runs placeholder replacement** by calling `configure.py`'s `run_configure`, the
+   same code `manage.py configure` runs. The wizard has no replacement logic of its own.
+   If configuration fails, provisioning stops: nothing is committed, the suite stays, no
+   branch rules are applied, and the wizard prints the clone's path and the commands
+   to finish by hand
+7. **Installs dependencies and the pre-commit hooks**, then creates the Actions event
+   policy the dependabot workflows need
+8. **Removes the template management suite** (`tools/pyproject_template/`,
    `docs/template/`, `bootstrap.py`) so your consumer project owns a clean
-   tree. If you later want ongoing template sync, reinstall the suite with
+   tree, and keeps `.config/pyproject_template/settings.toml`: the template commit and
+   date the project was made from, written into the same commit as the removal. If you
+   later want ongoing template sync, reinstall the suite with
    `bootstrap.py --sync` (see [Keeping Up to Date](updates.md)).
-8. **Prints next steps** checklist
+9. **Applies the branch rules**, after the last push to `main`
+10. **Prints next steps** checklist, including `uv run doit repo_publish_setup`
+    (publishing uses OIDC trusted publishers, so no token secret is needed)
+
+`python tools/pyproject_template/manage.py create` runs the same sequence.
+
+The wizard seeds a local `v0.0.0` baseline tag on the root commit and does not push it:
+pushing it starts the release workflow, which runs on every `v*.*.*` tag.
 
 ### Requirements
 
@@ -208,7 +223,9 @@ uv run doit template_clean --all
 ```
 
 This deletes `tools/pyproject_template/`, `docs/template/` and `bootstrap.py` —
-the template's own management code, which a new project does not use.
+the template's own management code, which a new project does not use. The automated
+setup also leaves `.config/pyproject_template/settings.toml` (the template commit the
+project was made from); `template_clean --all` deletes that directory too.
 
 Keeping it costs nothing measurable: `pyproject.toml` omits
 `tools/pyproject_template/*` from the coverage gate, `docs/template/` is
