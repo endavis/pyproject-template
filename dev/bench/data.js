@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797769860103,
+  "lastUpdate": 1797770133295,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29264,6 +29264,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9347147862579436e-7",
             "extra": "mean: 2.1234700295330584 usec\nrounds: 49095"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "702b4e101369f2e49d560bb0859eed1f4fe392b4",
+          "message": "fix: define the shell operator set once in the command hook (merges PR #1435, addresses #1424)\n\nThe hook bound _SHELL_OPERATORS twice; the later definition silently\nreplaced the earlier one. Remove the unused first definition and make the\nenvironment-dump check end its argument list at a redirect itself, so\n`env > file`, `env 2>&1` and `printenv >> file` are blocked while\n`env VAR=x make > file` stays allowed. Add matrix rows and a test that\nfails when a module-level name in the hook is bound twice.\n\nAddresses #1424\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:34:40Z",
+          "tree_id": "fe14e23fc9c2071bba13a55a785a6f8b132d18ab",
+          "url": "https://github.com/endavis/pyproject-template/commit/702b4e101369f2e49d560bb0859eed1f4fe392b4"
+        },
+        "date": 1797770130824,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8311035.710195006,
+            "unit": "iter/sec",
+            "range": "stddev: 1.206565229091048e-8",
+            "extra": "mean: 120.32194721210462 nsec\nrounds: 85815"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8395862.06361327,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0369826082098727e-8",
+            "extra": "mean: 119.10629217384223 nsec\nrounds: 88324"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5724026.096850912,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3960382671227828e-8",
+            "extra": "mean: 174.70220838967745 nsec\nrounds: 58717"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2121882.679526323,
+            "unit": "iter/sec",
+            "range": "stddev: 4.969885941444552e-8",
+            "extra": "mean: 471.2795903604031 nsec\nrounds: 187547"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 507185.6242833797,
+            "unit": "iter/sec",
+            "range": "stddev: 1.342768638436324e-7",
+            "extra": "mean: 1.9716647162721437 usec\nrounds: 53784"
           }
         ]
       }
