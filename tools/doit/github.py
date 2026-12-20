@@ -112,6 +112,8 @@ def _issue_title_pattern(issue_type: str) -> re.Pattern[str]:
 # request is part of a stack and must be merged using the asynchronous merge
 # REST API." ``doit pr_merge`` does not support stacks (#847, #853).
 _STACKED_PR_MARKER = "part of a stack"
+# GitHub's wording when --match-head-commit no longer matches the PR head (#1458).
+_HEAD_MOVED_MARKERS = ("head branch was modified", "expected head sha")
 
 
 def _is_transient_gh_error(stderr: str) -> str | None:
@@ -291,6 +293,60 @@ def _get_editor() -> str:
     return os.environ.get("EDITOR", os.environ.get("VISUAL", "vi"))
 
 
+_FENCE_OPEN = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+
+
+def _strip_editor_comments(content: str) -> str:
+    """Drop the editor's comment lines and HTML comments, keeping fenced code intact.
+
+    Outside a fenced code block, a line starting with a single ``#`` (``##`` headers
+    stay) and every ``<!-- ... -->`` comment are removed, then blank runs collapse.
+    Inside a fence (backticks or tildes, optionally indented, closed by the same
+    character at least as long and nothing else) every line is kept as written, an
+    unclosed fence running to the end (#1458). A comment opened outside a fence runs
+    to its ``-->`` even across a fence line, as an HTML comment does in Markdown.
+
+    Args:
+        content: The text read back from the editor
+
+    Returns:
+        The text without comments, stripped
+    """
+    kept: list[str] = []
+    fence: str | None = None  # the opening fence run, while inside one
+    in_comment = False  # inside an HTML comment opened on an earlier line
+    for line in content.split("\n"):
+        if fence is not None:
+            kept.append(line)
+            close = re.match(r"^\s*(" + re.escape(fence[0]) + r"+)\s*$", line)
+            if close and len(close.group(1)) >= len(fence):
+                fence = None
+            continue
+        if in_comment:
+            end = line.find("-->")
+            if end == -1:
+                continue
+            line = line[end + 3 :]
+            in_comment = False
+        opened = _FENCE_OPEN.match(line)
+        if opened:
+            fence = opened.group(1)
+            kept.append(line)
+            continue
+        # Remove HTML comments on this line; an unclosed one runs on to later lines.
+        line = re.sub(r"<!--.*?-->", "", line)
+        start = line.find("<!--")
+        if start != -1:
+            line = line[:start]
+            in_comment = True
+        stripped = line.strip()
+        if stripped.startswith("#") and not stripped.startswith("##"):
+            continue  # Skip comment lines but keep ## headers
+        kept.append(line)
+
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
 def _open_editor_with_template(template: str, suffix: str = ".md") -> str | None:
     """Open editor with template and return the edited content.
 
@@ -322,23 +378,7 @@ def _open_editor_with_template(template: str, suffix: str = ".md") -> str | None
         with open(temp_path, encoding="utf-8") as f:
             content = f.read()
 
-        # Remove comment lines (starting with #) and HTML comments
-        lines = []
-        for line in content.split("\n"):
-            stripped = line.strip()
-            if stripped.startswith("#") and not stripped.startswith("##"):
-                continue  # Skip comment lines but keep ## headers
-            lines.append(line)
-
-        edited = "\n".join(lines)
-
-        # Remove HTML comments <!-- ... -->
-        edited = re.sub(r"<!--.*?-->", "", edited, flags=re.DOTALL)
-
-        # Clean up extra blank lines
-        edited = re.sub(r"\n{3,}", "\n\n", edited).strip()
-
-        return edited
+        return _strip_editor_comments(content)
 
     finally:
         # Clean up temp file
@@ -1194,7 +1234,7 @@ def _get_pr_info(pr_number: str | None, console: "ConsoleType") -> dict[str, Any
         "pr",
         "view",
         "--json",
-        "number,title,body,state,baseRefName,headRefName,isCrossRepository",
+        "number,title,body,state,baseRefName,headRefName,headRefOid,isCrossRepository",
     ]
     if pr_number:
         cmd.append(pr_number)
@@ -1249,6 +1289,9 @@ def _extract_linked_issues(body: str) -> list[str]:
     seen: set[str] = set()
     result: list[str] = []
 
+    # HTML comments hide text: the PR template's own hint is one. An unclosed
+    # `<!--` hides the rest of the body, as Markdown renders it (#1458).
+    body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.DOTALL)
     pattern = r"^Addresses\s+#(\d+)"
     for match in re.finditer(pattern, body, re.MULTILINE):
         issue = match.group(1)
@@ -1657,6 +1700,11 @@ def task_pr_merge() -> dict[str, Any]:
             "--subject",
             merge_subject,
         ]
+        # Merge only the commit that was read: a push after the read must not land
+        # unreviewed (#1458). Without the oid (an older payload) the option is left out.
+        head_oid = pr_info.get("headRefOid") or ""
+        if head_oid:
+            cmd += ["--match-head-commit", head_oid]
         # gh's --delete-branch checks out the base branch in the checkout that
         # holds the PR's branch, then deletes the branch. In a linked worktree git
         # refuses that checkout while the base is checked out anywhere else, and
@@ -1705,7 +1753,16 @@ def task_pr_merge() -> dict[str, Any]:
             console.print("[red]Failed to merge PR.[/red]")
             if e.stderr:
                 console.print(verbatim(e.stderr, "red"))
-            if _STACKED_PR_MARKER in (e.stderr or "").lower():
+            stderr_lower = (e.stderr or "").lower()
+            if any(marker in stderr_lower for marker in _HEAD_MOVED_MARKERS):
+                console.print(
+                    "[yellow]The PR head moved after it was read, so nothing was merged.[/yellow]"
+                )
+                console.print(
+                    "[yellow]Look at the new commits on the PR, then run "
+                    "`doit pr_merge` again.[/yellow]"
+                )
+            if _STACKED_PR_MARKER in stderr_lower:
                 console.print(
                     "[yellow]This PR is part of a GitHub stack, which doit pr_merge does not "
                     "support.[/yellow]"

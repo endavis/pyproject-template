@@ -501,7 +501,7 @@ doit pr_merge --auto-close
 
 1. **Checks the base branch** - Refuses a PR that does not target the default branch, so nothing merges into another branch
 2. **Validates PR title** - Ensures the title follows conventional commit format (`<type>: <subject>`)
-3. **Extracts linked issues** - Parses PR body for `addresses #XX`
+3. **Extracts linked issues** - Parses the PR body for `Addresses #XX` lines (see [Linking Issues in PRs](#linking-issues-in-prs))
 4. **Formats merge commit** - Creates a standardized commit message with PR and issue references
 5. **Squash merges** - Uses squash merge to maintain clean history
 6. **Deletes branch** - Removes the source branch after merge (default behavior)
@@ -526,14 +526,20 @@ refactor: extract helper functions (merges PR #105, addresses #50)
 
 ### Linking Issues in PRs
 
-In your PR body, use the `Addresses` keyword to link issues:
+In your PR body, link each issue with a line that starts with `Addresses #N`. This section is the one description of the rule; `doit pr_merge` and the Validate Issue Link check of `pr-checks.yml` apply it the same way.
 
 | Keyword | Effect | Use When |
 |---------|--------|----------|
 | `Addresses #XX` | Included as `addresses #XX` in merge commit | PR relates to the issue |
 
 > [!NOTE]
-> The `Addresses #XX` keyword is case-sensitive and must be placed at the start of a line to be correctly parsed by `doit pr_merge`. Mid-sentence references or different capitalizations are ignored to prevent misattribution.
+> The form is a line that starts with `Addresses #N`: capital A, nothing before it on the line. Write one such line per issue; a body may have several.
+>
+> - HTML comments are ignored by both `doit pr_merge` and the PR check, so the `Addresses #(issue)` placeholder in the PR template links nothing until you fill it in. An unclosed `<!--` hides the rest of the body.
+> - Text inside a code block is still matched (by design; `TestExtractLinkedIssues` records it).
+> - Other forms are not found by `doit pr_merge`: lowercase `addresses #N`, a mid-sentence `This PR Addresses #N`, a bare `#N`, `Closes`/`Fixes`/`Part of #N`, `Addresses: #N`. The PR check rejects them too, and its failure message names the near miss it sees.
+> - Only the first number on a line counts: `Addresses #1, #2` links `#1`. Put each issue on its own line.
+> - The check's only exemptions are PRs from a `release/v*` branch and PRs opened by `dependabot[bot]`.
 
 **Example PR body:**
 ```markdown
