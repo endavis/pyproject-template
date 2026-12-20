@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797776059543,
+  "lastUpdate": 1797776387573,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30267,6 +30267,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.533557975135557e-7",
             "extra": "mean: 1.9652474090224377 usec\nrounds: 54574"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "687bf710ed1758fae2d8450497339fe17b80402d",
+          "message": "fix: let the piped new-project command read its answers from the terminal (merges PR #1475, addresses #1450)\n\nWhen stdin is not a terminal, bootstrap.py now reopens fd 0 from /dev/tty\nbefore anything is downloaded. With no terminal, or on Windows, it stops\nwith a message to download the script and run it. --sync is unchanged.\nThe pages that show the command say what to do when piping cannot work.\n\nAddresses #1450\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:18:58Z",
+          "tree_id": "0ee279cccc61e53673681070223ec32ef43b44d8",
+          "url": "https://github.com/endavis/pyproject-template/commit/687bf710ed1758fae2d8450497339fe17b80402d"
+        },
+        "date": 1797776385947,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 16741762.082610473,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2195305861330082e-8",
+            "extra": "mean: 59.73086913226963 nsec\nrounds: 166695"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 16143434.414296703,
+            "unit": "iter/sec",
+            "range": "stddev: 3.6339345907936144e-8",
+            "extra": "mean: 61.94468750183636 nsec\nrounds: 170097"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 12496879.843684487,
+            "unit": "iter/sec",
+            "range": "stddev: 9.738576369579082e-9",
+            "extra": "mean: 80.01997398617603 nsec\nrounds: 128009"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4381903.801055306,
+            "unit": "iter/sec",
+            "range": "stddev: 2.0899950961322007e-8",
+            "extra": "mean: 228.2113084634965 nsec\nrounds: 48064"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 876045.6243196565,
+            "unit": "iter/sec",
+            "range": "stddev: 1.373932973262095e-7",
+            "extra": "mean: 1.1414930595385453 usec\nrounds: 91017"
           }
         ]
       }
