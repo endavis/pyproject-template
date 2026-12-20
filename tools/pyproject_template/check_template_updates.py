@@ -54,6 +54,7 @@ from three_way import (  # noqa: E402,F401  # re-exported: callers use ctu.<name
     _map_to_project,
     _template_files,
     classify,
+    prepare_trees,
     print_three_way,
     removed_from_archives,
 )
@@ -712,18 +713,44 @@ def _report_three_way(
 ) -> None:
     """Group the differences by who changed them and print the report."""
     Logger.header("Comparing the recorded template version, the new one and your project")
+    package = _detect_project_package(project_root)
+    excludes = load_sync_excludes(project_root)
+    old_root, new_root = old_dir, template_dir
+    shed: frozenset[str] = frozenset()
+    try:
+        prepared = prepare_trees(
+            project_root,
+            old_dir,
+            template_dir,
+            template_dir.parent / "compare",
+            package=package,
+            excludes=excludes,
+        )
+    except OSError as e:
+        Logger.warning(
+            f"Could not configure the template copies ({e}); comparing them as they are."
+        )
+    else:
+        old_root, new_root, shed = prepared.old_root, prepared.new_root, prepared.shed
+        if prepared.missing:
+            Logger.warning(
+                "Could not tell how your project was configured for: "
+                f"{', '.join(prepared.missing)}. The template's placeholder is kept for "
+                "them, so files that use them show as changed in your project."
+            )
     result = classify(
         project_root,
-        old_dir,
-        template_dir,
-        package=_detect_project_package(project_root),
-        excludes=load_sync_excludes(project_root),
+        old_root,
+        new_root,
+        package=package,
+        excludes=excludes,
+        shed=shed,
     )
     print_three_way(
         result,
         project_root=project_root,
-        old_root=old_dir,
-        new_root=template_dir,
+        old_root=old_root,
+        new_root=new_root,
         old_commit=since_commit,
         new_commit=extracted_template_commit(template_dir),
         show_project_changes=show_project_changes,

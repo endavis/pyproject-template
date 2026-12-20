@@ -92,11 +92,21 @@ recorded commit, or when the old archive cannot be downloaded, it prints the rea
 plain report. `--no-three-way` selects the plain report. The old tree is kept at
 `tmp/extracted/compare/old/` and is removed with the rest of `tmp/extracted` by the next check.
 
-**Limit for now:** the two trees are not yet configured for your project, so they still hold the
-template's placeholders. A file that configuration rewrote is therefore listed as changed in your
-project or in both even if the template did not touch it. Configuring the trees, and making this
-report the default, follow in later changes of #1488. A ref older than the recorded commit reports
-the changes backwards; the header names both commits. See
+Before comparing, both trees are configured with your project's values and given the cleanup edits
+your project went through (`cleanup --setup` or `--all`), so a placeholder your project replaced is
+not a difference. The values come from `.config/pyproject_template/configured.toml` (see
+[Configured Values File](#configured-values-file)), and each one it lacks is inferred from your
+files: `pyproject.toml`, `mkdocs.yml`, `.github/SECURITY.md` and the git remote. A value that
+cannot be found keeps the template's placeholder and the check names it. The raw download that
+you review stays unchanged; the configured trees are `tmp/extracted/compare/old/` and
+`compare/new/`. `docs/TABLE_OF_CONTENTS.md` and `.config/pyproject_template/` are never
+reported, and a path your cleanup deleted is silent when your project lacks it.
+
+**Limits:** `pyproject.toml` counts as equal when only the order of string lists and trailing
+`.0` parts of versions differ, which is what `pyproject-fmt` changes. The new-project wizard also
+runs ruff over the project, which can rewrite a few Python files, and those stay listed as
+changed in your project. The default for `check` follows in a later change of #1488. A ref older than
+the recorded commit reports the changes backwards; the header names both commits. See
 [ADR-9035](../decisions/9035-the-recorded-template-commit-is-the-base-of-a-three-way-sync-check.md).
 
 #### Excluding upstream files from drift checks
@@ -291,6 +301,28 @@ commit_date = "2025-01-15"
 ```
 
 This tracks which template commit your project was last synced with.
+
+### Configured Values File
+
+`configure` writes `.config/pyproject_template/configured.toml` the first time it configures a
+project (a later run replaces nothing, so it does not rewrite the file):
+
+```toml
+project_name = "My Tool"
+package_name = "my_tool"
+pypi_name = "my-tool"
+description = "..."
+author_name = "..."
+author_email = "..."
+maintainer_email = "..."
+github_user = "..."
+github_repo = "..."
+```
+
+`check --three-way` uses it to configure the template the way your project was configured. Commit
+it, and edit it by hand if you rename the project. It is a file of its own so that `settings.toml`
+is never rewritten. A missing, unreadable or partly filled file is not an error: each missing
+value is inferred from your files. Cleanup keeps the file.
 
 ## CLI Options
 

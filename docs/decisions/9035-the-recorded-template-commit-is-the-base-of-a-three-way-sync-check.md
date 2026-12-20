@@ -28,7 +28,10 @@ Accepted
 6. **`--three-way` and `--no-three-way` both exist, and `run_check_updates` keeps `three_way=False`,** so Python callers see no change.
 7. **A change the admin skips is listed once.** After `sync` records the new commit, a template change the project did not adopt is "changed in the project only" and is not listed again. `--no-three-way` still lists it.
 
-This ADR describes the first change of #1488: the option, behind a flag. The trees are compared as downloaded, with the template's placeholders, so a file that configuration rewrote is listed as changed in the project or in both. Configuring both trees for the project and making the comparison the default follow in later changes of #1488, which extend this ADR.
+8. **Both trees are configured for the project before they are compared.** Configuration's file edits are one function, `configure_files(root, values, ...)`, which `run_configure` calls too. The check applies it, and the edits of `cleanup --setup` or `--all` (`edit_files_for_cleanup`), to copies at `tmp/extracted/compare/old/` and `compare/new/`. It never configures the reviewed extract, deletes nothing in the copies, drops symlinks from them and never regenerates the table of contents, which would run a downloaded script. Paths the cleanup deleted are silent when the project lacks them. `pyproject.toml` counts as equal when only list order and trailing `.0` parts differ.
+9. **The values are recorded in `.config/pyproject_template/configured.toml`,** written by the first configuration only, and each value it lacks is inferred from the project's files. The file is separate from `settings.toml` because that file is the project's own: rewriting it would drop its comments and replace it when it does not parse, and `[project]` in it outranks `pyproject.toml` in `SettingsManager`.
+
+This ADR describes the first two changes of #1488: the option, then the configured trees. Making the comparison the default follows in a later change of #1488, which extends this ADR.
 
 ## Rationale
 
@@ -38,7 +41,8 @@ With the old version the check can say who changed a file. Only the recorded com
 
 - A new module, `three_way.py`, joins the template suite. It ships with `bootstrap.py` and is removed by cleanup like the rest.
 - The old tree adds one archive download to a three-way check.
-- Until the trees are configured, the report overstates changes in files that configuration rewrote.
+- A new file, `configured.toml`, is part of the project and is committed. A project configured before it existed has none, and its values are inferred; a value that cannot be found keeps the template's placeholder and is named.
+- The wizard's ruff pass can rewrite a few Python files, which stay listed as changed in the project.
 - A ref older than the recorded commit reports the changes backwards; the header names both commits.
 
 ## Related Issues
@@ -51,5 +55,6 @@ With the old version the check can say who changed a file. Only the recorded com
 - [Template Manager](../template/manage.md) — the `--three-way` option
 - [Keeping Up to Date](../template/updates.md) — the groups
 - [Consumer Notes](../template/consumer-notes.md) — the behaviour note
+- [Configured Values File](../template/manage.md#configured-values-file) — what is recorded and how it is used
 - [ADR-9020](9020-a-template-version-is-a-commit-sha.md) — the recorded commit
 - [ADR-9026](9026-doc-scanning-tests-honor-sync-excludetoml-and-discover-markdown-via-git.md) — the exclusion rule the report shares

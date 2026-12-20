@@ -172,9 +172,10 @@ That is the same identity `bootstrap.py` pins, so the SHA it prints can be passe
 
 `--three-way` compares the template at the commit recorded at your last sync, the template being
 checked and your project (`--no-three-way` keeps the plain report; `--show-project-changes` lists
-the files only your project changed). The trees are not yet configured for your project, so a file
-that configuration rewrote shows as changed in your project or in both. Configuring them and making
-the report the default follow in later changes of #1488.
+the files only your project changed). Both trees are first configured with your project's values
+(`.config/pyproject_template/configured.toml`, else inferred from your files) and given the cleanup
+edits your project went through, so a placeholder your project replaced is not a difference. The
+report becoming the default follows in a later change of #1488.
 
 `--skip-changelog` and `--keep-template` are not exposed: `manage.py` already sets both, keeping the
 downloaded template so you can run your own diffs and not opening an editor mid-run.

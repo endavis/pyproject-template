@@ -420,6 +420,76 @@ def write_template_state(root: Path, commit: str, commit_date: str) -> None:
     Logger.success(f"Settings saved to {SETTINGS_FILE}")
 
 
+# The values ``configure`` replaced the template's placeholders with, in a file of their
+# own: ``settings.toml`` is the project's, and rewriting it would drop its comments (#1488).
+CONFIGURED_FILE = SETTINGS_DIR / "configured.toml"
+CONFIGURED_KEYS: tuple[str, ...] = (
+    "project_name",
+    "package_name",
+    "pypi_name",
+    "description",
+    "author_name",
+    "author_email",
+    "maintainer_email",
+    "github_user",
+    "github_repo",
+)
+_CONFIGURED_HEADER = (
+    "# Written by the template's configure step, on the first configuration only.\n"
+    "# It records the values the template's placeholders were replaced with, so that\n"
+    "# `manage.py check` can configure a copy of the template the same way.\n"
+    "# Commit it. If you rename the project, update the values here by hand.\n"
+)
+
+
+def _toml_string(value: str) -> str:
+    """Return *value* as a TOML basic string that parses back to the same text."""
+    out: list[str] = []
+    for char in value:
+        if char == "\\":
+            out.append("\\\\")
+        elif char == '"':
+            out.append('\\"')
+        elif char == "\n":
+            out.append("\\n")
+        elif char == "\r":
+            out.append("\\r")
+        elif char == "\t":
+            out.append("\\t")
+        elif ord(char) < 0x20 or ord(char) == 0x7F:
+            out.append(f"\\u{ord(char):04x}")
+        else:
+            out.append(char)
+    return '"' + "".join(out) + '"'
+
+
+def read_configured_values(root: Path) -> dict[str, str]:
+    """Return the recorded values under *root*.
+
+    A missing, unreadable or unparsable file reads as empty, and a value that is not
+    a string is skipped, so the caller infers each missing value.
+    """
+    try:
+        with (root / CONFIGURED_FILE).open("rb") as f:
+            data = tomllib.load(f)
+    except (tomllib.TOMLDecodeError, OSError, UnicodeDecodeError):
+        return {}
+    return {key: data[key] for key in CONFIGURED_KEYS if isinstance(data.get(key), str)}
+
+
+def write_configured_values(root: Path, values: dict[str, str]) -> None:
+    """Record *values* in ``configured.toml`` under *root*, as UTF-8 with ``\\n`` endings.
+
+    Prints nothing: the configuration output is unchanged by the record.
+    """
+    lines = [_CONFIGURED_HEADER]
+    lines += [f"{key} = {_toml_string(values[key])}\n" for key in CONFIGURED_KEYS if key in values]
+    path = root / CONFIGURED_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as f:
+        f.write("".join(lines))
+
+
 def get_template_commit(ref: str = "main") -> tuple[str, str] | None:
     """Fetch commit info for *ref* -- a tag, branch or SHA -- from the template.
 
