@@ -126,9 +126,13 @@ and the draft that flipped it to `BLOCK` was wrong.
   cost of a subtle mistake in it is higher than the cost of the false positives it produces. The
   hook is the entry file `tools/hooks/ai/block-dangerous-commands.py`, which every host still
   starts, plus the parts in `tools/hooks/ai/command_hook/` beside it (#1489). The parts hold the
-  lexer, the shared command reader and the payload readers; the entry file keeps what tests patch
-  on it (`get_current_branch`, `_envrc_example_modified`, `_parse_input`, `_PAYLOAD_CWD`,
-  `_PATCH_READ_LIMIT`), `SECRET_ENV_PATTERNS`, `check_command` and the host contracts.
+  lexer, the shared command reader, the payload readers and the rule categories: protected
+  files (`env_files.py`), git (`git_rules.py`), GitHub (`github_rules.py`), destructive commands
+  (`destructive.py`), process kills (`processes.py`) and secret exposure (`exposure.py`). The entry
+  file keeps what tests patch on it (`get_current_branch`, `_envrc_example_modified`,
+  `_parse_input`, `_PAYLOAD_CWD`, `_PATCH_READ_LIMIT`), `SECRET_ENV_PATTERNS`, `check_command` and
+  the host contracts. It passes the pieces a rule needs from it as arguments (`branch_at`,
+  `is_secret_name`, the start directory), so a patch on the entry file still reaches the rule.
 - **A part that cannot load denies.** The entry file loads the parts in one `try` that also binds
   the names it takes from them, so a missing, unreadable, empty, truncated or raising part ends in
   `_fail_closed`: both deny keys on stdout, a message on stderr and exit 2. The reason names the
@@ -136,14 +140,15 @@ and the draft that flipped it to `BLOCK` was wrong.
   without the directory denies every command and edit it receives. The parts import only from the
   parts above them and use no `global` statement.
 - **Two limits, both in a test.** A test counts the lines (`len(text.splitlines())`, read as UTF-8)
-  of the entry file and of every part. `HOOK_FILE_LINE_LIMIT = 3900` applies to each file, so no
+  of the entry file and of every part. `HOOK_FILE_LINE_LIMIT = 2400` applies to each file, so no
   part becomes the new single file; `HOOK_LINE_LIMIT = 5800` applies to all of them together. The
   total rose from 5400 because the split adds module headers, imports, the name bindings and the
   loader, about 370 lines. The limits are the present sizes rounded up. They are not targets. When
   the hook goes over, the failure says what this record asks: make something smaller or remove
   something first, or raise the limit in the same change with the reason written here. The test also
   requires this record to contain both limits as written, so a raise cannot skip the record. The
-  per-file limit is lowered as more rules move into parts.
+  per-file limit was lowered from 3900 to 2400 once the rule categories moved into parts, and
+  is lowered again as more rules move.
 - **The size test is template-owned.** The hook ships to projects, and a project may extend it. The
   file survives configuration, but the limit is the template maintainers' budget, so the test is
   listed in `TEMPLATE_OWNED_TEST_FILES` and a project that extends the hook does not fail CI on it.

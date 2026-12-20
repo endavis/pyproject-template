@@ -235,7 +235,7 @@ git merge feature "
 | File | Description |
 |------|-------------|
 | [`block-dangerous-commands.py`](../../../tools/hooks/ai/block-dangerous-commands.py) | The hook's entry file, the one every host starts (shared by Claude, Copilot, Codex, and Antigravity). It loads the parts below and holds the rules, `check_command` and the host contracts |
-| [`command_hook/`](../../../tools/hooks/ai/command_hook/__init__.py) | The parts the entry file loads: `lexer.py` (tokens, operators, redirects, comments), `commands.py` (the shared reader of a tokenised command) and `payloads.py` (wrapper, heredoc and substitution payloads). Take the directory together with the entry file, from the same template version |
+| [`command_hook/`](../../../tools/hooks/ai/command_hook/__init__.py) | The parts the entry file loads: `lexer.py` (tokens, operators, redirects, comments), `commands.py` (the shared reader of a tokenised command), `payloads.py` (wrapper, heredoc and substitution payloads) and the rule categories `env_files.py` (protected files), `git_rules.py`, `github_rules.py`, `destructive.py`, `processes.py` and `exposure.py`. Take the directory together with the entry file, from the same template version |
 | [`block-dangerous-commands.sh`](../../../tools/hooks/ai/block-dangerous-commands.sh) | Fail-closed launcher that starts the hook for all four hosts (Claude, Codex, Copilot, Antigravity) |
 | [`template-update-check.py`](../../../tools/hooks/ai/template-update-check.py) | Session-start hook that reports when the project is behind pyproject-template (see [Template Update Notice](#template-update-notice)) |
 | [`tests/test_hook_dangerous_command_matrix.py`](../../../tests/test_hook_dangerous_command_matrix.py) | The block/allow matrix — 134 cases plus subprocess smoke tests |
@@ -761,6 +761,7 @@ These commands should use `doit` wrappers or require user approval:
 | `gh pr merge` | `doit pr_merge` | Enforces merge commit format: `<type>: <subject> (merges PR #XX, addresses #YY)` |
 | `uv add` | User runs manually | Dependencies require human approval - suggest package, let user run command |
 | `doit release_create*` | User runs manually | Releases require human approval - AI can help prepare but not execute |
+| `doit release_tag` | User runs manually | Releases are for a person; tagging is part of one |
 | `git push` of a version tag (`v<digit>...`, also `refs/tags/v...`, `tag v...`), `git push --tags`, `--follow-tags`, `--mirror` | User runs manually | Releasing is for a person; ask the user to run `doit release_create` |
 | `gh release create` (alias `gh release new`) | User runs manually | Same |
 | `gh workflow run` for the release or TestPyPI workflow (file name, path or workflow name) | User runs manually | Same |
@@ -894,7 +895,11 @@ Edit ~/.bashrc
 
 Edit `tools/hooks/ai/block-dangerous-commands.py`. Tokenising lives in
 `tools/hooks/ai/command_hook/lexer.py`, reading a command's words in `commands.py` and heredoc and
-substitution payloads in `payloads.py`; the entry file takes their names from there.
+substitution payloads in `payloads.py`. Each rule category has its own part: protected files in
+`env_files.py`, git in `git_rules.py`, GitHub in `github_rules.py`, destructive commands (and the
+flags and sequences below) in `destructive.py`, process kills in `processes.py` and secret exposure
+in `exposure.py`. The entry file takes their names from there. `PROTECTED_BRANCHES` is in
+`git_rules.py`.
 
 ```python
 # Add a new always-blocked flag

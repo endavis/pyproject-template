@@ -366,3 +366,13 @@ def _command_start_indices(tokens: list[str]) -> list[int]:
 # it. This check skips the operator and its target (#1007, gap 4); the env dump
 # check instead ends its argument list at one.
 _REDIRECT_TOKEN_RE = re.compile(r"^[12]?(?:>>|>|&>)")
+
+
+def _args_until_operator(tokens: list[str], start: int) -> list[str]:
+    """Return the tokens from *start* up to the next shell operator."""
+    end = len(tokens)
+    for j in range(start, len(tokens)):
+        if tokens[j] in _SHELL_OPERATORS:
+            end = j
+            break
+    return tokens[start:end]
