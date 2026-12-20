@@ -62,6 +62,7 @@ def _run_bash(
         env=full_env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
         cwd=tmp_path,
     )
@@ -316,6 +317,7 @@ def _blocked_comment(tmp_path: Path, disable: str, unlabel: str) -> str:
         [str(NODE), str(tmp_path / "harness.js"), str(tmp_path / "cfg.json")],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
         cwd=tmp_path,
     )
@@ -403,6 +405,7 @@ def _griffe_step(tmp_path: Path, *, breaking: bool, base_ref: str) -> dict[str, 
         cwd=repo,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     outputs = dict(
@@ -527,6 +530,7 @@ def _run_report(
         [NODE, str(tmp_path / "harness.js"), str(tmp_path / "cfg.json")],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
         cwd=tmp_path,
     )
