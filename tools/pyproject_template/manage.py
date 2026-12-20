@@ -472,7 +472,9 @@ def action_check_updates(
         info = get_template_commit(reviewed_commit)
         commit_date = info[1] if info and info[1] else "unknown"
         commit_file = template_dir / TEMPLATE_COMMIT_FILE
-        commit_file.write_text(f"{reviewed_commit}\n{commit_date}\n", encoding="utf-8")
+        commit_file.write_text(
+            f"{reviewed_commit}\n{commit_date}\n", encoding="utf-8", newline="\n"
+        )
         print()
         Logger.info("After reviewing changes, use option [5] to mark as synced.")
     elif template_dir and not reviewed_commit and not dry_run:

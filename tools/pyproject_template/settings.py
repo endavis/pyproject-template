@@ -415,7 +415,7 @@ def write_template_state(root: Path, commit: str, commit_date: str) -> None:
     """
     (root / SETTINGS_DIR).mkdir(parents=True, exist_ok=True)
     data: dict[str, Any] = {"template": {"commit": commit, "commit_date": commit_date}}
-    with (root / SETTINGS_FILE).open("w", encoding="utf-8") as f:
+    with (root / SETTINGS_FILE).open("w", encoding="utf-8", newline="\n") as f:
         f.write(_toml_serialize(data))
     Logger.success(f"Settings saved to {SETTINGS_FILE}")
 

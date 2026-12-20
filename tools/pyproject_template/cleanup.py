@@ -357,7 +357,7 @@ def update_mkdocs_nav(root: Path | None = None, dry_run: bool = False) -> bool:
         return True
 
     new_content = re.sub(pattern, "", content)
-    mkdocs_file.write_text(new_content, encoding="utf-8")
+    mkdocs_file.write_text(new_content, encoding="utf-8", newline="\n")
     Logger.success("Removed Template section from mkdocs.yml")
     return True
 
@@ -605,7 +605,7 @@ def scrub_template_references(root: Path | None = None, dry_run: bool = False) -
         if dry_run:
             Logger.info(f"Would scrub template-only references in {target}")
         else:
-            path.write_text(new_content, encoding="utf-8")
+            path.write_text(new_content, encoding="utf-8", newline="\n")
             Logger.success(f"Removed template-only references from {target}")
         changed.append(path)
 

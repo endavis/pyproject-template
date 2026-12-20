@@ -25,6 +25,7 @@ from utils import (  # noqa: E402  # sys.path is set up above
     get_first_author,
     get_first_maintainer,
     get_git_config,
+    is_template_changelog_state,
     load_toml_file,
     parse_github_url,
     prompt,
@@ -287,6 +288,9 @@ def run_configure(
         Logger.error("Please run this script from the project root directory.")
         return 1
 
+    # Decided before any replacement rewrites [project].name (#1447).
+    reset_template_changelog = is_template_changelog_state(Path.cwd())
+
     if defaults is None:
         defaults = load_defaults(Path("pyproject.toml"))
 
@@ -482,9 +486,13 @@ def run_configure(
         print("  ✓ Installing README.template.md as README.md")
         consumer_readme.replace(Path("README.md"))
 
-    # Start the project's own release history (#1315).
-    print("  ✓ Resetting CHANGELOG.md")
-    reset_changelog(Path.cwd())
+    # Start the project's own release history (#1315), but only from the
+    # template's changelog: a configured project keeps its own (#1447).
+    if reset_template_changelog:
+        print("  ✓ Resetting CHANGELOG.md")
+        reset_changelog(Path.cwd())
+    else:
+        print("  ✓ Keeping CHANGELOG.md (project already configured)")
 
     # CODEOWNERS lists the owner as `@username`. That token is replaced in this
     # one file only: a global `username` mapping would rewrite code and prose
@@ -569,17 +577,23 @@ def run_configure(
     Logger.success("Configuration complete!")
     if show_next_steps:
         Logger.header("Next Steps")
-        print("1. Review the changes: git diff")
-        print("2. Initialize git repository: git init")
-        print("3. Install dependencies: uv sync --all-extras --dev")
-        print("4. Install pre-commit hooks: uv run doit pre_commit_install")
-        # The bootstrap wizard (setup_repo.py) runs this automatically. The manual
-        # route has to be told, or the project keeps a template management suite it
-        # does not use (#731).
-        print("5. Remove the template suite: uv run doit template_clean --all")
-        print("6. Run tests: uv run pytest")
-        print("7. Cut a prerelease (if desired): uv run doit release_create --prerelease=alpha")
-        print("8. Start coding!")
+        steps = ["Review the changes: git diff"]
+        # A `.git` file (worktree) counts as a repository too (#1447).
+        if not Path(".git").exists():
+            steps.append("Initialize git repository: git init")
+        steps += [
+            "Install dependencies: uv sync --all-extras --dev",
+            "Install pre-commit hooks: uv run doit pre_commit_install",
+            # The bootstrap wizard (setup_repo.py) runs this automatically. The manual
+            # route has to be told, or the project keeps a template management suite it
+            # does not use (#731).
+            "Remove the template suite: uv run doit template_clean --all",
+            "Run tests: uv run pytest",
+            "Cut a prerelease (if desired): uv run doit release_create --prerelease=alpha",
+            "Start coding!",
+        ]
+        for number, step in enumerate(steps, start=1):
+            print(f"{number}. {step}")
         print("━" * 60)
 
         if find_backup_pyproject() is not None:

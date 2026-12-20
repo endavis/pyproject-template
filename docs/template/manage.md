@@ -52,6 +52,8 @@ Re-runs the configuration script to update placeholders:
 - GitHub user/repo
 - Description
 
+Re-running it on an already configured project keeps your `CHANGELOG.md`; only the template's own changelog is reset. The `git init` next step is omitted when the directory is already a git repository.
+
 **When to use:** You cloned the template manually and need to configure it, or you want to update project metadata.
 
 ### [3] Check for template updates

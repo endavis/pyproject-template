@@ -129,6 +129,10 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_shipped_doc_tests_after_cleanup.py",
     # Configures a scratch project with run_configure and runs its CLI (#1419).
     "tests/template/test_cli_version_distinct_names.py",
+    # Targets is_template_changelog_state, called only by configure.py (#1447).
+    "tests/template/test_changelog_kept_on_reconfigure.py",
+    # Simulates CRLF text mode against the configuration writers (#1288, #1447).
+    "tests/template/test_configuration_writes_lf.py",
 ]
 
 # Project-managed exclude file: paths or globs of upstream files the downstream
@@ -173,11 +177,33 @@ def reset_changelog(root: Path) -> None:
 
     A spawned project starts its own release history. Release sections copied
     from the template would survive ``cz changelog --incremental`` into the
-    project's first generated release (#1315). ``configure.py`` calls this,
-    and ``setup_repo.py`` reaches it through ``run_configure``, so the two paths
-    cannot disagree. A missing CHANGELOG.md is created: the project wants one.
+    project's first generated release (#1315). ``configure.py`` calls this
+    only while ``is_template_changelog_state`` says the changelog is still the
+    template's (#1447); re-running configuration on a configured project keeps
+    the project's own text. ``setup_repo.py`` reaches it through
+    ``run_configure``, so the two paths cannot disagree. A missing CHANGELOG.md
+    is created: the project wants one.
     """
-    (root / "CHANGELOG.md").write_text(CHANGELOG_RESET_CONTENT, encoding="utf-8")
+    (root / "CHANGELOG.md").write_text(CHANGELOG_RESET_CONTENT, encoding="utf-8", newline="\n")
+
+
+def is_template_changelog_state(root: Path) -> bool:
+    """Return True when *root* is not configured yet, so its changelog is the template's.
+
+    The signal is ``[project].name`` in ``pyproject.toml``: it is the literal
+    placeholder ``package_name`` in the template and ``run_configure`` rewrites
+    it to the PyPI name on the first run, so it survives no later run. It holds
+    for the wizard, ``manage.py configure`` and a GitHub "use this template"
+    copy alike. Call it before any replacement runs.
+
+    Limit: a project whose PyPI name is literally ``package_name`` looks
+    unconfigured forever. When in doubt, a missing or unparsable file or name
+    returns False, keeping the project's text.
+    """
+    project = load_toml_file(root / "pyproject.toml").get("project")
+    if not isinstance(project, dict):
+        return False
+    return project.get("name") == "package_name"
 
 
 def remove_template_owned_tests(root: Path) -> list[Path]:
@@ -628,7 +654,7 @@ def update_file(filepath: Path, replacements: dict[str, str]) -> None:
                 content = re.sub(pattern, new, content)
             else:
                 content = content.replace(old, new)
-        filepath.write_text(content, encoding="utf-8")
+        filepath.write_text(content, encoding="utf-8", newline="\n")
     except UnicodeDecodeError:
         pass  # Skip binary files
 
