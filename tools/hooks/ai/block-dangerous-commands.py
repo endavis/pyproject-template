@@ -1982,6 +1982,155 @@ def check_blocked_workflow_commands(tokens: list[str]) -> tuple[bool, str]:
     return False, ""
 
 
+# `gh api` flags that take a value, as the long name or the short letter.
+_GH_API_LONG_VALUE_FLAGS = frozenset(
+    {
+        "--method",
+        "--field",
+        "--raw-field",
+        "--header",
+        "--input",
+        "--jq",
+        "--template",
+        "--hostname",
+        "--cache",
+        "--preview",
+    }
+)
+_GH_API_SHORT_VALUE_FLAGS = frozenset("XfFHqtp")
+
+# `gh api` flags that add a request body field.
+_GH_API_LONG_FIELD_FLAGS = frozenset({"--field", "--raw-field"})
+_GH_API_SHORT_FIELD_FLAGS = frozenset("fF")
+
+# The REST endpoint that adds labels to an issue or pull request.
+_LABELS_ENDPOINT = re.compile(r"(?:^|/)issues/[^/?]+/labels/?(?:\?.*)?$")
+
+
+def _split_label_value(value: str) -> set[str]:
+    """Split a comma-separated label value the way ``gh`` reads it."""
+    labels = (item.strip().strip("[]\"' ").lower() for item in value.split(","))
+    return {label for label in labels if label}
+
+
+def _flag_values(
+    args: list[str], long_names: frozenset[str], short_names: frozenset[str]
+) -> list[str]:
+    """Return every value given to the named flags in *args*.
+
+    Reads ``--name V``, ``--name=V``, ``-x V``, ``-xV`` and ``-x=V``, and
+    accumulates a repeated flag.
+    """
+    values: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        index += 1
+        if arg.startswith("--"):
+            name, equals, value = arg.partition("=")
+            if name in long_names:
+                if equals:
+                    values.append(value)
+                elif index < len(args):
+                    values.append(args[index])
+                    index += 1
+        elif len(arg) > 1 and arg[0] == "-" and arg[1] in short_names:
+            if len(arg) > 2:
+                values.append(arg[2:].removeprefix("="))
+            elif index < len(args):
+                values.append(args[index])
+                index += 1
+    return values
+
+
+def _gh_api_labels(args: list[str]) -> set[str]:
+    """Return the labels a ``gh api`` call writes to an issue's labels endpoint.
+
+    Only a POST or PUT counts. With no method, ``gh api`` sends a POST when a
+    field is given and a GET otherwise.
+    """
+    method = ""
+    fields: list[str] = []
+    endpoints: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        index += 1
+        value: str | None = None
+        is_method = is_field = False
+        if arg.startswith("--"):
+            name, equals, inline = arg.partition("=")
+            if name not in _GH_API_LONG_VALUE_FLAGS:
+                continue
+            is_method = name == "--method"
+            is_field = name in _GH_API_LONG_FIELD_FLAGS
+            if equals:
+                value = inline
+        elif len(arg) > 1 and arg[0] == "-":
+            if arg[1] not in _GH_API_SHORT_VALUE_FLAGS:
+                continue
+            is_method = arg[1] == "X"
+            is_field = arg[1] in _GH_API_SHORT_FIELD_FLAGS
+            if len(arg) > 2:
+                value = arg[2:].removeprefix("=")
+        else:
+            endpoints.append(arg)
+            continue
+        if value is None:
+            if index >= len(args):
+                break
+            value = args[index]
+            index += 1
+        if is_method:
+            method = value.upper()
+        elif is_field:
+            fields.append(value)
+
+    if not any(_LABELS_ENDPOINT.search(endpoint) for endpoint in endpoints):
+        return set()
+    if method not in {"POST", "PUT"} and not (method == "" and fields):
+        return set()
+    labels: set[str] = set()
+    for field in fields:
+        key, _, value = field.partition("=")
+        if key.strip().lower().startswith("labels"):
+            labels |= _split_label_value(value)
+    return labels
+
+
+def _labels_added(tokens: list[str]) -> set[str]:
+    """Return the labels (lowercase) that the ``gh`` commands in *tokens* add.
+
+    The one reader of label arguments. It covers ``gh pr edit`` and
+    ``gh issue edit`` (``--add-label``), ``gh pr create`` and
+    ``gh issue create`` (``--label``, ``-l``) and ``gh api`` writes to an
+    issue's ``labels`` endpoint. A label filter such as ``gh pr list --label``
+    and ``--remove-label`` add nothing.
+    """
+    labels: set[str] = set()
+    for index, token in enumerate(tokens):
+        if token.lower() != "gh":
+            continue
+        args = _command_args(tokens, index + 1)
+        if not args:
+            continue
+        group = args[0].lower()
+        if group == "api":
+            labels |= _gh_api_labels(args[1:])
+        elif group in {"pr", "issue"}:
+            rest = args[1:]
+            verbs = {arg.lower() for arg in rest}
+            if "edit" in verbs:
+                values = _flag_values(rest, frozenset({"--add-label"}), frozenset())
+            elif "create" in verbs:
+                values = _flag_values(rest, frozenset({"--label"}), frozenset("l"))
+            else:
+                continue
+            for value in values:
+                labels |= _split_label_value(value)
+    return labels
+
+
 def check_governance_labels(tokens: list[str]) -> tuple[bool, str]:
     """
     Check if command attempts to add a governance label.
@@ -1989,22 +2138,10 @@ def check_governance_labels(tokens: list[str]) -> tuple[bool, str]:
     Governance labels (like 'ready-to-merge') require human approval and
     should never be added by AI agents unless ALLOW_AI_READY_TO_MERGE is set.
     """
-    tokens_lower = [t.lower() for t in tokens]
+    added = _labels_added(tokens)
 
-    # Check for: gh pr edit --add-label <governance-label>
-    # or: gh issue edit --add-label <governance-label>
-    if "gh" not in tokens_lower:
-        return False, ""
-
-    if "edit" not in tokens_lower:
-        return False, ""
-
-    if "--add-label" not in tokens_lower:
-        return False, ""
-
-    # Check if any governance label is being added
     for label, reason in GOVERNANCE_LABELS.items():
-        if label.lower() in tokens_lower:
+        if label.lower() in added:
             # Allow bypass when the human has explicitly set the env var
             if label == "ready-to-merge" and _env_truthy(ALLOW_AI_READY_TO_MERGE_VAR):
                 return False, ""

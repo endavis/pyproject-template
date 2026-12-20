@@ -724,6 +724,14 @@ Some labels are governance controls that require human approval. AI agents are b
 |-------|--------|
 | `ready-to-merge` | Signals human approval that PR is ready for merge. Add manually via `gh pr edit --add-label ready-to-merge` or GitHub web UI. |
 
+The hook reads the label arguments of a command the way `gh` does, and counts a label as added in these forms:
+
+- `gh pr edit` and `gh issue edit` with `--add-label V` or `--add-label=V`.
+- `gh pr create` and `gh issue create` with `--label V`, `--label=V`, `-l V`, `-lV` or `-l=V`.
+- `gh api` with `-X POST` or `-X PUT` (or the default POST when a field is given) on `issues/<n>/labels`, with the label in a `-f`, `-F`, `--field` or `--raw-field` field such as `labels[]=V`.
+
+A value may be a comma-separated list, quoted or not, and a repeated flag adds up. Labels compare case-insensitively. Removing a label (`--remove-label`, `gh api -X DELETE`), filtering by one (`gh pr list --label`), reading labels, and adding other labels are not blocked. A label sent in a file with `gh api --input` is not read.
+
 ##### Opt-in: `ALLOW_AI_READY_TO_MERGE`
 
 A human can grant an AI agent a one-session pass to apply the `ready-to-merge` label by setting an environment variable **before launching the AI CLI**:
