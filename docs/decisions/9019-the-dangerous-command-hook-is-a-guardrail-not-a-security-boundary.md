@@ -124,7 +124,7 @@ and the draft that flipped it to `BLOCK` was wrong.
   which is a separate decision.
 - **The hook stays small enough to audit, and a test checks it.** It is a single file every agent
   depends on; the cost of a subtle mistake in it is higher than the cost of the false positives it
-  produces. `tests/template/test_hook_size_limit.py` counts the lines of
+  produces. A test counts the lines of
   `tools/hooks/ai/block-dangerous-commands.py` (`len(text.splitlines())`, read as UTF-8) and
   compares them with one limit, `HOOK_LINE_LIMIT = 5400`. The limit is the present size (5308
   lines) rounded up to the next hundred. It is not a target. When the hook goes over, the failure
