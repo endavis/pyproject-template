@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797779997928,
+  "lastUpdate": 1797781001059,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30916,6 +30916,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.7599356198892677e-7",
             "extra": "mean: 1.7150712124139735 usec\nrounds: 62058"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "db3b8673d8cde06b7c924b524a359f4a8bb639c4",
+          "message": "refactor: check commands and structure in the workflow skill tests (merges PR #1490, addresses #1486)\n\nThe tests for create-pr, merge-pr, implement-issue and implement-issues looked\nfor exact sentences. They now check what a program or another file relies on.\nA new test runs every command in a shared skill's code blocks through the\ncommand hook and checks each doit option it names.\n\nAddresses #1486\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T15:35:57Z",
+          "tree_id": "089b35f39021de4d36843a5715a3a1677cf19b6c",
+          "url": "https://github.com/endavis/pyproject-template/commit/db3b8673d8cde06b7c924b524a359f4a8bb639c4"
+        },
+        "date": 1797780998785,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15849904.724751648,
+            "unit": "iter/sec",
+            "range": "stddev: 8.333230839681328e-9",
+            "extra": "mean: 63.091861898600094 nsec\nrounds: 161577"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 16211453.967969894,
+            "unit": "iter/sec",
+            "range": "stddev: 6.218880424665021e-9",
+            "extra": "mean: 61.6847817583648 nsec\nrounds: 166169"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 12264068.926471945,
+            "unit": "iter/sec",
+            "range": "stddev: 6.937817694286625e-9",
+            "extra": "mean: 81.53900683332789 nsec\nrounds: 130532"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4610895.423956025,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4667903526623855e-8",
+            "extra": "mean: 216.8776144443603 nsec\nrounds: 46551"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 851340.5438488738,
+            "unit": "iter/sec",
+            "range": "stddev: 2.409929763565e-7",
+            "extra": "mean: 1.1746180858238504 usec\nrounds: 90441"
           }
         ]
       }
