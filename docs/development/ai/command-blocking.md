@@ -637,9 +637,7 @@ The facts source for the Claude side is the Claude Code hooks reference (checked
 exit 2 blocks, other non-zero exits are non-blocking unless `onFailure` is `"block"` (v2.1.295+),
 and shell-form placeholders such as `$CLAUDE_PROJECT_DIR` must be double-quoted.
 
-**Known gap:** a host-side hook timeout still yields no payload, and a missing launcher on Copilot
-and Antigravity runs nothing at all. Covering those would require the host to treat a missing or
-late result as a deny.
+**Host timeouts:** how a hook that runs past the host's own time limit is treated is up to the host.
 
 ### Testing
 
