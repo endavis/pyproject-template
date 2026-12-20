@@ -151,18 +151,18 @@ exclude = [
 
 ### [4] Update repository settings
 
-Configures GitHub repository settings:
+Applies the files committed in your project to GitHub:
 
-- Repository description and features
-- Branch protection rulesets
-- Labels
-- GitHub Pages
+- Repository settings and security features (`.github/repo-settings.toml`)
+- Branch protection rulesets (the same file)
+- Labels (`.github/labels.yml`)
+- The Actions event policy (derived from the dependabot workflows)
+- GitHub Pages and CodeQL default setup (the same file)
 
-What comes from where (ADR-9020): the branch rules, the list of managed settings, the Actions
-event policy and the labels file (`.github/labels.yml`, which the label sync reconciles) come from
-the code and files in your template commit. The values of the managed settings, `allow_forking`
-and the security settings are read from the live template repository when you run it. The label
-fallback (no `uv` or no `.github/labels.yml`) also uses the live template's labels.
+Nothing is read from the live template repository (ADR-9020, ADR-9034). It fails before sending
+anything when `uv`, `.github/repo-settings.toml` or `.github/labels.yml` is missing. It does not
+change the repository description. `--dry-run` runs the same steps and prints each request
+instead of sending it.
 
 CodeQL code scanning is configured via the committed workflow file
 `.github/workflows/codeql.yml` rather than an API call, so it replicates
@@ -170,7 +170,7 @@ automatically when the template generator copies workflow files into a new
 repository. No explicit "update repository settings" step is required to
 enable it.
 
-**When to use:** You want to re-apply GitHub settings. The branch rules, settings list and labels file follow your pinned template commit; setting values follow the live template.
+**When to use:** You want to re-apply GitHub settings. Every value comes from the settings and labels files in your project.
 
 ### [5] Mark as synced to latest template
 

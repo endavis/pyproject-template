@@ -45,11 +45,7 @@ from configure import run_configure  # noqa: E402  # sys.path is set up above
 
 # Import repo settings functions (aliased to avoid shadowing class methods)
 from repo_settings import (  # noqa: E402  # sys.path is set up above
-    configure_actions_event_policy as _configure_actions_event_policy,
-    configure_branch_protection as _configure_branch_protection,
-    configure_repository_settings as _configure_repository_settings,
-    enable_github_pages as _enable_github_pages,
-    replicate_labels as _replicate_labels,
+    update_all_repo_settings as _update_all_repo_settings,
 )
 
 # Template sync record (the commit and date the project was made from)
@@ -455,7 +451,10 @@ chore: configure project from template
         Logger.error(f"Project configuration failed: {failure.reason}")
         print()
         print(f"  The repository exists and is cloned at: {clone}")
-        print("  Nothing after configuration ran: no suite cleanup, no branch rules.")
+        print(
+            "  Nothing after configuration ran: no suite cleanup, and no settings, "
+            "labels or branch rules."
+        )
         print()
         Logger.step("To finish, from the clone:")
         print()
@@ -472,7 +471,8 @@ chore: configure project from template
         print("  Then remove the template management suite, and commit and push the removal:")
         print("  python tools/pyproject_template/cleanup.py --all")
         print()
-        print("  Last, apply the branch rules, once nothing more will be pushed to main:")
+        print("  Last, apply the settings, labels and branch rules, once nothing more")
+        print("  will be pushed to main:")
         print("  python tools/pyproject_template/manage.py repo")
         print("    (it needs the template suite; after the cleanup above, reinstall it first)")
         print(f"  {BOOTSTRAP_SYNC_COMMAND}")
@@ -806,37 +806,19 @@ To reinstall the template-sync suite later, run:
 
         Logger.success("Post-cleanup validation checks passed")
 
-    def configure_repository_settings(self) -> None:
-        """Configure repository settings to match template."""
-        _configure_repository_settings(
-            repo_full=self.config["repo_full"],
-            description=self.config["description"],
-            visibility=self.config.get("visibility"),
-            template_repo=self.TEMPLATE_FULL,
-        )
+    def apply_repository_settings(self) -> bool:
+        """Apply the clone's committed settings, labels and Actions policy.
 
-    def configure_branch_protection(self) -> None:
-        """Apply the branch rules (``MAIN_RULESET``) requiring the label check and CI."""
-        _configure_branch_protection(repo_full=self.config["repo_full"])
+        Runs in the clone, after :meth:`cleanup_template_suite` (the last push to
+        ``main``), so the files it reads are the generated project's own. The branch rules
+        go last: they require signed commits and a pull request, which this wizard's own
+        pushes are not. An aborted run therefore leaves the settings, labels and rules
+        unapplied until ``manage.py repo`` is run (#1403, #1487). It never raises.
 
-    def configure_actions_event_policy(self) -> None:
-        """Create the Actions event policy the dependabot workflows need.
-
-        Runs in the clone, so ``uv run doit repo_actions_policy`` has a checkout and
-        environment to run in; it never raises.
+        Returns:
+            True when every step succeeded.
         """
-        _configure_actions_event_policy(repo_full=self.config["repo_full"])
-
-    def replicate_labels(self) -> None:
-        """Replicate labels from template."""
-        _replicate_labels(
-            repo_full=self.config["repo_full"],
-            template_repo=self.TEMPLATE_FULL,
-        )
-
-    def enable_github_pages(self) -> None:
-        """Enable GitHub Pages."""
-        _enable_github_pages(repo_full=self.config["repo_full"])
+        return bool(_update_all_repo_settings(repo_full=self.config["repo_full"]))
 
     def print_manual_steps(self) -> None:
         """Print manual steps that need to be completed."""
@@ -912,29 +894,26 @@ To reinstall the template-sync suite later, run:
 
         Order of operations:
         1. Create GitHub repository (fail fast if there are auth/permission issues)
-        2. Configure all GitHub settings (before cloning to avoid partial setup)
-        3. Clone repository locally
-        4. Configure local files (one implementation, ``configure.run_configure``)
-           and the development environment, then the Actions event policy (needs
-           the clone). A configuration failure stops here: nothing later runs.
-        5. Remove template management suite from the consumer project and write
+        2. Clone repository locally
+        3. Configure local files (one implementation, ``configure.run_configure``)
+           and the development environment. A configuration failure stops here:
+           nothing later runs, so no settings, labels or branch rules are applied.
+        4. Remove template management suite from the consumer project and write
            the sync record (the wizard's last push to ``main``)
-        6. Apply the branch rules, after the last push to ``main``. An aborted
-           run leaves ``main`` unprotected until ``manage.py repo`` is run.
-        7. Re-run ``doit code_check`` to confirm the post-cleanup tree is valid
+        5. Apply the committed settings, labels, Actions policy and branch rules
+           (:meth:`apply_repository_settings`), after the last push to ``main``.
+           The generated clone supplies every value; nothing is read from the
+           template repository. An aborted run leaves them unapplied until
+           ``manage.py repo`` is run.
+        6. Re-run ``doit code_check`` to confirm the post-cleanup tree is valid
 
         Returns:
             0 on success, 1 when configuration failed.
         """
-        # Create repository on GitHub and configure all GitHub settings
-        # BEFORE cloning to avoid partial setup if GitHub operations fail.
         # CodeQL scanning is NOT set up here: it runs from the committed
         # .github/workflows/codeql.yml workflow that the template generator
         # copies into the new repo automatically.
         self.create_github_repository()
-        self.configure_repository_settings()
-        self.replicate_labels()
-        self.enable_github_pages()
 
         # Now clone and configure locally
         self.clone_repository()
@@ -945,21 +924,17 @@ To reinstall the template-sync suite later, run:
             return 1
         self.setup_development_environment()
 
-        # The Actions event policy runs `uv run doit repo_actions_policy`, which needs
-        # the clone and its installed environment, so it cannot join the GitHub steps
-        # above that run before clone_repository().
-        self.configure_actions_event_policy()
-
         # Remove the template management suite from the spawned project.
         # Consumers don't use or maintain the template's own tooling; they
         # can re-install it later with `bootstrap.py --sync` if desired.
         self.cleanup_template_suite()
 
-        # Apply the branch rules last, after the final push to main:
-        # the rules require signed commits and a pull request, which this
-        # wizard's own pushes are not. An aborted run therefore leaves main
-        # unprotected until `manage.py repo` is run (#1403).
-        self.configure_branch_protection()
+        # Apply the settings, labels, Actions policy and branch rules last, after the
+        # final push to main: the rules require signed commits and a pull request,
+        # which this wizard's own pushes are not. The tasks run in the clone with
+        # its installed environment, and its committed files supply every value
+        # (#1403, #1487). An aborted run leaves them unapplied until `manage.py repo`.
+        self.apply_repository_settings()
 
         # Re-run `doit code_check` after cleanup to catch any stale references
         # that survived the template-suite removal. Lenient — logs a

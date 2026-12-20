@@ -89,8 +89,8 @@ file issue."* No PR gets `ready-to-merge` or auto-merge, and the
 `automerge-blocked` opt-out does nothing. This repository hit it from
 2026-12-06 until the policy was added (issue #1367).
 
-Repository setup creates the policy (`manage.py repo`, and `setup_repo.py` after
-cloning). An existing repository runs `uv run doit repo_actions_policy` once, after a
+Repository setup creates the policy (`manage.py repo`, and the setup wizard in the
+clone). An existing repository runs `uv run doit repo_actions_policy` once, after a
 template sync brings `tools/doit/` and the workflows; `--dry-run` previews. The task
 reads the `on:` block of both workflow files, creates the policy or updates it when it
 differs, and does nothing when it matches. Its update call, `PUT

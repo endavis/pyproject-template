@@ -45,15 +45,17 @@ Consequences of that single definition:
 ### What the commit does not pin
 
 The decision stands: the version is a commit SHA. But a commit identifies the template's *code*, not
-the live state of the template repository, and repository provisioning reads both.
+the live state of the template repository. Repository provisioning used to read both; since #1487
+it reads only the files committed in the commit (ADR-9034).
 
 | comes from | what |
 | :--- | :--- |
-| **The code in the commit** | `MAIN_RULESET` (the branch rules, #1403); `MANAGED_REPOSITORY_SETTINGS`, the list of setting names (#1408), and so which settings are copied at all; the Actions event policy (`doit repo_actions_policy`); disabling CodeQL default setup; enabling Pages; and `.github/labels.yml`, which `manage.py repo` reconciles through `update_all_repo_settings` and `doit repo_labels_sync` |
-| **The live template repository** (`endavis/pyproject-template` as it is when the command runs, not at the commit) | the *values* of the managed settings (`GET repos/<template>`); `allow_forking` for organization owners; the `security_and_analysis` settings (secret scanning, push protection, Dependabot security updates); and the labels the setup wizard creates through `replicate_labels` (create-only), which `manage.py repo` also uses as its fallback when `uv` or `.github/labels.yml` is missing |
+| **The files in the commit** | `.github/repo-settings.toml`: the settings values, `allow_forking` for organization owners, the security settings, the branch rules (#1403), CodeQL default setup off and the Pages source; `.github/labels.yml`, which `manage.py repo` reconciles through `update_all_repo_settings` and `doit repo_labels_sync`; and the Actions event policy, derived from the dependabot workflows (`doit repo_actions_policy`) |
+| **The live template repository** | nothing: provisioning reads no setting, rule or label from `endavis/pyproject-template` as it is when the command runs (#1487) |
 
-So a template commit does not fully identify those values: two runs from the same commit can
-apply different setting values if the live template changed between them.
+So a template commit identifies every value provisioning applies: two runs from the same commit
+apply the same values. See [GitHub Repository Settings](../development/github-repository-settings.md#the-settings-file)
+and [ADR-9034](9034-managed-repository-settings-live-in-one-versioned-file.md).
 
 ## Rationale
 Releases were assumed by half the machinery and have never existed. `git tag` shows one entry,
@@ -94,10 +96,10 @@ project starts cutting them — the difference is that nothing *depends* on thei
 - **`get_latest_release` disappears from the public surface** of `tools/pyproject_template`. It was
   exported from `__init__.py`; a downstream that imported it directly breaks. Judged acceptable —
   it returns `None` for this template in every case.
-- **A commit does not pin the live-read parts.** Setting values, `allow_forking`, the security
-  settings and the setup wizard's labels come from the live template repository when the command
-  runs (see "What the commit does not pin"). Pinning them would mean recording them in code, which
-  this decision does not do.
+- **Nothing provisioning applies is read live any more.** Setting values, `allow_forking`, the
+  security settings and the labels were read from the live template repository when the command
+  ran. They are now in `.github/repo-settings.toml` and `.github/labels.yml`, so the commit pins
+  them (#1487, see "What the commit does not pin").
 - A downstream can now answer "which template version am I on" with the SHA `bootstrap.py` prints
   and pass that same SHA to `manage.py check`. One identifier across the whole path.
 
@@ -106,6 +108,7 @@ project starts cutting them — the difference is that nothing *depends* on thei
 - Issue #1467: records which provisioning inputs the commit fixes and which are read live
 - Issue #1403: the branch rules moved into code (`MAIN_RULESET`), so the commit fixes them
 - Issue #1408: the managed settings list is code, while the values stay live
+- Issue #1487: the values move into `.github/repo-settings.toml`; nothing is read live
 - Issue #1026: a rate-limited drift check continued against the moving `main`, replaced the
   reviewed extract, and `sync` then failed without saying why. Consequence 4 now applies to
   `bootstrap.py` only; the drift check fails closed

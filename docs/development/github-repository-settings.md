@@ -16,14 +16,16 @@ tags:
 Complete reference for the GitHub repository settings this project expects.
 New repositories created from the template are configured automatically by
 [`repo_settings.py`](../../tools/pyproject_template/repo_settings.py) via
-`update_all_repo_settings()`. This page documents what each setting is, why
-it is needed, and whether it is set automatically or requires manual action.
+`update_all_repo_settings()`. It applies the files committed in the project: nothing is read
+from the template repository's live settings (ADR-9020, ADR-9034). This page documents what each
+setting is, why it is needed, and whether it is set automatically or requires manual action.
 
 For the initial setup workflow, see the [New Project Setup](../template/new-project.md) guide.
 
 ## Required Permissions
 
-`manage.py repo` (which calls `update_all_repo_settings()`) starts with `check_admin_access()`:
+`manage.py repo` (which calls `update_all_repo_settings()`) starts with `check_admin_access()`
+(skipped in a dry run):
 one `GET /repos/{owner}/{repo}` call that reads `.permissions.admin`. Every step below --
 the repository-settings `PATCH`, the ruleset `POST`/`PUT` calls, and the CodeQL
 default-setup check -- needs the repository's **Administration** permission, so this
@@ -54,47 +56,57 @@ single up-front check turns a missing permission into one clear message instead 
 
 `doit repo_settings_check` compares the file with the live repository and changes nothing. A value GitHub does not return is reported as unknown, which is not a difference. See the [Doit Tasks Reference](doit-tasks-reference.md#repo_settings_check) and [ADR-9034](../decisions/9034-managed-repository-settings-live-in-one-versioned-file.md).
 
-Applying settings (`manage.py repo` and the setup wizard) still reads live values for the general settings and uses the rules in code. The file is read by the check only.
+### Applying the file
+
+`doit repo_settings_sync` applies the file; `--dry-run` prints each request and sends none. The
+requests go in this order, rulesets last: the `[repository]` `PATCH`; the security settings (a
+separate `PATCH` for secret scanning and push protection, then `PUT` or `DELETE` on
+`automated-security-fixes`); CodeQL default setup turned off only when it is configured; the Pages
+site created only when none exists and its branch does (an existing site is left alone); the
+rulesets. Every step runs after an earlier failure, and the task exits 1 when a required step failed.
+A security setting GitHub refuses with HTTP 403, 404 or 422, a missing Pages branch and a CodeQL
+403 warn and do not fail.
+
+- `manage.py repo` and the setup wizard run `update_all_repo_settings()`, which runs the labels
+  task, the Actions policy task and `doit repo_settings_sync`, in that order. The wizard does so
+  in the clone after its last push to `main`.
+- A missing settings file, labels file or `uv` makes both fail before anything is sent. There is no
+  fallback to the template's live settings.
+- `description` is no longer sent: the wizard sets it when it creates the repository, and
+  `manage.py repo` leaves it alone.
+- An existing ruleset is matched by name first, then by the same `target` with `~DEFAULT_BRANCH` in
+  `conditions.ref_name.include`; a ruleset matched that way keeps its own name (#1034).
+- The ruleset is sent as written in the file, so a project changes its branch rules by editing it.
 
 ## Repository Settings
 
-These are the general repository-level settings applied by
-`configure_repository_settings()`.
+These are the general repository-level settings, set by the `[repository]` table.
 
-| Setting | Value | Purpose |
-| :--- | :--- | :--- |
-| **Issues** | Enabled | Issue tracking with custom templates |
-| **Wiki** | Disabled | Documentation lives in `docs/` via MkDocs |
-| **Projects** | Enabled | Available for project management if needed |
-| **Discussions** | Disabled | Not used by default |
-| **Allow squash merge** | Yes | Only merge strategy allowed (linear history) |
-| **Allow merge commit** | No | Enforces squash-only policy |
-| **Allow rebase merge** | No | Enforces squash-only policy |
-| **Allow auto-merge** | Yes | Required by the [Dependabot Auto-merge](dependabot-automerge.md) workflow so it can call `gh pr merge --auto` |
-| **Delete branch on merge** | Yes | Cleans up feature branches automatically |
-| **Allow update branch** | Copied | Offers the "Update branch" button on PRs |
-| **Squash commit title / message** | Copied | Default text for squash merge commits |
-| **Merge commit title / message** | Copied | Default text for merge commits |
-| **Require sign-off on web commits** | Copied | Matches the template's web commit sign-off setting |
-| **Allow forking** | Copied | Organization-owned repositories only |
-| **Security and analysis** | Copied | Applied in a separate step (see Security Settings) |
+| Setting | Purpose |
+| :--- | :--- |
+| **Issues**, **Projects** | Issue tracking with custom templates; project management if needed |
+| **Wiki**, **Discussions** | Documentation lives in `docs/` via MkDocs; discussions are not used by default |
+| **Allow squash merge** | The only merge strategy allowed (linear history) |
+| **Allow merge commit**, **Allow rebase merge** | Off, to enforce the squash-only policy |
+| **Allow auto-merge** | Required by the [Dependabot Auto-merge](dependabot-automerge.md) workflow so it can call `gh pr merge --auto` |
+| **Delete branch on merge** | Cleans up feature branches automatically |
+| **Allow update branch** | Offers the "Update branch" button on PRs |
+| **Squash and merge commit title / message** | Default text for the merge commits |
+| **Require sign-off on web commits** | Whether web commits need a sign-off |
+| **Allow forking** | Organization-owned repositories only |
 
-**Automated:** Yes. Only the settings listed above are applied. Which settings are copied is
-code in the pinned template commit (the list is `MANAGED_REPOSITORY_SETTINGS` in
-`tools/pyproject_template/repo_settings.py`); their *values* are read from the live template
-repository when the command runs, not from that commit (ADR-9020). The description you provide is
-applied along with them. The default branch and visibility are not applied
-here; they are set when the repository is created.
+**Automated:** Yes. Only the keys in the file are sent; their values are the file's, and the file
+is the place to read them. The default branch, visibility, name, description and home page are not
+managed: they are set when the repository is created.
 
 ## Branch Protection (Rulesets)
 
 Branch protection uses GitHub **repository rulesets** rather than the legacy
 branch protection API. A new project gets a single ruleset named `main` applied
-to the default branch. It is defined in code (`MAIN_RULESET` in
-`tools/pyproject_template/repo_settings.py`), not copied from this repository's
-live settings, so it comes from the pinned template commit (ADR-9020). The
-table below is that definition; this repository's own live ruleset is a
-separate setting and is not changed by it.
+to the default branch. It is the `[[rulesets]]` table of `.github/repo-settings.toml`
+in the commit the project was made from (ADR-9020, ADR-9034), not a copy of this
+repository's live settings. The table below describes it; this repository's own
+live ruleset is a separate setting.
 
 ### Ruleset: `main`
 
@@ -125,19 +137,13 @@ The check names are job ids, not workflow names. `ci-complete` runs with
 `require-label` is the Merge Gate. Both workflows run on `pull_request` to
 `main` with no path filter, so the checks always report (#1403).
 
-**Automated:** Yes, the ruleset is applied by `configure_branch_protection()`.
+**Automated:** Yes, `doit repo_settings_sync` sends it last.
 The wizard applies it after its last push to `main`, because the rules require
 signed commits and a pull request. An aborted wizard run therefore leaves
-`main` unprotected until `python tools/pyproject_template/manage.py repo` is run.
-An existing ruleset is matched by
-name first; if no name matches and `MAIN_RULESET` targets the
-default branch (`~DEFAULT_BRANCH` in `conditions.ref_name.include`),
-it falls back to matching any existing ruleset with the same `target` and
-the same `~DEFAULT_BRANCH` condition, regardless of its name, and keeps that
-ruleset's own name rather than renaming it. Without this fallback, a
-downstream repository whose branch-protection ruleset happened to be named
-differently from the template's got a second, duplicate ruleset on every
-sync instead of an update to its existing one (#1034).
+`main` unprotected, and the settings and labels unapplied, until
+`python tools/pyproject_template/manage.py repo` is run. A ruleset that already covers the
+default branch is updated in place under its own name, so a downstream repository whose ruleset
+is named differently from the template's is not given a second one (#1034).
 
 ## Labels
 
@@ -187,27 +193,18 @@ To add a label: edit `.github/labels.yml`, run `doit repo_labels_sync --dry-run`
 | Documentation Request | `documentation`, `needs-triage` |
 | Chore / Maintenance | `chore`, `needs-triage` |
 
-**Automated:** Yes. `manage.py repo` (`update_all_repo_settings()`) runs
+**Automated:** Yes. `manage.py repo` (`update_all_repo_settings()`) and the wizard run
 `uv run doit repo_labels_sync` against the project's own `.github/labels.yml`. That
-creates missing labels *and* updates ones whose color or description drifted. It
-replaced an earlier `replicate_labels()` copy that only created labels: its `POST`
-to an existing label failed with 422 and the error was swallowed, so an existing
-label kept its old color and description (#1034).
+creates missing labels *and* updates ones whose color or description drifted (#1034).
 
 `manage.py` runs under a bare Python with no third-party packages, so it starts
 `doit` as a subprocess rather than importing it. When `uv` or `.github/labels.yml`
-is missing, it falls back to `replicate_labels()` with a warning. `setup_repo.py`
-calls `replicate_labels()` directly, since it runs before the repository is cloned.
-
-`replicate_labels()` reads the labels of the live template repository as it is when the wizard
-runs, not those at the pinned commit, and only creates missing ones. The labels `manage.py repo`
-reconciles come from the project's own `.github/labels.yml`, which is part of the commit. The
-fallback uses the live template's labels (ADR-9020).
+is missing, the step fails and says so: the template's live labels are no longer read (#1487).
 
 ## Actions Event Policy
 
-**Automated:** Yes. `manage.py repo` (`update_all_repo_settings()`) runs `uv run doit repo_actions_policy`,
-and `setup_repo.py` runs it after cloning, because the task needs the checkout and its environment.
+**Automated:** Yes. `update_all_repo_settings()` runs `uv run doit repo_actions_policy`, from
+`manage.py repo` and from the wizard in the clone, because the task needs the checkout and its environment.
 It creates the policy that lets the two dependabot workflows use `pull_request_target`, or updates it
 when it drifted. A failure (for example a token without the right to administer Actions settings)
 warns and names the manual steps; it does not stop setup. See
@@ -330,22 +327,24 @@ repository settings.
 
 ## Security Settings
 
-Security features are configured by `_configure_security_settings()` in
-`repo_settings.py`.
+Security features are applied by `doit repo_settings_sync` from the `[security]` table of
+`.github/repo-settings.toml`.
 
-| Setting | Status | Purpose |
-| :--- | :--- | :--- |
-| **Secret scanning** | Enabled | Detects accidentally committed secrets |
-| **Secret scanning push protection** | Enabled | Blocks pushes containing secrets |
-| **Dependabot security updates** | Enabled | Automatic PRs for vulnerable dependencies |
-| **CodeQL analysis** | Workflow-driven | Runs from `.github/workflows/codeql.yml` on every push to `main`, PR to `main`, and weekly schedule |
+| Setting | Purpose |
+| :--- | :--- |
+| **Secret scanning** | Detects accidentally committed secrets |
+| **Secret scanning push protection** | Blocks pushes containing secrets |
+| **Dependabot security updates** | Automatic PRs for vulnerable dependencies |
+| **CodeQL analysis** | Workflow-driven: runs from `.github/workflows/codeql.yml` on every push to `main`, PR to `main`, and weekly schedule |
 
 !!! note
     Secret scanning and push protection are available for free on public
     repositories. Private repositories require GitHub Advanced Security (GHAS).
 
-**Automated:** Yes, security settings are copied from the live template repository as it is when
-the command runs, not as it was at the pinned commit (ADR-9020). CodeQL
+**Automated:** Yes, from the file. Secret scanning and push protection are sent as
+`security_and_analysis` in a `PATCH` of the repository, Dependabot security updates with
+`PUT` or `DELETE` on `automated-security-fixes`. GitHub answering 403, 404 or 422 warns
+"not available for this repository" and does not fail the run. CodeQL
 runs as a committed GitHub Actions workflow (`.github/workflows/codeql.yml`),
 replicated automatically when the template generator copies workflow files
 into a new repository. A fresh repository needs no API call for this, since
@@ -354,8 +353,8 @@ default setup was never enabled on it.
 A repository that enabled GitHub's own CodeQL **default setup** before
 adopting `codeql.yml` does need one: GitHub refuses to process SARIF
 uploaded by an advanced workflow while default setup stays enabled, so every
-`CodeQL` run fails until default setup is switched off. `update_all_repo_settings()`
-checks this with `disable_codeql_default_setup()`: `GET
+`CodeQL` run fails until default setup is switched off. `[code_scanning]
+default_setup = "not-configured"` makes `doit repo_settings_sync` check this: `GET
 /repos/{owner}/{repo}/code-scanning/default-setup`, and if its `state` is
 `configured`, `PATCH ... {"state": "not-configured"}`. A 403 from either call
 warns instead of failing the run -- it can mean the token lacks the
@@ -398,9 +397,9 @@ Documentation is published to GitHub Pages from the `gh-pages` branch.
 | **Build tool** | MkDocs with Material theme |
 | **Deployment** | Handled by CI or manual `doit docs_build` |
 
-**Automated:** Yes, `enable_github_pages()` configures Pages on the
-`gh-pages` branch. The branch itself is created on the first documentation
-deployment.
+**Automated:** Yes, from the `[pages]` table. `doit repo_settings_sync` creates the site only when
+none exists and its branch does; an existing site is left alone. The branch itself is created on
+the first documentation deployment, so run the task again after it.
 
 ## Code Owners
 

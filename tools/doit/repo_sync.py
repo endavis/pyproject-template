@@ -1,9 +1,11 @@
 """Compare the repository's live settings with ``.github/repo-settings.toml`` (#1487).
 
-Read-only: every call is a ``GET`` or a list. A value the file names is ``same``,
-``different`` or ``unknown``. ``unknown`` means GitHub did not return it: the key is
-absent from a reply, or a side endpoint answered HTTP 403 or 404. Unknown is not a
-difference. Only a key the file names is compared; extra live keys are ignored.
+The read side (``check_repo_settings``) makes only ``GET`` calls. The write side
+(``sync_repo_settings``) sends through ``_send``, the one function that writes. A value
+the file names is ``same``, ``different`` or ``unknown``. ``unknown`` means GitHub did
+not return it: the key is absent from a reply, or a side endpoint answered HTTP 403 or
+404. Unknown is not a difference. Only a key the file names is compared; extra live keys
+are ignored.
 
 Nothing here imports a ``task_*`` name: ``discover_tasks()`` collects those as tasks.
 """
@@ -14,6 +16,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from doit.tools import title_with_actions
 from rich.console import Console
@@ -30,7 +33,12 @@ from tools.doit.github import (
     _run_gh_with_retry,
     desired_actions_policy,
 )
-from tools.doit.repo_settings_file import DEFAULT_SETTINGS_FILE, RepoSettings, load_repo_settings
+from tools.doit.repo_settings_file import (
+    DEFAULT_SETTINGS_FILE,
+    SECURITY_KEYS,
+    RepoSettings,
+    load_repo_settings,
+)
 
 _REPO = "repos/{owner}/{repo}"
 SAME = "same"
@@ -339,6 +347,306 @@ def task_repo_settings_check() -> dict[str, Any]:
     return {
         "actions": [check_action],
         "params": [
+            {
+                "name": "file",
+                "long": "file",
+                "type": str,
+                "default": DEFAULT_SETTINGS_FILE,
+                "help": f"Path to the settings file (default: {DEFAULT_SETTINGS_FILE})",
+            },
+        ],
+        "title": title_with_actions,
+        "verbosity": 2,
+    }
+
+
+def _send(
+    method: str,
+    endpoint: str,
+    body: dict[str, Any] | None,
+    *,
+    dry_run: bool,
+    console: Console,
+) -> "subprocess.CompletedProcess[str] | None":
+    """Send one write request. The only function in this module that writes.
+
+    In a dry run it prints ``would send: <METHOD> <endpoint> <json>`` and returns
+    ``None``. Otherwise it returns the finished ``gh`` process, whatever its exit code.
+    ``--method`` is spelled out so ``_is_create_command`` recognizes a ``POST``.
+    """
+    if dry_run:
+        text = f"would send: {method} {endpoint}"
+        if body is not None:
+            text += f" {json.dumps(body)}"
+        console.print(verbatim(text, "dim"))
+        return None
+    cmd = ["gh", "api", "--method", method, endpoint]
+    kwargs: dict[str, Any] = {"check": False}
+    if body is not None:
+        cmd += ["--input", "-"]
+        kwargs["input"] = json.dumps(body)
+    return _run_gh_with_retry(cmd, **kwargs)
+
+
+def _failed(result: "subprocess.CompletedProcess[str] | None") -> bool:
+    return result is not None and result.returncode != 0
+
+
+def _stderr(result: "subprocess.CompletedProcess[str] | None") -> str:
+    return ((result.stderr if result is not None else "") or "").strip()
+
+
+def _report_failure(
+    what: str, result: "subprocess.CompletedProcess[str] | None", console: Console
+) -> None:
+    console.print(verbatim(f"{what} failed: {_stderr(result)}", "red"))
+
+
+def _is_organization(repo: Any) -> bool:  # noqa: ANN401  # a JSON value from GitHub
+    owner = repo.get("owner") if isinstance(repo, dict) else None
+    return isinstance(owner, dict) and owner.get("type") == "Organization"
+
+
+def _sync_repository(settings: RepoSettings, *, dry_run: bool, console: Console) -> bool:
+    """Step 1: ``PATCH repos/{owner}/{repo}`` with ``[repository]``. Returns success."""
+    if not settings.repository:
+        return True
+    body = dict(settings.repository)
+    if "allow_forking" in body:
+        try:
+            repo = _get(_REPO, required=True)
+        except GhError as exc:
+            console.print(verbatim(str(exc), "red"))
+            return False
+        if not _is_organization(repo):
+            body.pop("allow_forking")
+    result = _send("PATCH", _REPO, body, dry_run=dry_run, console=console)
+    if _failed(result):
+        _report_failure("PATCH repository settings", result, console)
+        return False
+    return True
+
+
+def _warn_unavailable(
+    what: str, result: "subprocess.CompletedProcess[str] | None", console: Console
+) -> bool:
+    """Warn when *result* is a 403, 404 or 422; return True when it was one of them."""
+    stderr = _stderr(result)
+    if any(code in stderr for code in ("HTTP 403", "HTTP 404", "HTTP 422")):
+        console.print(verbatim(f"{what}: not available for this repository ({stderr})", "yellow"))
+        return True
+    return False
+
+
+def _sync_security(settings: RepoSettings, *, dry_run: bool, console: Console) -> bool:
+    """Step 2: the secret-scanning keys, then Dependabot security updates."""
+    ok = True
+    scanning = {
+        key: {"status": settings.security[key]}
+        for key in SECURITY_KEYS
+        if key.startswith("secret_scanning") and key in settings.security
+    }
+    if scanning:
+        result = _send(
+            "PATCH", _REPO, {"security_and_analysis": scanning}, dry_run=dry_run, console=console
+        )
+        if _failed(result) and not _warn_unavailable("security settings", result, console):
+            _report_failure("PATCH security settings", result, console)
+            ok = False
+    if "dependabot_security_updates" in settings.security:
+        method = (
+            "PUT" if settings.security["dependabot_security_updates"] == "enabled" else "DELETE"
+        )
+        endpoint = f"{_REPO}/automated-security-fixes"
+        result = _send(method, endpoint, None, dry_run=dry_run, console=console)
+        if _failed(result) and not _warn_unavailable(
+            "Dependabot security updates", result, console
+        ):
+            _report_failure(f"{method} automated-security-fixes", result, console)
+            ok = False
+    return ok
+
+
+def _warn_codeql_403(action: str, console: Console) -> None:
+    """Print the standard warning for a 403 from the default-setup endpoint."""
+    for line, color in (
+        (f"Could not {action} CodeQL default setup (HTTP 403)", "yellow"),
+        ("This can mean any of:", "dim"),
+        (
+            "  - the token lacks the Administration permission (read for GET, write for PATCH)",
+            "dim",
+        ),
+        ("  - GitHub Advanced Security is not enabled for this repository", "dim"),
+        ("  - the repository is archived (PATCH only)", "dim"),
+    ):
+        console.print(verbatim(line, color))
+
+
+def _sync_code_scanning(settings: RepoSettings, *, dry_run: bool, console: Console) -> bool:
+    """Step 3: turn CodeQL default setup off, only when it is configured."""
+    if not settings.code_scanning:
+        return True
+    endpoint = f"{_REPO}/code-scanning/default-setup"
+    live = _run_gh_with_retry(["gh", "api", endpoint], check=False)
+    if live.returncode != 0:
+        if "HTTP 403" in (live.stderr or ""):
+            _warn_codeql_403("check (GET)", console)
+            return True
+        _report_failure(f"GET {endpoint}", live, console)
+        return False
+    try:
+        state = (json.loads(live.stdout or "null") or {}).get("state")
+    except (json.JSONDecodeError, AttributeError):
+        _report_failure(f"GET {endpoint}", live, console)
+        return False
+    if state != "configured":
+        return True
+    result = _send("PATCH", endpoint, {"state": "not-configured"}, dry_run=dry_run, console=console)
+    if _failed(result):
+        if "HTTP 403" in _stderr(result):
+            _warn_codeql_403("disable (PATCH)", console)
+            return True
+        _report_failure("PATCH CodeQL default setup", result, console)
+        return False
+    return True
+
+
+def _sync_pages(settings: RepoSettings, *, dry_run: bool, console: Console) -> bool:
+    """Step 4: create the Pages site only when none exists and its branch does.
+
+    An existing site is left alone.
+    """
+    if not settings.pages:
+        return True
+    live = _run_gh_with_retry(["gh", "api", f"{_REPO}/pages"], check=False)
+    if live.returncode == 0:
+        return True
+    stderr = (live.stderr or "").strip()
+    if "HTTP 404" not in stderr:
+        if "HTTP 403" in stderr:
+            console.print(verbatim(f"Pages: cannot read the site ({stderr}); left alone", "yellow"))
+            return True
+        _report_failure("GET pages", live, console)
+        return False
+    branch = settings.pages.get("branch")
+    if branch:
+        found = _run_gh_with_retry(
+            ["gh", "api", f"{_REPO}/branches/{quote(str(branch))}"], check=False
+        )
+        if found.returncode != 0:
+            if "HTTP 404" not in (found.stderr or ""):
+                _report_failure(f"GET branch {branch!r}", found, console)
+                return False
+            console.print(
+                verbatim(
+                    f"Pages not enabled: the branch {branch!r} does not exist yet. "
+                    "Run this again after it does.",
+                    "yellow",
+                )
+            )
+            return True
+    result = _send(
+        "POST", f"{_REPO}/pages", {"source": dict(settings.pages)}, dry_run=dry_run, console=console
+    )
+    if _failed(result) and not _warn_unavailable("Pages", result, console):
+        _report_failure("POST pages", result, console)
+        return False
+    return True
+
+
+def _sync_rulesets(settings: RepoSettings, *, dry_run: bool, console: Console) -> bool:
+    """Step 5: ``PUT`` the matching ruleset keeping its live name, or ``POST`` a new one."""
+    if not settings.rulesets:
+        return True
+    try:
+        listed = _get(f"{_REPO}/rulesets?includes_parents=false", required=True)
+        entries = listed if isinstance(listed, list) else []
+        ok = True
+        for wanted in settings.rulesets:
+            live = _find_live_ruleset(wanted, entries)
+            body = dict(wanted)
+            if live is not None:
+                body["name"] = live.get("name", wanted["name"])
+                result = _send(
+                    "PUT", f"{_REPO}/rulesets/{live['id']}", body, dry_run=dry_run, console=console
+                )
+            else:
+                result = _send("POST", f"{_REPO}/rulesets", body, dry_run=dry_run, console=console)
+            if _failed(result):
+                _report_failure(f"ruleset {body['name']!r}", result, console)
+                ok = False
+        return ok
+    except GhError as exc:
+        console.print(verbatim(str(exc), "red"))
+        return False
+
+
+def sync_repo_settings(settings: RepoSettings, *, dry_run: bool, console: Console) -> int:
+    """Apply *settings* to the live repository and return the exit code.
+
+    Order, rulesets last: repository, security, CodeQL, Pages, rulesets. Every step
+    runs after an earlier failure. Returns 1 when a required step failed, else 0.
+    ``dry_run`` makes the same reads and prints each write instead of sending it.
+    """
+    steps = (
+        _sync_repository,
+        _sync_security,
+        _sync_code_scanning,
+        _sync_pages,
+        _sync_rulesets,
+    )
+    results = []
+    for step in steps:
+        try:
+            results.append(step(settings, dry_run=dry_run, console=console))
+        except GhError as exc:
+            console.print(verbatim(str(exc), "red"))
+            results.append(False)
+    return 0 if all(results) else 1
+
+
+def task_repo_settings_sync() -> dict[str, Any]:
+    """Apply ``.github/repo-settings.toml`` to the repository. Needs repo admin.
+
+    Sends the repository settings, security features, CodeQL default setup off, the Pages
+    site (only when none exists) and the rulesets, in that order. A key the file leaves
+    out is not sent. Labels and the Actions policy have their own tasks.
+
+    Examples:
+        doit repo_settings_sync --dry-run
+        doit repo_settings_sync
+        doit repo_settings_sync --file=custom/repo-settings.toml
+    """
+
+    def sync_action(dry_run: bool = False, file: str = DEFAULT_SETTINGS_FILE) -> None:
+        console = Console()
+        console.print()
+        mode = "(dry run)" if dry_run else ""
+        console.print(
+            Panel.fit(
+                f"[bold cyan]Repository Settings Sync {mode}[/bold cyan]", border_style="cyan"
+            )
+        )
+        console.print()
+        try:
+            settings = load_repo_settings(Path(file))
+        except ValueError as exc:
+            console.print(verbatim(str(exc), "red"))
+            sys.exit(1)
+        code = sync_repo_settings(settings, dry_run=dry_run, console=console)
+        if code:
+            sys.exit(code)
+
+    return {
+        "actions": [sync_action],
+        "params": [
+            {
+                "name": "dry_run",
+                "long": "dry-run",
+                "type": bool,
+                "default": False,
+                "help": "Print each request instead of sending it",
+            },
             {
                 "name": "file",
                 "long": "file",

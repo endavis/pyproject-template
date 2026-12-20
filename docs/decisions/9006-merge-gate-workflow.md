@@ -21,7 +21,7 @@ Implement a merge-gate GitHub Actions workflow that requires the `ready-to-merge
 
 The `ready-to-merge` label is a **pure merge gate** - it signals approval but does not trigger additional CI runs. The default CI matrix provides sufficient coverage for most PRs.
 
-New projects get a branch ruleset that requires **both** the `require-label` check (the job id in `.github/workflows/merge-gate.yml`) and the `ci-complete` check (the job id in `.github/workflows/ci.yml`, which needs every CI job), strict. The ruleset is defined in code (`MAIN_RULESET`), not copied from live settings, so a new project cannot end up with only the label check (Issue #1403). Repository admins may bypass the ruleset on pull requests only (`bypass_mode: pull_request`); they cannot push directly to `main`. See [GitHub Repository Settings](../development/github-repository-settings.md#branch-protection-rulesets).
+New projects get a branch ruleset that requires **both** the `require-label` check (the job id in `.github/workflows/merge-gate.yml`) and the `ci-complete` check (the job id in `.github/workflows/ci.yml`, which needs every CI job), strict. The ruleset is defined in the committed `.github/repo-settings.toml`, not copied from live settings, so a new project cannot end up with only the label check (Issue #1403). Repository admins may bypass the ruleset on pull requests only (`bypass_mode: pull_request`); they cannot push directly to `main`. See [GitHub Repository Settings](../development/github-repository-settings.md#branch-protection-rulesets).
 
 ## Rationale
 

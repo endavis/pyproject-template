@@ -258,8 +258,8 @@ def print_help() -> None:
     print("      selectively merge improvements (workflows, configs, etc.)")
     print()
     print(f"  {Colors.BOLD}[4] Update repository settings{Colors.NC}")
-    print("      Configure GitHub repo settings, branch protection, labels")
-    print("      (requires gh CLI authenticated)")
+    print("      Apply the committed .github/repo-settings.toml, labels and rules")
+    print("      (requires gh CLI authenticated and uv)")
     print()
     print(f"  {Colors.BOLD}[5] Mark as synced to latest template{Colors.NC}")
     print("      After manually reviewing and applying template updates,")
@@ -556,48 +556,48 @@ def action_configure(manager: SettingsManager, dry_run: bool, *, yes: bool = Fal
 
 
 def action_repo_settings(manager: SettingsManager, dry_run: bool) -> int:
-    """Update repository settings."""
+    """Apply the project's committed repository settings.
+
+    Reads ``.github/repo-settings.toml``, ``.github/labels.yml`` and the dependabot
+    workflows from the current directory; nothing comes from the template repository.
+    A dry run prints each request and sends none.
+    """
     Logger.header("Updating Repository Settings")
 
-    if dry_run:
-        Logger.info("Dry run: Would configure GitHub repository settings")
-        Logger.info("  - Admin access check")
-        Logger.info("  - Repository settings (description, features)")
-        Logger.info("  - Branch protection rulesets")
-        Logger.info("  - Actions event policy (pull_request_target for dependabot workflows)")
-        Logger.info("  - CodeQL default setup (disabled if a repo had it enabled)")
-        Logger.info("  - Labels")
-        Logger.info("  - GitHub Pages")
-        return 0
-
-    # Import repo_settings module for repository configuration
     try:
         from repo_settings import update_all_repo_settings
 
         repo_full = f"{manager.settings.github_user}/{manager.settings.github_repo}"
+        if dry_run:
+            Logger.info("Dry run: printing the requests, sending none")
 
-        success = update_all_repo_settings(
-            repo_full=repo_full,
-            description=manager.settings.description or "",
-        )
-
-        if success:
-            Logger.success("Repository settings updated")
-            return 0
-        else:
-            # update_all_repo_settings() returning False covers two different cases: the
-            # up-front admin-access check failing (nothing ran) and one later step failing
-            # after everything before it already succeeded. Both are reported the same way
-            # here -- as a warning, not a hard error -- because a sync that landed most
-            # settings should not be treated as a failed run just because, say, GitHub
-            # Pages isn't available yet. The admin-check case already prints its own clear
-            # error message from check_admin_access() before returning here (#1034).
-            Logger.warning("Some repository settings may not have been updated")
-            return 0  # Partial success is still success
-
+        success = update_all_repo_settings(repo_full=repo_full, dry_run=dry_run)
     except Exception as e:
         Logger.error(f"Failed to update repository settings: {e}")
         return 1
+
+    if success:
+        Logger.success(
+            "Repository settings dry run complete" if dry_run else "Repository settings updated"
+        )
+        return 0
+    if _settings_prerequisites_missing():
+        # Nothing was sent: the settings file, the labels file or uv is missing.
+        return 1
+    # A partial failure keeps returning 0: a sync that landed most settings is not a
+    # failed run just because, say, GitHub Pages is not available yet. The admin-check
+    # and each step print their own error before returning here (#1034).
+    Logger.warning("Some repository settings may not have been updated")
+    return 0
+
+
+def _settings_prerequisites_missing() -> bool:
+    """Whether ``uv``, the settings file or the labels file is missing."""
+    import shutil
+
+    return shutil.which("uv") is None or not (
+        Path(".github/repo-settings.toml").is_file() and Path(".github/labels.yml").is_file()
+    )
 
 
 def action_mark_synced(manager: SettingsManager, dry_run: bool, *, yes: bool = False) -> int:

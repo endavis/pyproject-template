@@ -83,7 +83,7 @@ Each target is lowercase words joined by `_`. Extra targets add to the template 
 | `pre_commit` | `pre_commit_install`, `pre_commit_run` | Pre-commit hooks |
 | `pyproject` | `pyproject_format` | Format `pyproject.toml` |
 | `release` | `release_create`, `release_tag`, `release_bump`, `release_changelog` | Version, changelog and release management |
-| `repo` | `repo_labels_sync`, `repo_actions_policy`, `repo_settings_check`, `repo_env_create`, `repo_env_list`, `repo_publish_setup` | Repository settings and environments |
+| `repo` | `repo_labels_sync`, `repo_actions_policy`, `repo_settings_check`, `repo_settings_sync`, `repo_env_create`, `repo_env_list`, `repo_publish_setup` | Repository settings and environments |
 | `shell` | `shell_completions`, `shell_completions_install` | Shell completions |
 | `template` | `template_clean` | Template cleanup |
 | `worktree` | `worktree_create` | Create a git worktree |
@@ -1012,6 +1012,33 @@ doit repo_settings_check --file=custom/repo-settings.toml
 - `--file=<path>`: Path to the settings file (default `.github/repo-settings.toml`).
 
 See [GitHub Repository Settings → The settings file](github-repository-settings.md#the-settings-file).
+
+---
+
+### `repo_settings_sync`
+
+Apply `.github/repo-settings.toml` to the repository. Needs a token with repository Administration.
+
+```bash
+doit repo_settings_sync --dry-run
+doit repo_settings_sync
+doit repo_settings_sync --file=custom/repo-settings.toml
+```
+
+**What it does:**
+- Reads and validates the settings file, then sends in this order, rulesets last: `PATCH` of the general settings; the security settings (`PATCH` for secret scanning and push protection, `PUT` or `DELETE` on `automated-security-fixes`); CodeQL default setup off, only when it is configured; the Pages site, only when none exists and its branch does; the rulesets.
+- Matches an existing ruleset by name, then by the same target with the default branch in its conditions, and keeps that ruleset's own name.
+- A key the file leaves out is not sent. `visibility`, `private`, `name`, `description` and `homepage` are never sent. `allow_forking` is sent only for an organization.
+- Runs every step after a failed one. HTTP 403, 404 and 422 on the security settings, a missing Pages branch and a 403 from CodeQL warn and do not fail.
+- Exits 0 when no required step failed, and 1 when one did or the file is missing or invalid.
+
+**Options:**
+- `--dry-run`: Make the same reads, print each write as `would send: <METHOD> <endpoint> <json>` and send none.
+- `--file=<path>`: Path to the settings file (default `.github/repo-settings.toml`).
+
+`repo_labels_sync --dry-run` prints each `gh label` command and `repo_actions_policy --dry-run` prints its request, after the lines they already printed.
+
+See [GitHub Repository Settings → Applying the file](github-repository-settings.md#applying-the-file).
 
 ---
 

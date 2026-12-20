@@ -469,20 +469,6 @@ class TestRunOrder:
                 "create_github_repository",
                 side_effect=make_tracker("create_github_repository"),
             ),
-            patch.object(
-                setup,
-                "configure_repository_settings",
-                side_effect=make_tracker("configure_repository_settings"),
-            ),
-            patch.object(
-                setup,
-                "configure_branch_protection",
-                side_effect=make_tracker("configure_branch_protection"),
-            ),
-            patch.object(setup, "replicate_labels", side_effect=make_tracker("replicate_labels")),
-            patch.object(
-                setup, "enable_github_pages", side_effect=make_tracker("enable_github_pages")
-            ),
             patch.object(setup, "clone_repository", side_effect=make_tracker("clone_repository")),
             patch.object(
                 setup,
@@ -496,13 +482,13 @@ class TestRunOrder:
             ),
             patch.object(
                 setup,
-                "configure_actions_event_policy",
-                side_effect=make_tracker("configure_actions_event_policy"),
+                "cleanup_template_suite",
+                side_effect=make_tracker("cleanup_template_suite"),
             ),
             patch.object(
                 setup,
-                "cleanup_template_suite",
-                side_effect=make_tracker("cleanup_template_suite"),
+                "apply_repository_settings",
+                side_effect=make_tracker("apply_repository_settings"),
             ),
             patch.object(
                 setup,
@@ -527,23 +513,19 @@ class TestRunOrder:
         verify_idx = call_order.index("verify_post_cleanup")
         manual_idx = call_order.index("print_manual_steps")
 
-        policy_idx = call_order.index("configure_actions_event_policy")
-        assert env_idx < policy_idx < cleanup_idx, (
-            f"Expected setup_development_environment < configure_actions_event_policy < "
-            f"cleanup_template_suite, got order: {call_order}"
-        )
-
-        assert env_idx < cleanup_idx < verify_idx < manual_idx, (
+        apply_idx = call_order.index("apply_repository_settings")
+        assert env_idx < cleanup_idx < apply_idx < verify_idx < manual_idx, (
             f"Expected setup_development_environment < cleanup_template_suite < "
-            f"verify_post_cleanup < print_manual_steps, got order: {call_order}"
+            f"apply_repository_settings < verify_post_cleanup < print_manual_steps, "
+            f"got order: {call_order}"
         )
 
-    def test_run_applies_branch_rules_after_last_push_to_main(self) -> None:
-        """run() applies the branch rules after cleanup_template_suite (#1403).
+    def test_run_applies_settings_after_last_push_to_main(self) -> None:
+        """run() applies the settings and branch rules after cleanup_template_suite (#1403, #1487).
 
         cleanup_template_suite is the wizard's last push to main; the rules
         require signed commits and a pull request, so applying them earlier
-        would reject that push.
+        would reject that push. Nothing is applied before the clone exists.
         """
         from tools.pyproject_template.setup_repo import RepositorySetup
 
@@ -554,15 +536,11 @@ class TestRunOrder:
             "check_requirements",
             "gather_inputs",
             "create_github_repository",
-            "configure_repository_settings",
-            "configure_branch_protection",
-            "replicate_labels",
-            "enable_github_pages",
             "clone_repository",
             "configure_placeholders",
             "setup_development_environment",
-            "configure_actions_event_policy",
             "cleanup_template_suite",
+            "apply_repository_settings",
             "verify_post_cleanup",
             "print_manual_steps",
         ]
@@ -573,12 +551,27 @@ class TestRunOrder:
                 )
             setup.run()
 
-        assert call_order.index("cleanup_template_suite") < call_order.index(
-            "configure_branch_protection"
+        assert call_order.index("clone_repository") < call_order.index(
+            "apply_repository_settings"
         ), call_order
-        assert call_order.index("configure_branch_protection") < call_order.index(
+        assert call_order.index("cleanup_template_suite") < call_order.index(
+            "apply_repository_settings"
+        ), call_order
+        assert call_order.index("apply_repository_settings") < call_order.index(
             "verify_post_cleanup"
         ), call_order
+
+    def test_apply_repository_settings_runs_the_clone_s_files_only(self) -> None:
+        """The wrapper calls update_all_repo_settings for the new repository, nothing else."""
+        from tools.pyproject_template.setup_repo import RepositorySetup
+
+        setup = RepositorySetup()
+        setup.config = {"repo_full": "user/repo"}
+        with patch(
+            "tools.pyproject_template.setup_repo._update_all_repo_settings", return_value=True
+        ) as mock_update:
+            assert setup.apply_repository_settings() is True
+        mock_update.assert_called_once_with(repo_full="user/repo")
 
 
 class TestVerifyPostCleanup:
