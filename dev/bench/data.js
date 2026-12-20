@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797774244760,
+  "lastUpdate": 1797774482251,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29913,6 +29913,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.7913049350687744e-7",
             "extra": "mean: 2.1549923497421983 usec\nrounds: 48103"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b8a375378b658be2ba2aa78a47bb3f8692ed71e4",
+          "message": "fix: make the shipped tests collectable when tests/ is a package (merges PR #1465, addresses #1448)\n\nThe shipped tests import their helpers by bare name. With an __init__.py in\ntests/, pytest no longer puts tests/ on sys.path, so collection failed with\nModuleNotFoundError. Add tests to pytest's pythonpath.\n\nThe template's [tool.mypy] table is unchanged (#1351): a project with a\npackage tests/ sets its own mypy options. The migration guide and consumer\nnotes list two checked option sets. A new test collects and type-checks a\nscratch project with tests/__init__.py.\n\nAddresses #1448\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:47:12Z",
+          "tree_id": "1003816069351de171a82923872a10ced21a6c38",
+          "url": "https://github.com/endavis/pyproject-template/commit/b8a375378b658be2ba2aa78a47bb3f8692ed71e4"
+        },
+        "date": 1797774480093,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12323496.959081104,
+            "unit": "iter/sec",
+            "range": "stddev: 1.069122455260699e-8",
+            "extra": "mean: 81.1457984142323 nsec\nrounds: 130515"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12651584.351148536,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0938475085635293e-8",
+            "extra": "mean: 79.04148383670366 nsec\nrounds: 133977"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9464874.383318705,
+            "unit": "iter/sec",
+            "range": "stddev: 1.408773295035606e-8",
+            "extra": "mean: 105.65380579825153 nsec\nrounds: 100071"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3453936.74593444,
+            "unit": "iter/sec",
+            "range": "stddev: 4.2181577512089333e-8",
+            "extra": "mean: 289.52469994625125 nsec\nrounds: 193088"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 757381.6954455549,
+            "unit": "iter/sec",
+            "range": "stddev: 1.384989890251193e-7",
+            "extra": "mean: 1.3203382204949077 usec\nrounds: 81090"
           }
         ]
       }
