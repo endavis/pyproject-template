@@ -483,6 +483,18 @@ command and prompt files and fails on an inline `--body` or `-b` in those comman
 **What to do.** If your project keeps its own copies of these skills or commands, change each
 posting step to write the text to `tmp/agents/<host>/` and use `--body-file`, then adopt the test.
 
+### The command hook covers every release command
+
+**Who.** Projects whose AI agents publish packages or start releases.
+
+**What changed.** The command hook leaves these to a person (#1427): pushing a version tag, `git push --tags`,
+`gh release create`, `gh workflow run` for the release or TestPyPI workflows, `cz bump`, `uv publish`,
+`twine upload`, `doit package_publish` and `doit release_bump`. See
+[AI Command Blocking](../development/ai/command-blocking.md#blocked-workflow-commands).
+
+**What to do.** Run those commands yourself. If you renamed `release.yml` or `testpypi.yml`, edit
+`_RELEASE_WORKFLOWS` in `tools/hooks/ai/block-dangerous-commands.py`.
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a

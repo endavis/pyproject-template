@@ -191,6 +191,7 @@ These patterns are blocked across all AI agents. Claude and Copilot both use the
 | `gh issue create` | Use `doit issue_create` instead | Hook | Hook | Hook + Config | Hook |
 | `uv add` | User runs manually | Hook | Hook | Hook + Config | Hook |
 | `doit release_create*` | User runs manually | Hook | Hook | Hook + Config | Hook |
+| Release publishing: version-tag push, `gh release create`, release workflow run, `cz bump`, `uv publish`, `twine upload`, `doit package_publish`, `doit release_bump` | User runs manually | Hook | Hook | Hook | Hook |
 
 > **Note**: "Hook" = `block-dangerous-commands.py` through each agent's hook wiring. For Codex, "Config" refers to the additional approval-policy rules in `.codex/config.toml`.
 
@@ -264,6 +265,7 @@ When blocking a command, provide an approved alternative when possible. This pro
 | `gh issue create` | `doit issue_create --type=<type>` | Issue template format, required sections, auto-labeling |
 | `gh pr create` | `doit pr_create` | PR template format, proper description structure |
 | `doit release_create` | User runs manually | Human approval for releases |
+| `git push` of a version tag, `gh release create`, `uv publish`, `cz bump` and the other release commands | User runs manually | Human approval for releases |
 | `uv add` | User runs manually | Human approval for new dependencies |
 
 **Why wrappers instead of just blocking?**
