@@ -603,6 +603,64 @@ def scrub_template_references(root: Path | None = None, dry_run: bool = False) -
     return sorted(changed)
 
 
+def edit_files_for_cleanup(
+    mode: CleanupMode, root: Path | None = None, dry_run: bool = False
+) -> bool:
+    """Make the edits ``mode`` applies to the files that stay, deleting nothing.
+
+    ``SETUP_ONLY`` removes the nav lines of the pages it deletes. ``ALL`` removes the
+    Template nav section and scrubs the references to template-only machinery. The
+    check applies the same edits to a copy of the template (#1488).
+
+    Returns:
+        True if ``mkdocs.yml`` was updated (or would be), False otherwise.
+    """
+    if root is None:
+        root = Path.cwd()
+    if mode == CleanupMode.SETUP_ONLY:
+        return remove_setup_nav_lines(root, dry_run=dry_run)
+    mkdocs_updated = update_mkdocs_nav(root, dry_run=dry_run)
+    # Scrub user-visible references (pyproject.toml, README.md,
+    # doit-tasks-reference.md, github-repository-settings.md,
+    # release-and-automation.md) that still point at now-deleted files.
+    scrub_template_references(root, dry_run=dry_run)
+    return mkdocs_updated
+
+
+def detect_cleanup_mode(root: Path, excludes: list[str]) -> CleanupMode | None:
+    """Return the cleanup mode a project went through, or ``None`` when it did none.
+
+    ``ALL`` when every :data:`CLEANUP_SYNC_EXCLUDES` entry is recorded, or when the
+    project has neither ``docs/template/`` nor ``tools/doit/template_clean.py`` (a
+    project cleaned before #1406 recorded nothing). ``SETUP_ONLY`` when every
+    :data:`SETUP_SYNC_EXCLUDES` entry is recorded or all four paths are absent.
+    """
+    if all(entry in excludes for entry in CLEANUP_SYNC_EXCLUDES):
+        return CleanupMode.ALL
+    if (
+        not (root / "docs" / "template").exists()
+        and not (root / "tools" / "doit" / "template_clean.py").exists()
+    ):
+        return CleanupMode.ALL
+    if all(entry in excludes for entry in SETUP_SYNC_EXCLUDES):
+        return CleanupMode.SETUP_ONLY
+    if not any((root / entry).exists() for entry in SETUP_SYNC_EXCLUDES):
+        return CleanupMode.SETUP_ONLY
+    return None
+
+
+def paths_shed(mode: CleanupMode, root: Path) -> set[str]:
+    """Return the posix paths under *root* that *mode* deletes (files and directory contents)."""
+    shed: set[str] = set()
+    for file_path in get_files_to_delete(mode, root):
+        shed.add(file_path.relative_to(root).as_posix())
+    for dir_path in get_dirs_to_delete(mode, root):
+        for file_path in dir_path.rglob("*"):
+            if file_path.is_file():
+                shed.add(file_path.relative_to(root).as_posix())
+    return shed
+
+
 def regenerate_doc_toc(root: Path | None = None, dry_run: bool = False) -> bool:
     """Re-run ``tools/generate_doc_toc.py`` to rebuild ``docs/TABLE_OF_CONTENTS.md``.
 
@@ -794,22 +852,16 @@ def cleanup_template_files(
             failed.append((dir_path, str(e)))
 
     # Update mkdocs.yml if removing all template files
-    mkdocs_updated = False
+    mkdocs_updated = edit_files_for_cleanup(mode, root, dry_run=False)
     if mode == CleanupMode.SETUP_ONLY:
         # The deleted pages leave the nav and the TOC, and the four removed paths are
         # recorded, so the shipped doc tests and the drift check agree (#1415).
-        mkdocs_updated = remove_setup_nav_lines(root, dry_run=False)
         regenerate_doc_toc(root, dry_run=False)
         try:
             record_sync_excludes(root, dry_run=False, entries=SETUP_SYNC_EXCLUDES)
         except OSError as e:
             failed.append((root / SYNC_EXCLUDE_FILE, str(e)))
     if mode == CleanupMode.ALL:
-        mkdocs_updated = update_mkdocs_nav(root, dry_run=False)
-        # Scrub user-visible references (pyproject.toml, README.md,
-        # doit-tasks-reference.md, github-repository-settings.md,
-        # release-and-automation.md) that still point at now-deleted files.
-        scrub_template_references(root, dry_run=False)
         # Regenerate the TOC from the surviving docs/ tree so any broken
         # template/*.md links naturally drop out (no per-line regex needed).
         regenerate_doc_toc(root, dry_run=False)

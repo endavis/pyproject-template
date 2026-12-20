@@ -419,7 +419,7 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 **What changed.** `manage.py check` accepts `--three-way` (and `--no-three-way`, and `--show-project-changes`). With `--three-way` it downloads the template at the commit your `settings.toml` records, and lists each file as changed in the template only, in both, added, removed or renamed, or changed in your project only. It makes no GitHub API call and changes nothing. Without a recorded commit, or if the old archive cannot be downloaded, it says why and shows the plain report (#1488).
 
-**What to do.** Nothing: the plain report is still the default. The template trees are not yet configured for your project, so a file that configuration rewrote is listed as changed in your project or in both. Configuring the trees and the new default follow in later changes of #1488.
+**What to do.** Nothing: the plain report is still the default. Both template trees are first configured with your project's values, so a placeholder you replaced is not a difference. `configure` now records those values in `.config/pyproject_template/configured.toml` the first time it configures a project; commit it, and edit it by hand if you rename the project. A project configured earlier has no such file, and the values are inferred from `pyproject.toml`, `mkdocs.yml`, `.github/SECURITY.md` and the git remote; the check names any it cannot find. The new default follows in a later change of #1488.
 
 ### Skill tests check commands and structure instead of wording
 

@@ -1698,3 +1698,84 @@ class TestSetupModeRecordsAndFixesDocs:
         assert remove_setup_nav_lines(tmp_path) is False
         assert (tmp_path / "mkdocs.yml").read_bytes() == content
         assert remove_setup_nav_lines(tmp_path / "missing") is False
+
+
+class TestEditsAndDetection:
+    """``edit_files_for_cleanup``, ``detect_cleanup_mode`` and ``paths_shed`` (#1488)."""
+
+    def _mkdocs(self, root: Path) -> Path:
+        path = root / "mkdocs.yml"
+        path.write_text(
+            "nav:\n  - Home: index.md\n  - Template:\n      - Index: template/index.md\n"
+            "      - New: template/new-project.md\n",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_edits_change_files_and_delete_nothing(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, edit_files_for_cleanup
+
+        mkdocs = self._mkdocs(tmp_path)
+        page = tmp_path / "docs" / "template" / "index.md"
+        page.parent.mkdir(parents=True)
+        page.write_text("x", encoding="utf-8")
+        assert edit_files_for_cleanup(CleanupMode.SETUP_ONLY, tmp_path) is True
+        assert "new-project" not in mkdocs.read_text(encoding="utf-8")
+        assert "Template:" in mkdocs.read_text(encoding="utf-8")
+        assert edit_files_for_cleanup(CleanupMode.ALL, tmp_path) is True
+        assert "Template:" not in mkdocs.read_text(encoding="utf-8")
+        assert page.is_file()
+
+    def test_dry_run_changes_nothing(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, edit_files_for_cleanup
+
+        mkdocs = self._mkdocs(tmp_path)
+        before = mkdocs.read_bytes()
+        assert edit_files_for_cleanup(CleanupMode.ALL, tmp_path, dry_run=True) is True
+        assert mkdocs.read_bytes() == before
+
+    def test_detects_a_recorded_all(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import (
+            CLEANUP_SYNC_EXCLUDES,
+            CleanupMode,
+            detect_cleanup_mode,
+        )
+
+        (tmp_path / "docs" / "template").mkdir(parents=True)
+        assert detect_cleanup_mode(tmp_path, list(CLEANUP_SYNC_EXCLUDES)) == CleanupMode.ALL
+
+    def test_detects_all_from_the_missing_suite(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, detect_cleanup_mode
+
+        assert detect_cleanup_mode(tmp_path, []) == CleanupMode.ALL
+
+    def test_detects_setup_recorded_or_by_absence(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import (
+            SETUP_SYNC_EXCLUDES,
+            CleanupMode,
+            detect_cleanup_mode,
+        )
+
+        (tmp_path / "docs" / "template").mkdir(parents=True)
+        (tmp_path / "docs" / "template" / "index.md").write_text("x", encoding="utf-8")
+        assert detect_cleanup_mode(tmp_path, list(SETUP_SYNC_EXCLUDES)) == CleanupMode.SETUP_ONLY
+        assert detect_cleanup_mode(tmp_path, []) == CleanupMode.SETUP_ONLY
+
+    def test_detects_none_when_nothing_was_cleaned(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import SETUP_SYNC_EXCLUDES, detect_cleanup_mode
+
+        (tmp_path / "docs" / "template").mkdir(parents=True)
+        (tmp_path / "docs" / "template" / "new-project.md").write_text("x", encoding="utf-8")
+        assert detect_cleanup_mode(tmp_path, list(SETUP_SYNC_EXCLUDES[:2])) is None
+
+    def test_paths_shed_lists_files_and_directory_contents(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.cleanup import CleanupMode, paths_shed
+
+        for rel in ("bootstrap.py", "tools/pyproject_template/x.py", "docs/index.md"):
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / rel).write_text("x", encoding="utf-8")
+        assert paths_shed(CleanupMode.SETUP_ONLY, tmp_path) == {"bootstrap.py"}
+        assert paths_shed(CleanupMode.ALL, tmp_path) == {
+            "bootstrap.py",
+            "tools/pyproject_template/x.py",
+        }

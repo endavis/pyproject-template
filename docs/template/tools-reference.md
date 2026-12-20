@@ -173,7 +173,7 @@ Fetches the latest template release (or specified version), compares it against 
 | `--template-version` | Latest release | Compare against specific version (e.g., `v2.2.0`) |
 | `--skip-changelog` | False | Don't open CHANGELOG.md in editor |
 | `--keep-template` | False | Keep downloaded template after comparison |
-| `--three-way` / `--no-three-way` | Off | Group files by comparing the template at the recorded commit, the checked template and your project. The trees are not yet configured for your project, so files that configuration rewrote show as changed in your project or in both |
+| `--three-way` / `--no-three-way` | Off | Group files by comparing the template at the recorded commit, the checked template and your project. Both trees are first configured with your project's values (`.config/pyproject_template/configured.toml`, else inferred) |
 | `--show-project-changes` | False | With `--three-way`: list the files changed only in your project |
 
 ### Examples

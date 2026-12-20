@@ -7,6 +7,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -1134,3 +1135,148 @@ class TestMarkSyncedTouchesNoGit:
             action_mark_synced(mock_manager, dry_run=False, yes=True)
 
         assert not (tmp_path / "tmp" / "extracted").exists()
+
+
+class TestConfiguredRecord:
+    """``configured.toml`` records what ``configure`` replaced the placeholders with (#1488)."""
+
+    VALUES: ClassVar[dict[str, str]] = {
+        "project_name": "Zed Display",
+        "package_name": "zedpkg",
+        "pypi_name": "zed-dist",
+        "description": "Zed does one thing",
+        "author_name": "Ann Author",
+        "author_email": "ann@corp.test",
+        "maintainer_email": "sec@corp.test",
+        "github_user": "zeduser",
+        "github_repo": "zed-repo",
+    }
+
+    def test_round_trip_and_unknown_keys(self, tmp_path: Path) -> None:
+        settings_module.write_configured_values(tmp_path, {**self.VALUES, "stray": "x"})
+        assert settings_module.read_configured_values(tmp_path) == self.VALUES
+
+    def test_awkward_values_round_trip(self, tmp_path: Path) -> None:
+        awkward = {
+            **self.VALUES,
+            "description": 'Say "hi" \\ back\tslash\nnext \x01 \u00e9\u4e2d\U0001f600',
+            "author_name": 'O\'Brien \\\\ "Q"',
+        }
+        settings_module.write_configured_values(tmp_path, awkward)
+        assert settings_module.read_configured_values(tmp_path) == awkward
+
+    def test_the_file_is_utf8_with_unix_endings_and_a_header(self, tmp_path: Path) -> None:
+        settings_module.write_configured_values(
+            tmp_path, {**self.VALUES, "author_name": "Zo\u00eb"}
+        )
+        raw = (tmp_path / settings_module.CONFIGURED_FILE).read_bytes()
+        assert b"\r" not in raw
+        text = raw.decode("utf-8")
+        assert "Zo\u00eb" in text
+        assert text.startswith("# ")
+        assert "Commit it" in text
+
+    def test_the_file_is_not_git_ignored(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", settings_module.CONFIGURED_FILE.as_posix()],
+            cwd=root,
+            check=False,
+        )
+        assert result.returncode == 1
+
+    def test_a_missing_broken_or_partial_file_reads_as_what_it_has(self, tmp_path: Path) -> None:
+        assert settings_module.read_configured_values(tmp_path) == {}
+        path = tmp_path / settings_module.CONFIGURED_FILE
+        path.parent.mkdir(parents=True)
+        path.write_text('pypi_name = "x\n', encoding="utf-8")
+        assert settings_module.read_configured_values(tmp_path) == {}
+        path.write_bytes(b"\xff\xfe not utf-8")
+        assert settings_module.read_configured_values(tmp_path) == {}
+        path.write_text('pypi_name = "kept"\nauthor_name = 3\nextra = "x"\n', encoding="utf-8")
+        assert settings_module.read_configured_values(tmp_path) == {"pypi_name": "kept"}
+
+    def test_the_sync_record_leaves_the_file_alone(self, tmp_path: Path) -> None:
+        settings_module.write_configured_values(tmp_path, self.VALUES)
+        before = (tmp_path / settings_module.CONFIGURED_FILE).read_bytes()
+        settings_module.write_template_state(tmp_path, "a" * 40, "2026-01-02")
+        assert (tmp_path / settings_module.CONFIGURED_FILE).read_bytes() == before
+        assert "[configured]" not in (tmp_path / settings_module.SETTINGS_FILE).read_text(
+            encoding="utf-8"
+        )
+
+    def test_the_wizard_sync_record_step_leaves_the_file_alone(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from tools.pyproject_template import setup_repo
+
+        settings_module.write_configured_values(tmp_path, self.VALUES)
+        before = (tmp_path / settings_module.CONFIGURED_FILE).read_bytes()
+        settings_module.write_template_state(tmp_path, "b" * 40, "2025-01-01")
+        monkeypatch.chdir(tmp_path)
+        setup = setup_repo.RepositorySetup()
+        setup.template_commit = None
+        assert setup._write_sync_record() is False
+        assert not (tmp_path / settings_module.SETTINGS_FILE).exists()
+        setup.template_commit = ("c" * 40, "2026-01-02")
+        assert setup._write_sync_record() is True
+        assert (tmp_path / settings_module.CONFIGURED_FILE).read_bytes() == before
+
+    @pytest.mark.parametrize("mode_name", ["SETUP_ONLY", "ALL"])
+    def test_cleanup_keeps_the_file(
+        self, tmp_path: Path, mode_name: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from tools.pyproject_template import cleanup
+
+        settings_module.write_configured_values(tmp_path, self.VALUES)
+        (tmp_path / "bootstrap.py").write_text("x", encoding="utf-8")
+        (tmp_path / "tools" / "pyproject_template").mkdir(parents=True)
+        (tmp_path / "tools" / "pyproject_template" / "manage.py").write_text("x", encoding="utf-8")
+        monkeypatch.setattr(cleanup, "regenerate_doc_toc", lambda *a, **k: False)
+        cleanup.cleanup_template_files(cleanup.CleanupMode[mode_name], tmp_path)
+        assert settings_module.read_configured_values(tmp_path) == self.VALUES
+
+    @pytest.mark.parametrize(
+        "content", [None, b"# my notes\n[template]\ncommit = 'x'\n", b"[broken\n"]
+    )
+    def test_configure_leaves_settings_toml_byte_identical(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes | None
+    ) -> None:
+        from tools.pyproject_template.configure import run_configure
+
+        (tmp_path / "pyproject.toml").write_text(
+            '[project]\nname = "package_name"\n', encoding="utf-8"
+        )
+        (tmp_path / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
+        record = tmp_path / settings_module.SETTINGS_FILE
+        if content is not None:
+            record.parent.mkdir(parents=True)
+            record.write_bytes(content)
+        monkeypatch.chdir(tmp_path)
+        assert (
+            run_configure(auto=True, yes=True, defaults=dict(self.VALUES), show_next_steps=False)
+            == 0
+        )
+        if content is None:
+            assert not record.exists()
+        else:
+            assert record.read_bytes() == content
+        assert settings_module.read_configured_values(tmp_path) == self.VALUES
+
+    def test_a_first_configuration_records_and_a_second_does_not(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from tools.pyproject_template.configure import run_configure
+
+        (tmp_path / "pyproject.toml").write_text(
+            '[project]\nname = "package_name"\n', encoding="utf-8"
+        )
+        (tmp_path / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+        defaults = {**self.VALUES, "maintainer_name": "Ann Author"}
+        assert run_configure(auto=True, yes=True, defaults=defaults, show_next_steps=False) == 0
+        record = tmp_path / settings_module.CONFIGURED_FILE
+        first = record.read_bytes()
+        other = {**defaults, "pypi_name": "other-dist", "github_user": "someone"}
+        assert run_configure(auto=True, yes=True, defaults=other, show_next_steps=False) == 0
+        assert record.read_bytes() == first

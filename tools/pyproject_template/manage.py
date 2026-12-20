@@ -51,15 +51,14 @@ from utils import (  # noqa: E402  # sys.path is set up above
     validate_package_name,
 )
 
-# Whether `check` compares three versions when neither flag is given. Off until the
-# trees are configured for the project (a later change of #1488).
+# Whether `check` compares three versions when neither flag is given. The default
+# follows in a later change of #1488.
 THREE_WAY_DEFAULT = False
 
 THREE_WAY_HELP = (
     "group the differences by who changed them, comparing the template at the "
-    "recorded commit, the template being checked and your project. The template "
-    "trees are not configured for your project yet, so a file that configuration "
-    "rewrote is listed as changed in your project or in both. Use --no-three-way "
+    "recorded commit, the template being checked and your project. Both template "
+    "trees are first configured with your project's values. Use --no-three-way "
     "for the plain report."
 )
 
