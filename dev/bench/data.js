@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797777784400,
+  "lastUpdate": 1797778399687,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30562,6 +30562,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.27602876436763e-7",
             "extra": "mean: 1.2719155684224366 usec\nrounds: 82905"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "41faffdd5b49a9d35686706cfe8b1c5da3466fac",
+          "message": "fix: merge the checked commit and keep code blocks in the GitHub tasks (merges PR #1480, addresses #1458)\n\n* fix: merge the checked commit and keep code blocks in the GitHub tasks\n\n- doit pr_merge passes the checked head commit to the merge with a\n  match-head-commit option and tells the user to look at the new commits\n  when the head moved\n- the editor flow keeps lines inside fenced code blocks\n- the PR check accepts exactly what doit pr_merge finds: a line starting with\n  \"Addresses #N\"; both ignore HTML comments\n- docs describe the rule in one place; consumer note added\n\nAddresses #1458\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: read the PR check's output as UTF-8 in its test\n\nWindows decodes it with another encoding by default.\n\nAddresses #1458\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: strip editor comments with plain string searches\n\nSame result as the pattern it replaces, and CodeQL does not report it.\n\nAddresses #1458\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:52:32Z",
+          "tree_id": "ccf9743ea0434e82af22617f32208d7ccfbb1086",
+          "url": "https://github.com/endavis/pyproject-template/commit/41faffdd5b49a9d35686706cfe8b1c5da3466fac"
+        },
+        "date": 1797778398041,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9639281.417306706,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1566229533025751e-8",
+            "extra": "mean: 103.74217295954911 nsec\nrounds: 98474"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 11124211.721108621,
+            "unit": "iter/sec",
+            "range": "stddev: 1.126509504369453e-8",
+            "extra": "mean: 89.89401002701715 nsec\nrounds: 102523"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8217050.308339222,
+            "unit": "iter/sec",
+            "range": "stddev: 1.963857156753806e-8",
+            "extra": "mean: 121.6981717861861 nsec\nrounds: 83278"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2877460.1251611304,
+            "unit": "iter/sec",
+            "range": "stddev: 4.844641535828967e-8",
+            "extra": "mean: 347.5287081324898 nsec\nrounds: 189108"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 588862.8156507717,
+            "unit": "iter/sec",
+            "range": "stddev: 1.698732980522153e-7",
+            "extra": "mean: 1.6981883953648305 usec\nrounds: 61260"
           }
         ]
       }
