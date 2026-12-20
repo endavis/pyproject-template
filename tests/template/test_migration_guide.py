@@ -18,6 +18,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+from skill_doc import section
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GUIDE = REPO_ROOT / "docs" / "template" / "migration.md"
 
@@ -47,20 +49,9 @@ def _rsync_excludes() -> set[str]:
 
 
 def _table_excludes() -> set[str]:
-    """First column of the "What is excluded, and why" table."""
-    section = _guide_text().split("**What is excluded, and why:**", 1)
-    assert len(section) == 2, "the guide no longer has an exclusion table"
-
-    rows: set[str] = set()
-    for line in section[1].splitlines():
-        if not line.startswith("|"):
-            if rows:  # table ended
-                break
-            continue
-        cell = line.split("|")[1].strip()
-        if cell.startswith("`") and cell.endswith("`"):
-            rows.add(cell.strip("`"))
-    return rows
+    """First column of the exclusion table, the only table in the copy step."""
+    step = section(_guide_text(), "### 2) ")
+    return set(re.findall(r"^\| `([^`]+)` \|", step, re.MULTILINE))
 
 
 def _tracked_top_level() -> set[str]:
@@ -120,18 +111,15 @@ def test_the_copy_keeps_what_later_steps_invoke() -> None:
     )
 
 
-def test_the_guide_does_not_reintroduce_an_inclusion_list() -> None:
+def test_the_main_copy_takes_the_whole_template() -> None:
     """The copy step must stay exclusion-shaped.
 
-    A future edit that reverts to "copy these files" would silently re-open
-    #789, and the three tests above would keep passing because they only look
-    at the exclusion table.
+    A future edit that copies a list of files would silently re-open #789, and the tests
+    above would keep passing because they only look at the exclusions.
     """
-    text = _guide_text()
-    assert "Copy **everything except your own code**" in text, (
-        "step 2 no longer states the exclusion rule; an inclusion list drifts "
-        "out of date silently (#789)"
-    )
+    (command,) = [c for c in _rsync_commands() if "--exclude" in c]
+    paths = [word for word in command.split()[1:] if not word.startswith("-")]
+    assert paths == ["../pyproject-template-src/", "./"]
 
 
 def test_the_parsers_read_something() -> None:
