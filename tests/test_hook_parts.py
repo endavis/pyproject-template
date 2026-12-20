@@ -34,7 +34,17 @@ LAUNCHER_PATH = ENTRY_PATH.with_suffix(".sh")
 TESTS_DIR = Path(__file__).resolve().parent
 
 # Each part may import only from the parts listed before it.
-PART_ORDER = ("lexer", "commands", "payloads")
+PART_ORDER = (
+    "lexer",
+    "commands",
+    "payloads",
+    "env_files",
+    "git_rules",
+    "github_rules",
+    "destructive",
+    "processes",
+    "exposure",
+)
 
 BLOCKED = json.dumps(
     {"tool_name": "Bash", "tool_input": {"command": "git push --force origin HEAD:main"}}
