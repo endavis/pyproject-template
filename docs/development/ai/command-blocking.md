@@ -232,7 +232,7 @@ git merge feature "
 | File | Description |
 |------|-------------|
 | [`block-dangerous-commands.py`](../../../tools/hooks/ai/block-dangerous-commands.py) | The hook script (shared by Claude, Copilot, Codex, and Antigravity) |
-| [`block-dangerous-commands.sh`](../../../tools/hooks/ai/block-dangerous-commands.sh) | Fail-closed launcher used by the stdout-contract CLIs (Copilot, Antigravity) |
+| [`block-dangerous-commands.sh`](../../../tools/hooks/ai/block-dangerous-commands.sh) | Fail-closed launcher that starts the hook for all four hosts (Claude, Codex, Copilot, Antigravity) |
 | [`template-update-check.py`](../../../tools/hooks/ai/template-update-check.py) | Session-start hook that reports when the project is behind pyproject-template (see [Template Update Notice](#template-update-notice)) |
 | [`tests/test_hook_dangerous_command_matrix.py`](../../../tests/test_hook_dangerous_command_matrix.py) | The block/allow matrix — 134 cases plus subprocess smoke tests |
 | [`tests/test_hook_block_dangerous_commands.py`](../../../tests/test_hook_block_dangerous_commands.py) | Pytest test suite — collected by CI via `testpaths = ["tests"]` |
@@ -251,7 +251,7 @@ git merge feature "
         "hooks": [
           {
             "type": "command",
-            "command": "python3 $CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.py"
+            "command": "sh \"$CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.sh\" || exit 2"
           }
         ]
       },
@@ -260,7 +260,7 @@ git merge feature "
         "hooks": [
           {
             "type": "command",
-            "command": "python3 $CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.py"
+            "command": "sh \"$CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.sh\" || exit 2"
           }
         ]
       }
@@ -310,7 +310,7 @@ matcher = "^Bash$"
 
 [[hooks.PreToolUse.hooks]]
 type = "command"
-command = 'python3 "$(git rev-parse --show-toplevel)/tools/hooks/ai/block-dangerous-commands.py"'
+command = 'sh "$(git rev-parse --show-toplevel)/tools/hooks/ai/block-dangerous-commands.sh" || exit 2'
 timeout = 30
 statusMessage = "Checking Bash command"
 
@@ -319,7 +319,7 @@ matcher = "^apply_patch$"
 
 [[hooks.PreToolUse.hooks]]
 type = "command"
-command = 'python3 "$(git rev-parse --show-toplevel)/tools/hooks/ai/block-dangerous-commands.py"'
+command = 'sh "$(git rev-parse --show-toplevel)/tools/hooks/ai/block-dangerous-commands.sh" || exit 2'
 timeout = 30
 statusMessage = "Checking file edit"
 ```
@@ -613,11 +613,12 @@ The hook uses two deny contracts, and they diverge on *failure*:
 
 | Agents | Deny contract | If the hook produces nothing |
 | :--- | :--- | :--- |
-| Claude, Codex | exit code 2 + stderr | Blocked — a failed `python3` also exits non-zero |
+| Claude, Codex | exit code 2 + stderr | Only exit 2 blocks; any other non-zero exit does **not** block |
 | Copilot, Antigravity | stdout JSON, exit 0 | **Allowed** — "no payload" means "no objection" |
 
-So for the stdout-contract CLIs, anything that stops the hook from printing its payload silently
-removes protection. Two layers close that:
+So anything that stops the hook from reaching its own deny removes protection: a crash or a
+syntax error exits `1` for Claude and Codex, which does not block, and prints nothing for Copilot
+and Antigravity, which allows. Two layers close that:
 
 **In-script** (`block-dangerous-commands.py`) — `run()` wraps `main()` so an unexpected exception
 denies instead of propagating, and unparsable stdin denies instead of returning `1` (which no CLI
@@ -626,22 +627,17 @@ single JSON object carrying both `decision` and `permissionDecision`, plus exit 
 because at that point the calling CLI is unknown.
 
 **At the wiring** (`block-dangerous-commands.sh`) — a script that never starts cannot emit its own
-deny, so the stdout-contract CLIs invoke this launcher instead of the `.py` directly. It denies
-when `python3` or the hook script is unavailable.
+deny, so all four hosts start this launcher instead of the `.py` directly. Exit `0` and `2` are the
+hook's own results and pass through with its stdout and stderr. Any other exit status (a crash, a
+signal, a syntax error) or a missing `python3` or hook script makes the launcher discard partial
+stdout and emit one deny payload, a `BLOCKED` message on stderr and exit 2. Claude and Codex run it
+as `sh "<launcher>" || exit 2`, so a missing launcher also ends in exit 2.
 
-The launcher checks those preconditions rather than the hook's exit status, deliberately: the hook
-exits 2 on its own fail-closed path, which is indistinguishable from "`python3` could not find the
-file". Branching on exit status would append a second deny payload after the hook's own, putting
-two JSON objects on stdout.
+The facts source for the Claude side is the Claude Code hooks reference (checked 2026-12-20): only
+exit 2 blocks, other non-zero exits are non-blocking unless `onFailure` is `"block"` (v2.1.295+),
+and shell-form placeholders such as `$CLAUDE_PROJECT_DIR` must be double-quoted.
 
-Verified against the real CLIs — `agy`, `copilot`, and Claude Code all block on the combined
-payload, and both stdout-contract CLIs tolerate the extra key and the non-zero exit. Codex
-shares Claude's exit-2 contract.
-
-**Known gap:** a syntax error in the hook script, or a hook timeout, still yields no payload and no
-launcher precondition failure. Covering that would require the hook to emit something on every
-invocation, including allows, which is a protocol change both stdout-contract CLIs would need to
-tolerate.
+**Host timeouts:** how a hook that runs past the host's own time limit is treated is up to the host.
 
 ### Testing
 

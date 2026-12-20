@@ -42,7 +42,7 @@ The statusline is configured in `.claude/settings.json`:
 {
   "statusLine": {
     "type": "command",
-    "command": "bash $CLAUDE_PROJECT_DIR/.claude/statusline-command.sh"
+    "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/statusline-command.sh\""
   }
 }
 ```
