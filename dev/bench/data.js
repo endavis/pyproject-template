@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797797167071,
+  "lastUpdate": 1797797621597,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31152,6 +31152,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.6869035626695284e-7",
             "extra": "mean: 1.166490027667682 usec\nrounds: 89638"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dcd23c100423d76a5624f540cfab3c5c987a20a1",
+          "message": "feat: group template changes by who made them with check --three-way (merges PR #1494, addresses #1488)\n\nThe template check compared a project with one version of the template, so\nit could not tell a change made in the template from one made in the\nproject.\n\n`manage.py check --three-way` also downloads the template at the recorded\nsync commit and lists each file as changed in the template only, in both,\nadded, removed or renamed, or changed in the project only. It only reports.\nWithout a usable recorded commit it says why and prints the plain report.\n\nOff by default: the template versions are not yet configured for the\nproject. ADR-9035 records the decision.\n\nAddresses #1488\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:12:53Z",
+          "tree_id": "b80e1418a0cd9f8ef45167f304e89527a22a1ef1",
+          "url": "https://github.com/endavis/pyproject-template/commit/dcd23c100423d76a5624f540cfab3c5c987a20a1"
+        },
+        "date": 1797797619768,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7951335.1129943095,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2261997440981995e-8",
+            "extra": "mean: 125.76504269902676 nsec\nrounds: 79158"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7461466.858441876,
+            "unit": "iter/sec",
+            "range": "stddev: 1.239876204729848e-8",
+            "extra": "mean: 134.02190466993815 nsec\nrounds: 77919"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4768659.663210013,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3598425901352843e-8",
+            "extra": "mean: 209.70253082117674 nsec\nrounds: 50209"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2137574.571408739,
+            "unit": "iter/sec",
+            "range": "stddev: 6.088137689125897e-8",
+            "extra": "mean: 467.81993637815583 nsec\nrounds: 184843"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 468746.572626091,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9758888927608033e-7",
+            "extra": "mean: 2.1333489318068644 usec\nrounds: 49242"
           }
         ]
       }
