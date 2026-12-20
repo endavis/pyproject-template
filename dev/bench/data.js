@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797798142592,
+  "lastUpdate": 1797798474541,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31270,6 +31270,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.268259434471304e-7",
             "extra": "mean: 1.2701493509775095 usec\nrounds: 82278"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "df9ff0e358ef53ff0d76bb82ba04a1ecd2e3ff19",
+          "message": "refactor: move the command hook's lexer and readers into parts (merges PR #1496, addresses #1489)\n\nThe dangerous-command hook was one file of more than 5000 lines. The lexer,\nthe shared command reader and the payload readers now live in\ntools/hooks/ai/command_hook/. block-dangerous-commands.py stays the file\nevery host starts, and loads the parts from beside itself. A part that does\nnot load makes the hook deny. The code is moved, not changed.\n\nThe size test now has a limit per file and one for the total, both recorded\nin ADR-9019.\n\nAddresses #1489\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:26:49Z",
+          "tree_id": "a559e85c69bca2c3edd7788b5368e16835af8787",
+          "url": "https://github.com/endavis/pyproject-template/commit/df9ff0e358ef53ff0d76bb82ba04a1ecd2e3ff19"
+        },
+        "date": 1797798472787,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10049010.063098643,
+            "unit": "iter/sec",
+            "range": "stddev: 9.063810322271375e-9",
+            "extra": "mean: 99.51228964056256 nsec\nrounds: 102313"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10281509.982914038,
+            "unit": "iter/sec",
+            "range": "stddev: 1.213014124483394e-8",
+            "extra": "mean: 97.26197821738387 nsec\nrounds: 103477"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8290227.654013043,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1946278537413623e-8",
+            "extra": "mean: 120.6239492730855 nsec\nrounds: 84689"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2801195.8625437072,
+            "unit": "iter/sec",
+            "range": "stddev: 4.691578504881504e-8",
+            "extra": "mean: 356.99038877342946 nsec\nrounds: 196541"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 614774.5199212761,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3609003599311198e-7",
+            "extra": "mean: 1.6266126321046182 usec\nrounds: 63964"
           }
         ]
       }
