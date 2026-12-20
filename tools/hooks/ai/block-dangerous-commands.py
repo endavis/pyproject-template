@@ -1699,7 +1699,8 @@ def _git_command_dir(tokens: list[str], git_idx: int, sub: int) -> tuple[str | N
     is set or named in the command, ``pushd``/``popd``, a wrapper option such
     as ``env -C``, a ``-C`` value of those kinds, ``--git-dir``,
     ``--work-tree``, ``--namespace`` or a ``GIT_*`` word before ``git`` (the
-    repository is not the directory's), or a directory that does not exist.
+    repository is not the directory's), or a directory that does not exist or
+    cannot be entered.
     """
     if _cwd_moved(tokens, git_idx, ignore_cd=True):
         return None, True
@@ -1769,6 +1770,8 @@ def _git_command_dir(tokens: list[str], git_idx: int, sub: int) -> tuple[str | N
         ):
             return None, True
         path = os.path.join(path, step)
+        if is_cd and not os.access(path, os.X_OK):
+            return None, True
     path = os.path.normpath(path)
     if not os.path.isdir(path):
         return None, True
@@ -1786,7 +1789,29 @@ def _branch_where_git_runs(
             "its working directory cannot be resolved (cd, git -C or a wrapper the hook "
             "cannot fold), so the branch is unknown and treated as protected"
         )
-    return (get_current_branch(directory) if directory is not None else get_current_branch()), None
+    if directory is None:
+        return get_current_branch(), None
+    branch = get_current_branch(directory)
+    if branch is None and not _is_git_work_tree(directory):
+        return None, (
+            "the branch in its working directory cannot be read, so the branch is "
+            "unknown and treated as protected"
+        )
+    return branch, None
+
+
+def _is_git_work_tree(directory: str) -> bool:
+    """Return True when *directory* is a readable git work tree (a detached HEAD is one)."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", directory, "rev-parse", "--is-inside-work-tree"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return False
+    return result.returncode == 0 and result.stdout.strip() == "true"
 
 
 def check_push_to_protected(tokens: list[str]) -> tuple[bool, str]:
@@ -1851,7 +1876,11 @@ def check_push_to_protected(tokens: list[str]) -> tuple[bool, str]:
                 return True, f"{action} to protected branch '{branch}'"
 
         # Check if currently on a protected branch (catches bare `git push`)
-        bare_push = not after_push or (len(after_push) == 1 and after_push[0] == "origin")
+        bare_push = (
+            not after_push
+            or (len(after_push) == 1 and after_push[0] == "origin")
+            or any(t.lstrip("+") in {"HEAD", "@"} for t in after_push[1:])
+        )
         current_branch, unresolved = (
             _branch_where_git_runs(tokens, git_idx, subcommand_idx) if bare_push else (None, None)
         )

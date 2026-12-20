@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 import types
@@ -3626,3 +3627,88 @@ def test_multi_cd_leading_chain_is_followed(branch_repos: tuple[Path, Path]) -> 
     repo, wt = branch_repos
     assert _hook_exit(f"cd {repo.as_posix()} && cd {wt.as_posix()} && git push", repo) == 0
     assert _hook_exit(f"cd {wt.as_posix()}; cd {repo.as_posix()}; git push", wt) == 2
+
+
+# --- a push of HEAD or @ is judged on the branch where the command runs (#1425) ---
+
+
+def test_head_push_from_main_checkout_blocks(branch_repos: tuple[Path, Path]) -> None:
+    repo, _wt = branch_repos
+    for form in ("git push -u origin HEAD", "git push origin +HEAD", "git push origin @"):
+        assert _hook_exit(form, repo) == 2, form
+
+
+def test_head_push_from_feature_worktree_passes(branch_repos: tuple[Path, Path]) -> None:
+    _repo, wt = branch_repos
+    assert _hook_exit("git push -u origin HEAD", wt) == 0
+
+
+def test_head_push_with_explicit_feature_destination_passes(
+    branch_repos: tuple[Path, Path],
+) -> None:
+    repo, _wt = branch_repos
+    assert _hook_exit("git push -u origin HEAD:refs/heads/feature", repo) == 0
+
+
+def test_head_push_cd_to_worktree_from_main_passes(branch_repos: tuple[Path, Path]) -> None:
+    repo, wt = branch_repos
+    assert _hook_exit(f"cd {wt.as_posix()} && git push -u origin HEAD", repo) == 0
+
+
+def test_head_push_cd_to_main_from_worktree_blocks(branch_repos: tuple[Path, Path]) -> None:
+    repo, wt = branch_repos
+    assert _hook_exit(f"cd {repo.as_posix()} && git push -u origin HEAD", wt) == 2
+
+
+def test_head_push_wrapped_forms_from_main_block(branch_repos: tuple[Path, Path]) -> None:
+    repo, _wt = branch_repos
+    assert _hook_exit('bash -c "git push -u origin HEAD"', repo) == 2
+    assert _hook_exit("git status && git push -u origin HEAD", repo) == 2
+
+
+def test_head_push_detached_head_passes(branch_repos: tuple[Path, Path]) -> None:
+    repo, _wt = branch_repos
+    subprocess.run(
+        ["git", "-C", str(repo), "checkout", "-q", "--detach"], check=True, capture_output=True
+    )
+    assert _hook_exit("git push -u origin HEAD", repo) == 0
+
+
+_POSIX_ONLY_MODE = pytest.mark.skipif(
+    sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="directory permission bits are POSIX-only and ignored for root",
+)
+
+
+@_POSIX_ONLY_MODE
+@pytest.mark.parametrize("joiner", [";", "&&"])
+def test_push_after_cd_into_directory_without_exec_permission_blocks(
+    branch_repos: tuple[Path, Path], tmp_path: Path, joiner: str
+) -> None:
+    repo, _wt = branch_repos
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    locked.chmod(0o000)
+    try:
+        assert _hook_exit(f"cd {locked.as_posix()} {joiner} git push", repo) == 2
+    finally:
+        locked.chmod(0o700)
+
+
+def test_cd_target_that_cannot_be_entered_is_unresolved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hook = load_hook(HOOK_PATH, "block_dangerous_commands_1425")
+    monkeypatch.setattr(hook, "_PAYLOAD_CWD", None)
+    monkeypatch.setattr(hook.os, "access", lambda *_a, **_k: False)
+    tokens = ["cd", tmp_path.as_posix(), "&&", "git", "push"]
+    assert hook._git_command_dir(tokens, 3, 4) == (None, True)
+
+
+def test_push_after_cd_into_non_repo_directory_blocks(
+    branch_repos: tuple[Path, Path], tmp_path: Path
+) -> None:
+    repo, _wt = branch_repos
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert _hook_exit(f"cd {plain.as_posix()} && git push", repo) == 2

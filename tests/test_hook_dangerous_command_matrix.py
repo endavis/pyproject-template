@@ -1374,9 +1374,10 @@ def _outcome_exit_code(
     hook: types.ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     payload: str,
+    branch: str | None = FEATURE_BRANCH,
 ) -> str:
     """Run the hook on *payload*; BLOCK is exit 2 (Claude/Gemini/Codex)."""
-    monkeypatch.setattr(hook, "get_current_branch", lambda: FEATURE_BRANCH)
+    monkeypatch.setattr(hook, "get_current_branch", lambda: branch)
     # The allowed example copy asks git about the checkout (#1061)
     monkeypatch.setattr(hook, "_envrc_example_modified", lambda: False)
     monkeypatch.setattr(sys, "stdin", io.StringIO(payload))
@@ -1427,6 +1428,49 @@ def test_bash_command(
     monkeypatch.delenv("ALLOW_AI_READY_TO_MERGE", raising=False)
     payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
     assert _outcome_exit_code(hook, monkeypatch, payload) == expected, description
+
+
+HEAD_PUSH_FORMS = [
+    "git push -u origin HEAD",
+    "git push origin HEAD",
+    "git push origin +HEAD",
+    "git push origin @",
+    "git push -u origin @",
+    'bash -c "git push -u origin HEAD"',
+    "git status && git push -u origin HEAD",
+]
+
+# (command, branch the checkout is on, expected, description); None is a detached HEAD
+HEAD_PUSH_CASES: list[tuple[str, str | None, str, str]] = [
+    *((cmd, "main", "BLOCK", f"{cmd} on main") for cmd in HEAD_PUSH_FORMS),
+    *((cmd, FEATURE_BRANCH, "ALLOW", f"{cmd} on a feature branch") for cmd in HEAD_PUSH_FORMS),
+    (
+        "git push -u origin HEAD:refs/heads/feature",
+        FEATURE_BRANCH,
+        "ALLOW",
+        "explicit feature destination",
+    ),
+    ("git push origin feat/x", FEATURE_BRANCH, "ALLOW", "named feature branch"),
+    ("git push -u origin HEAD", None, "ALLOW", "HEAD push on a detached HEAD"),
+]
+
+
+@pytest.mark.parametrize(
+    ("command", "branch", "expected", "description"),
+    HEAD_PUSH_CASES,
+    ids=_ids(HEAD_PUSH_CASES, 3),
+)
+def test_head_refspec_push_is_judged_on_the_current_branch(
+    hook: types.ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+    branch: str | None,
+    expected: str,
+    description: str,
+) -> None:
+    """A push of HEAD or @ is judged on the branch checked out where it runs."""
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    assert _outcome_exit_code(hook, monkeypatch, payload, branch) == expected, description
 
 
 @pytest.mark.parametrize(
