@@ -122,6 +122,12 @@ and the draft that flipped it to `BLOCK` was wrong.
   category-3 gap by construction; the parse bug under it may be worth fixing, the bypass is not.
   Ending the cycle of shape-by-shape fixes (#1007, #1011, #1023, #1025) needs a real shell parser,
   which is a separate decision.
+- **The hook does not protect its own files.** The entry file, the parts in `command_hook/`, the
+  launcher and the hook wiring in each agent's settings can be edited, emptied or removed like any
+  other file. Changing the hook is ordinary work in this repository, and blocking it would block
+  that work; an agent that sets out to switch the hook off is outside the scope above. A part that
+  cannot load makes the hook deny (below); any other change to these files takes effect as
+  written, so review it as you would any change to the hook (#1503).
 - **The hook stays small enough to audit, and a test checks it.** Every agent depends on it; the
   cost of a subtle mistake in it is higher than the cost of the false positives it produces. The
   hook is the entry file `tools/hooks/ai/block-dangerous-commands.py`, which every host still
@@ -178,6 +184,7 @@ and the draft that flipped it to `BLOCK` was wrong.
   explicit, and the size test was assigned to the template
 - Issue #1489: the hook became an entry file plus parts in `command_hook/`, with a limit per file
   and one for the total
+- Issue #1503: the record says that the hook does not protect its own files
 - ADR-9005: the decision to block at the tool level, which this scopes
 
 ## Related Documentation
