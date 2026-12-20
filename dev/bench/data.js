@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797797621597,
+  "lastUpdate": 1797798142592,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31211,6 +31211,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9758888927608033e-7",
             "extra": "mean: 2.1333489318068644 usec\nrounds: 49242"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1d8ee51fc75c22b532c51e41c3abf7393e88d34b",
+          "message": "feat: apply repository settings from the committed file (merges PR #1495, addresses #1487)\n\n`doit repo_settings_sync` applies .github/repo-settings.toml: the general\nsettings, security features, CodeQL default setup, Pages and the branch\nrules, rules last. `--dry-run` prints every request and sends none.\n\n`manage.py repo` and the setup wizard now use it with labels.yml and the\nderived Actions policy. They no longer read settings or labels from the\nlive template repository, so a commit always gives the same settings. The\nwizard applies them after its last push to main.\n\nBREAKING CHANGE: `manage.py repo` stops before sending anything when\n.github/repo-settings.toml, .github/labels.yml or uv is missing. It no\nlonger changes the repository description and no longer falls back to the\ntemplate's labels. Adopt the new files together, see the consumer notes.\n\nAddresses #1487\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:21:17Z",
+          "tree_id": "33087ce5a95b3d3145b7be3f08697ddf3fa3c3fb",
+          "url": "https://github.com/endavis/pyproject-template/commit/1d8ee51fc75c22b532c51e41c3abf7393e88d34b"
+        },
+        "date": 1797798140409,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12377755.180870809,
+            "unit": "iter/sec",
+            "range": "stddev: 9.250473577405605e-9",
+            "extra": "mean: 80.7900936306649 nsec\nrounds: 129871"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12758132.162278736,
+            "unit": "iter/sec",
+            "range": "stddev: 9.790752946846231e-9",
+            "extra": "mean: 78.38137960011456 nsec\nrounds: 132118"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9535451.030174803,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0615153438034696e-8",
+            "extra": "mean: 104.87180908753177 nsec\nrounds: 100161"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3475290.308666488,
+            "unit": "iter/sec",
+            "range": "stddev: 3.93459441074811e-8",
+            "extra": "mean: 287.74574529968186 nsec\nrounds: 194667"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 787308.9879000434,
+            "unit": "iter/sec",
+            "range": "stddev: 1.268259434471304e-7",
+            "extra": "mean: 1.2701493509775095 usec\nrounds: 82278"
           }
         ]
       }
