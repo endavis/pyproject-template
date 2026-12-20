@@ -1183,7 +1183,7 @@ doit release_create --prerelease=alpha --increment=minor  # 1.0.0 → 1.1.0a0
 1. Verifies you're on `main`
 2. Validates `--prerelease` (must be empty, `alpha`, `beta`, or `rc`), `--issue` (must be empty or a number) and `--increment` (must be empty, `MAJOR`, `MINOR` or `PATCH`, in any case)
 3. Checks for uncommitted changes
-4. Pulls latest changes
+4. Pulls latest changes, then requires local `main` to equal `origin/main` (#1457)
 5. Runs governance validations (commit subjects, issue links)
 6. Runs all quality checks (`doit code_check`)
 7. Asks commitizen for the next version (`cz bump --get-next`)
@@ -1246,7 +1246,9 @@ doit package_publish
 ```
 
 **What it does:**
-1. Builds package (`uv build`)
+1. Requires a clean working tree and a release tag on `HEAD` matching the project's
+   `[tool.commitizen] tag_format`, empties `dist/`, then builds the package (`uv build`);
+   any failure stops before publishing (#1457)
 2. Publishes to PyPI (`uv publish`)
 
 **Requirements:**

@@ -81,7 +81,9 @@ uv run doit release_tag
 ```
 
 Both commands must be run from `main`. `doit release_create` also needs a clean
-working tree.
+working tree, and after its `git pull` local `main` must equal `origin/main`: it stops
+before creating anything when unpushed local commits or a stale `main` would otherwise
+ship in the release PR (#1457).
 `--prerelease` and `--increment` can be combined (e.g.
 `doit release_create --prerelease=alpha --increment=minor` forces a pre-release of
 the chosen bump type — see [issue #475](https://github.com/endavis/pyproject-template/issues/475)).
@@ -182,10 +184,14 @@ uv run doit release_tag
 
 1. ✅ Verifies you're on the `main` branch
 2. ✅ Pulls latest changes
-3. ✅ Finds the most recently merged `release: vX.Y.Z` PR
+3. ✅ Finds the most recently merged `release/` PR into `main` (the latest `mergedAt` among the PRs whose head branch starts with `release/`)
 4. ✅ Extracts the version from the PR title (falls back to the branch name)
 5. ✅ Creates the git tag `vX.Y.Z` on the release PR's merge commit, saying so when `main` has moved past it
 6. ✅ Pushes the tag, which triggers the publish workflow
+
+`doit package_publish` (the local publish path) first requires a clean working tree and a
+release tag on `HEAD` that matches the project's `[tool.commitizen] tag_format`, then
+empties `dist/` before `uv build`, so a stale artifact is never uploaded (#1457).
 
 ### Pre-releases (TestPyPI)
 
