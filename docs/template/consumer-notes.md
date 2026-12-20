@@ -376,6 +376,14 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### `install_gh` finds the macOS file, and a failed download keeps the installed tool
+
+**Who.** Anyone who runs `doit install_gh`, and any project that syncs `tools/doit/install_tools.py` or calls `download_github_release_binary`, `download_and_extract_archive` or `install_tool`.
+
+**What changed.** `install_gh` now asks for `gh_<version>_linux_<arch>.tar.gz` on Linux and `gh_<version>_macOS_<arch>.zip` on macOS, for amd64 and arm64. Before, macOS asked for a file that is not published. Every download now goes to a temporary file in the install directory, is checked against the digest there, gets its executable bit, and only then replaces the final path. A failed download or digest check removes the temporary file and leaves the version installed before as it was (#1468). The rules for when a digest is required are unchanged.
+
+**What to do.** Nothing, unless a test of yours asserts that `urlretrieve` was called with the final path: it is now called with a temporary file beside it. A project with its own `install_gh` can pass `url_template` as a `{"linux": ..., "darwin": ...}` mapping.
+
 ### The piped new-project command reads its answers from the terminal
 
 **Who.** Anyone who starts a new project with `curl ... bootstrap.py | python3`.
