@@ -57,6 +57,10 @@ A coupling guard (`_emit_coupling_warnings`) warns when a drifted non-owned test
 tooling that has also drifted, so users know to run `bootstrap --sync` before adopting
 that test.
 
+The generated-project checks test in `tests/template/` verifies the list of removed files: it generates a
+project with `run_configure` and `cleanup`, then runs the project's own lint, type check, test
+collection and doc tests in it (#1466).
+
 ## Consequences
 - **Downstream projects carry no tests for the *management suite*.** The suite
   (`manage.py`, `check_template_updates.py`, `cleanup.py`, …) still ships via

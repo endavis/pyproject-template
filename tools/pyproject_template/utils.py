@@ -137,6 +137,8 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     # The hook ships, but its line limit is the template maintainers' budget; a
     # project that extends the hook must not fail CI on it (#1467, ADR-9019).
     "tests/template/test_hook_size_limit.py",
+    # Generates projects with run_configure and cleanup, then runs their own checks (#1466).
+    "tests/template/test_generated_project_checks.py",
 ]
 
 # Project-managed exclude file: paths or globs of upstream files the downstream
