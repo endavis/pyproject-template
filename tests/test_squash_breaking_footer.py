@@ -20,7 +20,7 @@ then gives 2.0.0 and a `fix` alone gives 1.2.1.
 from __future__ import annotations
 
 import os
-import subprocess  # nosec B404  # scratch git repo and the installed commitizen
+import subprocess
 import sys
 from typing import TYPE_CHECKING
 
@@ -44,9 +44,7 @@ def _squash_body(*commits: str) -> str:
 
 def _git(repo: Path, *args: str) -> None:
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
-    subprocess.run(  # nosec B603 B607  # fixed git arguments, no shell
-        ["git", *args], cwd=repo, check=True, capture_output=True, env=env
-    )
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, env=env)
 
 
 def _next_version(tmp_path: Path, squash_message: str) -> str:
@@ -71,7 +69,7 @@ def _next_version(tmp_path: Path, squash_message: str) -> str:
     message_file.write_text(squash_message, encoding="utf-8")
     _git(repo, "commit", "-q", "-F", str(message_file))
 
-    result = subprocess.run(  # nosec B603  # sys.executable and fixed arguments
+    result = subprocess.run(
         [sys.executable, "-m", "commitizen", "bump", "--get-next", "--yes"],
         cwd=repo,
         capture_output=True,
