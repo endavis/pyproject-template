@@ -384,6 +384,16 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 **What to do.** Nothing at a terminal. In CI or a container without one, download the script and run it: `curl -sSLo bootstrap.py https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py && python3 bootstrap.py`.
 
+### The Claude status line caches the GitHub login in `tmp/`
+
+**Who.** Any project that syncs `.claude/statusline-command.sh` or `tools/doit/git.py`.
+
+**What changed.** The status line no longer runs `gh api user` on every refresh (#1454). It keeps the
+login in `tmp/.statusline-gh-login` for a day, stops a lookup after 3 seconds, and waits 5 minutes after
+a failed one. Worktree removal by `doit pr_merge` treats these files as rebuildable.
+
+**What to do.** Nothing. Without a `tmp/` directory the status line works as before.
+
 ### `release.yml` runs only for a `vX.Y.Z` tag
 
 **Who.** Any project that syncs `.github/workflows/release.yml`.

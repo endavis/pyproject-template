@@ -28,7 +28,7 @@ Claude Opus 4.5 | ▓▓░░░░░░░░ ~10% of 200k tokens
 
 - **Current directory** and Python virtual environment name
 - **Python version** currently active
-- **GitHub username** (from `gh` CLI; omitted when `gh` is missing or unauthenticated)
+- **GitHub username** (from `gh` CLI, cached for a day; omitted when `gh` is missing or unauthenticated)
 - **Git branch** with uncommitted file count
 - **Sync status** showing ahead/behind commits and last fetch time
 - **Model name** with context usage bar (visual + percentage)
@@ -96,6 +96,28 @@ output="📁 ${dir}"
 # [[ -n "$gh_user" ]] && output+="\n@${gh_user}"  # Remove GitHub username
 [[ -n "$branch" ]] && output+=" | 🔀 ${branch} ${git_status}"
 ```
+
+### GitHub login cache
+
+The Claude statusline (`.claude/statusline-command.sh`) does not call `gh api user` on every
+refresh. It keeps the login in `tmp/.statusline-gh-login` under the project (the git top level of
+the session's directory) for 24 hours, and a refresh with a fresh file makes no network request.
+
+- **Only a login is stored.** A lookup counts only when `gh` exits 0 and prints something that
+  fits a GitHub login (letters, digits, `-`, `_`). A cache file that does not fit is ignored, because
+  the login reaches the terminal through `printf '%b'`.
+- **Time limit.** A lookup is stopped after 3 seconds, with a background watchdog because macOS has
+  no `timeout`.
+- **After a failure** the script writes `tmp/.statusline-gh-login.fail` and does not try again for
+  5 minutes. The login segment is left out meanwhile.
+- **Concurrent sessions** write to a per-process file and rename it, so no one reads a half-written
+  login.
+- **No `tmp/`, no cache.** The script never creates `tmp/` and never writes outside the project. When
+  `tmp/` is missing or not writable, or the directory is not in a git repository, the login is looked
+  up on every refresh, within the same time limit. `doit code_cleanup` empties `tmp/`; the next
+  refresh looks the login up again. Worktree removal ignores these files.
+
+To force a lookup, delete `tmp/.statusline-gh-login*`. The `agy` statusline is unchanged.
 
 ## Opt-In: Claude Max Usage Display
 
