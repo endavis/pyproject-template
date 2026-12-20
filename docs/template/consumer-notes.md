@@ -136,6 +136,16 @@ where an implicit trust assumption should not be extended. See
 - `mypy_path = ["src", "tests"]` and `explicit_package_bases = true`, which resolve the helpers.
 - `mypy_path = "src"`, `explicit_package_bases = true` and `ignore_missing_imports = true`, which treat the helpers as `Any`.
 
+### `--delete-branch=false` never worked: `pr_merge` takes `--keep-branch`
+
+**Who.** Anyone who followed the docs to keep a branch after a merge.
+
+**What changed.** doit rejected `--delete-branch=false` ("must not have an argument"). `doit pr_merge`
+now takes `--keep-branch` (#1451). It also keeps the branch's worktree and local branch, and says so.
+
+**What to do.** Replace `--delete-branch=false` in your scripts and docs. If the repository setting
+"Automatically delete head branches" is on, GitHub deletes the remote branch anyway.
+
 ### The dangerous-command hook now starts through a launcher on Claude and Codex
 
 **What changed.** `.claude/settings.json` and `.codex/config.toml` now start the dangerous-command

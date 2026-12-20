@@ -1054,9 +1054,13 @@ doit pr_merge
 # Merge specific PR
 doit pr_merge --pr=123
 
-# Keep branch after merge (default deletes it)
-doit pr_merge --delete-branch=false
+# Keep the branch (and its worktree) after merge (default deletes it)
+doit pr_merge --keep-branch
 ```
+
+`--keep-branch` only stops the task from deleting the branch. Repository setup copies the template's
+"Automatically delete head branches" setting, which is on, so GitHub still deletes the remote
+branch on merge unless you turn that setting off in the repository settings.
 
 The task:
 - Fetches PR title, number, and linked issues from GitHub

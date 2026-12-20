@@ -1575,7 +1575,7 @@ def task_pr_merge() -> dict[str, Any]:
     Examples:
         doit pr_merge                    # Merge PR for current branch
         doit pr_merge --pr=123           # Merge specific PR
-        doit pr_merge --delete-branch    # Also delete the branch after merge
+        doit pr_merge --keep-branch      # Keep the branch (and its worktree) after merge
         doit pr_merge --pr=123 --auto-close  # Close linked issues after merge
     """
 
@@ -1723,6 +1723,16 @@ def task_pr_merge() -> dict[str, Any]:
 
         # Outside the try: the PR has merged, so no failure from here on may be
         # reported as a failed merge.
+        if not delete_branch:
+            # Keeping the branch keeps its worktree: removing one deletes its branch.
+            console.print(
+                verbatim(
+                    f"Kept the branch '{pr_info.get('headRefName')}' and any worktree that has it "
+                    "(--keep-branch). If the repository deletes head branches on merge, GitHub "
+                    "has deleted the remote branch anyway.",
+                    "yellow",
+                )
+            )
         if worktree is not None:
             _finish_branch_in_worktree(pr_number, pr_info["headRefName"], worktree, console)
         if base and start_branch == base:
@@ -1740,9 +1750,10 @@ def task_pr_merge() -> dict[str, Any]:
             {
                 "name": "delete_branch",
                 "long": "delete-branch",
+                "inverse": "keep-branch",
                 "type": bool,
                 "default": True,
-                "help": "Delete branch after merge (default: True)",
+                "help": "Delete the branch after merge (default); --keep-branch keeps it",
             },
             {
                 "name": "auto_close",
