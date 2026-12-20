@@ -19,6 +19,7 @@ CLIs actually invoke.
 
 from __future__ import annotations
 
+import ast
 import io
 import json
 import re
@@ -1785,6 +1786,22 @@ def test_codex_shell_tool_uses_the_default_schema() -> None:
 
 SECRET_EXPOSURE_CASES: list[tuple[str, str, str]] = [
     ("env", "BLOCK", "bare env dumps the environment"),
+    ("env > tmp/env.txt", "BLOCK", "env dump redirected to a file"),
+    ("env >tmp/env.txt", "BLOCK", "env dump redirected without a space"),
+    ("env >> tmp/env.txt", "BLOCK", "env dump appended to a file"),
+    ("env 1> tmp/env.txt", "BLOCK", "env dump redirected from fd 1"),
+    ("env 2>&1", "BLOCK", "env dump with stderr merged"),
+    ("env &> tmp/env.txt", "BLOCK", "env dump with both streams redirected"),
+    ("printenv > tmp/env.txt", "BLOCK", "printenv dump redirected to a file"),
+    ("printenv 2>&1", "BLOCK", "printenv dump with stderr merged"),
+    ("printenv MY_API_KEY > tmp/key.txt", "BLOCK", "secret printenv redirected to a file"),
+    ("bash -c 'env > tmp/env.txt'", "BLOCK", "redirected dump inside bash -c"),
+    ("true && env > tmp/env.txt", "BLOCK", "redirected dump after a chain"),
+    ("env VAR=x make", "ALLOW", "env invocation"),
+    ("env VAR=x make > tmp/out.txt", "ALLOW", "env invocation with output redirected"),
+    ("env VAR=x make 2>&1", "ALLOW", "env invocation with stderr merged"),
+    ("printenv PATH > tmp/path.txt", "ALLOW", "non-secret printenv redirected"),
+    ("ls > tmp/out.txt", "ALLOW", "ordinary redirect"),
     ("printenv", "BLOCK", "bare printenv dumps the environment"),
     ("printenv PYPI_TOKEN", "BLOCK", "printenv of a secret-named var"),
     ("printenv MY_API_KEY", "BLOCK", "printenv matching the *_API_KEY pattern"),
@@ -2385,3 +2402,19 @@ def test_labels_added_reads_label_arguments(
 ) -> None:
     """One helper reads the labels a gh command adds, in every form gh accepts."""
     assert hook._labels_added(hook.tokenize(command)) == expected
+
+
+def test_hook_binds_no_module_level_name_twice() -> None:
+    """A module-level name has one definition, so no use reads a stale set."""
+    tree = ast.parse(HOOK_PATH.read_text(encoding="utf-8"))
+    bound: dict[str, int] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            names = [t.id for t in node.targets if isinstance(t, ast.Name)]
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            names = [node.target.id] if isinstance(node.target, ast.Name) else []
+        else:
+            continue
+        for name in names:
+            bound[name] = bound.get(name, 0) + 1
+    assert {name: count for name, count in bound.items() if count > 1} == {}
