@@ -20,6 +20,8 @@ configuration already wired together and tested.
 curl -sSL https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py | python3
 ```
 
+It asks its questions on the terminal. With no terminal (CI, some containers, Windows), download the script and run it: `curl -sSLo bootstrap.py https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py && python3 bootstrap.py`.
+
 The script will:
 
 - ✅ Create a new repository from this template on GitHub

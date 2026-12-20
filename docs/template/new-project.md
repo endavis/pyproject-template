@@ -27,6 +27,8 @@ The fastest way to create a new project:
 curl -sSL https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py | python3
 ```
 
+It asks its questions on the terminal. With no terminal (CI, some containers, Windows), download the script and run it: `curl -sSLo bootstrap.py https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py && python3 bootstrap.py`.
+
 ### What It Does
 
 The bootstrap script (`setup_repo.py`) automates the entire setup:
