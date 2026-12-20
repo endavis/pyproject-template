@@ -352,9 +352,10 @@ Because skill names are derived from their directory name and **cannot contain c
 
 **Self-action and cross-agent skills:** Every cell of the cross-agent matrix for the Copilot host lives under `.github/skills/<target>-<action>/SKILL.md`:
 
-- Self-action: `/copilot-plan`, `/copilot-implement`, `/copilot-review`, `/copilot-adversarial-review`
-- To Claude: `/claude-plan`, `/claude-implement`, `/claude-review`, `/claude-adversarial-review`
-- To Codex: `/codex-plan`, `/codex-implement`, `/codex-review`, `/codex-adversarial-review`
+- Self-action: `/copilot-review`, `/copilot-adversarial-review`
+- To Claude: `/claude-review`, `/claude-adversarial-review`
+- To Codex: `/codex-review`, `/codex-adversarial-review`
+- To Antigravity: `/antigravity-review`, `/antigravity-adversarial-review`
 
 **Why `.github/skills/` and not `.claude/skills/`?** Copilot reads both, but Claude also reads `.claude/skills/`. Placing the bridges there would surface them as a second set of slash commands in Claude alongside the native `<ai>:<action>` commands — visible noise. `.github/skills/` is read by Copilot but not by Claude (or by Codex), so it's the only Copilot-only project skill path.
 
@@ -362,7 +363,7 @@ Because skill names are derived from their directory name and **cannot contain c
 
 **Dangerous command hook:** Already wired in `.github/hooks/copilot-hooks.json`. It invokes `tools/hooks/ai/block-dangerous-commands.py` as a `preToolUse` hook, blocking dangerous shell commands before they execute. See [AI Command Blocking](command-blocking.md) for details.
 
-**Implement-worker subagent:** Shared with Claude — defined in `.claude/agents/implement-worker.md`. Copilot CLI's `task` tool reads this file when `/claude-implement` spawns the subagent.
+**Implement-worker subagent:** Shared with Claude — defined in `.claude/agents/implement-worker.md`. Copilot CLI's `task` tool reads this file when the `implement-issue` skill starts the subagent.
 
 **Known limitation — `delegate-*` skill bleed:** Because Copilot also reads `.agents/skills/`, it surfaces a Codex-only `delegate-<target>-<action>` skill for every (target, action) pair alongside the canonical `<target>-<action>` ones. The Codex-only skills shell out to Codex's syntax and are wasted noise in a Copilot session. Copilot exposes a `disabledSkills` config field (see `~/.copilot/config.json`), but **only at user level — there is no repo-level setting for it.** If you want to silence the delegate-* skills in Copilot, add them to your user config manually:
 
