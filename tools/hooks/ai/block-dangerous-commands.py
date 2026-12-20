@@ -104,6 +104,21 @@ CREDENTIAL_FILE_BASENAMES: dict[str, tuple[str, ...]] = {
     "antigravity-oauth-token": ("antigravity-cli",),
 }
 
+# The project's own local environment files, where SECURITY.md has people keep
+# secrets: `.envrc.local` and `.env` / `.env.<name>`. Example and template
+# copies hold no secrets and stay readable; `.envrc` itself is checked in.
+_LOCAL_ENV_EXAMPLE_SUFFIXES = frozenset({"example", "sample", "template", "dist"})
+
+
+def _is_local_env_file(name: str) -> bool:
+    """Return True when basename *name* is a local environment file with secrets."""
+    if name in (".envrc.local", ".env"):
+        return True
+    if not name.startswith(".env."):
+        return False
+    return name.rsplit(".", 1)[-1] not in _LOCAL_ENV_EXAMPLE_SUFFIXES
+
+
 # Commands that read a file's contents. The credential check is anchored on
 # these rather than scanning every token, so a file that merely *mentions* a
 # credential path is not mistaken for one that reads it.
@@ -126,6 +141,13 @@ _CREDENTIAL_READER_COMMANDS = frozenset(
         "install",
         "openssl",
         "shasum",
+        "grep",
+        "egrep",
+        "fgrep",
+        "rg",
+        "awk",
+        "nl",
+        "tac",
     }
 )
 
@@ -4230,6 +4252,8 @@ def _is_credential_store(token: str) -> bool:
         path = Path(token).expanduser()
     except (ValueError, RuntimeError):
         return False
+    if _is_local_env_file(path.name):
+        return True
     required_parents = CREDENTIAL_FILE_BASENAMES.get(path.name)
     if required_parents is None:
         return False
@@ -4242,6 +4266,38 @@ def _is_credential_store(token: str) -> bool:
 # it. This check skips the operator and its target (#1007, gap 4); the env dump
 # check instead ends its argument list at one.
 _REDIRECT_TOKEN_RE = re.compile(r"^[12]?(?:>>|>|&>)")
+
+
+_COPY_COMMANDS = frozenset({"cp", "mv", "scp", "rsync", "install"})
+
+
+def _last_operand(tokens: list[str], index: int) -> str:
+    """Return the last non-option argument of the command at *index*."""
+    last = ""
+    for candidate in tokens[index + 1 :]:
+        if candidate in _SHELL_OPERATORS:
+            break
+        if not candidate.startswith("-") and not _REDIRECT_TOKEN_RE.match(candidate):
+            last = candidate
+    return last
+
+
+def _gh_token_print_reason(tokens: list[str], index: int) -> str:
+    """Return a block reason when the ``gh`` command at *index* prints a token."""
+    args: list[str] = []
+    for candidate in tokens[index + 1 :]:
+        if candidate in _SHELL_OPERATORS:
+            break
+        args.append(candidate)
+    reason = "Prints the GitHub CLI token, which is a live secret"
+    if args[:2] == ["auth", "token"]:
+        return reason
+    if args[:2] == ["auth", "status"] and any(
+        arg == "--show-token" or (arg.startswith("-") and not arg.startswith("--") and "t" in arg)
+        for arg in args[2:]
+    ):
+        return reason
+    return ""
 
 
 def check_credential_file_read(tokens: list[str]) -> tuple[bool, str]:
@@ -4269,6 +4325,10 @@ def check_credential_file_read(tokens: list[str]) -> tuple[bool, str]:
     """
     words = _normalise_command_words(tokens)
     for index in _command_start_indices(tokens):
+        if index < len(tokens) and words[index] == "gh":
+            reason = _gh_token_print_reason(tokens, index)
+            if reason:
+                return True, reason
         if index >= len(tokens) or words[index] not in _CREDENTIAL_READER_COMMANDS:
             continue
         skip_next = False
@@ -4286,6 +4346,12 @@ def check_credential_file_read(tokens: list[str]) -> tuple[bool, str]:
             if argument in _SHELL_OPERATORS:
                 break
             if _is_credential_store(argument):
+                if (
+                    words[index] in _COPY_COMMANDS
+                    and _is_local_env_file(Path(argument).name)
+                    and argument == _last_operand(tokens, index)
+                ):
+                    continue  # the destination of a copy is written, not read
                 return True, (f"Reads the credential store '{argument}', which holds live secrets")
     return False, ""
 
