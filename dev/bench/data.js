@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797775005243,
+  "lastUpdate": 1797775242568,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30090,6 +30090,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 6.483923609580671e-7",
             "extra": "mean: 2.3096977522030553 usec\nrounds: 48314"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9f5a35ba4ae5792e10707daf4c4197e725052e09",
+          "message": "docs: correct statements that do not match the repository (merges PR #1472, addresses #1455)\n\n* docs: correct statements that do not match the repository\n\nCheck each named statement against the workflow, task or config it\ndescribes and correct it: Codex config example, mypy \"strict mode\"\nwording, agent_cmd/agent_context options, benchmark_run example,\nrelease and testpypi tag triggers, CI matrix counts and permissions.\nCounts that nothing checks are removed.\n\nAddresses #1455\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* docs: say the agent briefs need full annotations, not mypy strict mode\n\n[tool.mypy] does not set strict. Reword the Coder brief in the\nimplement-issue skill (.agents copy edited, .claude copy regenerated with\ndoit agent_skills_sync) and the implement-worker agent.\n\nAddresses #1455\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:59:54Z",
+          "tree_id": "f79148a2eabd8629261bc5312c01120403e136c4",
+          "url": "https://github.com/endavis/pyproject-template/commit/9f5a35ba4ae5792e10707daf4c4197e725052e09"
+        },
+        "date": 1797775241023,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9827185.728906,
+            "unit": "iter/sec",
+            "range": "stddev: 9.876674056954454e-9",
+            "extra": "mean: 101.75853266500987 nsec\nrounds: 100352"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10469208.784701297,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0077503867871087e-8",
+            "extra": "mean: 95.51820204992993 nsec\nrounds: 102945"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8169766.8994859895,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8013646617441432e-8",
+            "extra": "mean: 122.40251310755465 nsec\nrounds: 85639"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2963356.4255677043,
+            "unit": "iter/sec",
+            "range": "stddev: 4.45259065163556e-8",
+            "extra": "mean: 337.4551881009134 nsec\nrounds: 192050"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 600258.2475318561,
+            "unit": "iter/sec",
+            "range": "stddev: 1.352966132938068e-7",
+            "extra": "mean: 1.6659496210369509 usec\nrounds: 62407"
           }
         ]
       }
