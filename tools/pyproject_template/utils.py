@@ -131,6 +131,8 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_cli_version_distinct_names.py",
     # Targets is_template_changelog_state, called only by configure.py (#1447).
     "tests/template/test_changelog_kept_on_reconfigure.py",
+    # Simulates CRLF text mode against the configuration writers (#1288, #1447).
+    "tests/template/test_configuration_writes_lf.py",
 ]
 
 # Project-managed exclude file: paths or globs of upstream files the downstream
@@ -182,7 +184,7 @@ def reset_changelog(root: Path) -> None:
     ``run_configure``, so the two paths cannot disagree. A missing CHANGELOG.md
     is created: the project wants one.
     """
-    (root / "CHANGELOG.md").write_text(CHANGELOG_RESET_CONTENT, encoding="utf-8")
+    (root / "CHANGELOG.md").write_text(CHANGELOG_RESET_CONTENT, encoding="utf-8", newline="\n")
 
 
 def is_template_changelog_state(root: Path) -> bool:
@@ -652,7 +654,7 @@ def update_file(filepath: Path, replacements: dict[str, str]) -> None:
                 content = re.sub(pattern, new, content)
             else:
                 content = content.replace(old, new)
-        filepath.write_text(content, encoding="utf-8")
+        filepath.write_text(content, encoding="utf-8", newline="\n")
     except UnicodeDecodeError:
         pass  # Skip binary files
 
