@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797773068926,
+  "lastUpdate": 1797773353164,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29736,6 +29736,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2862705310285673e-7",
             "extra": "mean: 1.2693908525806474 usec\nrounds: 85259"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "10a8779e7554e1154e34f1b983bce0d9ec09099b",
+          "message": "fix: require a known update type for dependabot auto-merge (merges PR #1456, addresses #1443)\n\nAn empty update type from the metadata step no longer qualifies, and the\nallowlist check no longer skips it. The success comment now says what is\nleft to do when no App token is configured.\n\nAddresses #1443\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:28:26Z",
+          "tree_id": "c2e8455180b8e6ce9e9e923e8d022a411962a3b0",
+          "url": "https://github.com/endavis/pyproject-template/commit/10a8779e7554e1154e34f1b983bce0d9ec09099b"
+        },
+        "date": 1797773351341,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9110844.893949976,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3038815680620342e-8",
+            "extra": "mean: 109.7593046133456 nsec\nrounds: 94940"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9429261.219751189,
+            "unit": "iter/sec",
+            "range": "stddev: 9.829276523390299e-9",
+            "extra": "mean: 106.0528472692357 nsec\nrounds: 96071"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6224461.436827084,
+            "unit": "iter/sec",
+            "range": "stddev: 2.0836310100170326e-8",
+            "extra": "mean: 160.65646966394405 nsec\nrounds: 66226"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2483811.6889405535,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0665676337315252e-7",
+            "extra": "mean: 402.6070110115879 nsec\nrounds: 195313"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 589469.374662886,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4292338333130707e-7",
+            "extra": "mean: 1.696440973836671 usec\nrounds: 61920"
           }
         ]
       }
