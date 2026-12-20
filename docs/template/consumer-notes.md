@@ -657,6 +657,14 @@ carries on.
 **What to do.** Nothing is deleted for you. Triage each file in the sync plan; the repo admin decides
 whether to remove it. A file is listed only until your next sync.
 
+### The PR issue-link check accepts only `Addresses #N` at the start of a line
+
+**Who.** Projects whose PRs link their issue some other way, and that keep the template's `pr-checks.yml`.
+
+**What changed.** The Validate Issue Link check used to pass on `addresses #N` anywhere in the body, any bare `#N`, or a `#N` in the title, while `doit pr_merge` found only a line starting with `Addresses #N`. The check now accepts exactly what `doit pr_merge` finds, and HTML comments in the body are ignored by both (#1458). A PR that used another form, such as `addresses #N` in the middle of a line, a bare `#N` or the number in the title, now fails the check.
+
+**What to do.** Write `Addresses #N` at the start of a line in the PR body, capital A, one line per issue. See [Linking Issues in PRs](../development/release-and-automation.md#linking-issues-in-prs).
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a

@@ -798,7 +798,7 @@ doit pr_merge --auto-close
 1. Finds PR associated with current branch (or uses `--pr`)
 2. Stops, before merging or closing anything, if the PR is not open, targets a branch other than
    the repository's default branch, or has a title that is not in conventional commit format
-3. Merges with conventional commit format: `<type>: <subject> (merges PR #XX, addresses #YY)`
+3. Merges with conventional commit format: `<type>: <subject> (merges PR #XX, addresses #YY)`, passing `--match-head-commit` with the PR head it read, so a commit pushed after that read is not merged unreviewed; if the head moved, it stops, asks you to look at the new commits and run `doit pr_merge` again, and closes and deletes nothing
 4. If `--auto-close` is set, closes each linked issue with a `Addressed in PR #XX` comment; otherwise prints the `gh issue close` commands as a reminder.
 5. If a linked worktree has the PR's branch checked out, deletes the branch itself and removes the
    worktree (see below)
@@ -880,7 +880,7 @@ See [ADR-9031](../decisions/9031-a-project-adds-rebuildable-names-for-worktree-r
   setting (`delete_branch_on_merge`, on in the template; see [New Project](../template/new-project.md)),
   which deletes the remote branch on merge whatever this option says. Turn that setting off to
   keep it.
-- `--auto-close`: Close linked issues (parsed from `Addresses #XX` at the start of a line in the PR body) after a successful merge (default: `false`)
+- `--auto-close`: Close linked issues (parsed from the PR body; the form is described in [Linking Issues in PRs](release-and-automation.md#linking-issues-in-prs)) after a successful merge (default: `false`)
 
 ### `adr_create`
 
