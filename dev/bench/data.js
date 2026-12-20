@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797771188550,
+  "lastUpdate": 1797771501374,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29559,6 +29559,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.4138717246147396e-7",
             "extra": "mean: 1.249159809073468 usec\nrounds: 83907"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9f7b49f91d055dfd8e124f2976b8ad3dcbfc06e0",
+          "message": "fix: treat local environment files as credential files in the AI guardrails (merges PR #1440, addresses #1428)\n\n* fix: treat local environment files as credential files in the AI guardrails\n\nBlock file readers pointed at .envrc.local and .env / .env.<name> files, and\nblock gh auth token and gh auth status --show-token. Example and template\nfiles stay readable, as does the destination of a copy. Add Read deny rules\nto .claude/settings.json, matrix rows, and docs.\n\nAddresses #1428\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: skip search patterns in the credential file check (addresses #1428)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:57:28Z",
+          "tree_id": "9db11d48bfff1b9bbef2092d6dbfbb2146d4ce65",
+          "url": "https://github.com/endavis/pyproject-template/commit/9f7b49f91d055dfd8e124f2976b8ad3dcbfc06e0"
+        },
+        "date": 1797771500050,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7780208.011174892,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2406480448114497e-8",
+            "extra": "mean: 128.53126787403073 nsec\nrounds: 81680"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7530759.754354079,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2243820938476094e-8",
+            "extra": "mean: 132.78872685081043 nsec\nrounds: 79158"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4790954.612796637,
+            "unit": "iter/sec",
+            "range": "stddev: 2.2451373955494017e-8",
+            "extra": "mean: 208.7266694885818 nsec\nrounds: 49584"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2112073.2343491823,
+            "unit": "iter/sec",
+            "range": "stddev: 6.870939269771942e-8",
+            "extra": "mean: 473.4684307990588 nsec\nrounds: 197278"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 462379.5609945081,
+            "unit": "iter/sec",
+            "range": "stddev: 1.856055207054281e-7",
+            "extra": "mean: 2.162725354574826 usec\nrounds: 47873"
           }
         ]
       }
