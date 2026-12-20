@@ -570,6 +570,18 @@ posting step to write the text to `tmp/agents/<host>/` and use `--body-file`, th
 **What to do.** Run those commands yourself. If you renamed `release.yml` or `testpypi.yml`, edit
 `_RELEASE_WORKFLOWS` in `tools/hooks/ai/block-dangerous-commands.py`.
 
+### A failed `gh` create is no longer repeated
+
+**Who.** Projects that run `doit issue_create`, `doit pr_create` or the Actions-policy setup.
+
+**What changed.** The `gh` retry now treats a 5xx number as a failure only when it is an HTTP status, so an
+issue number or hash in an error no longer triggers it (#1446). A create (`gh issue create`,
+`gh pr create`, `gh api` with POST) is retried only when the connection was never made (could not resolve
+host, connection refused). After an HTTP 5xx, a reset or a timeout it is sent once, because the server may
+have made it, and the task tells you to check before running it again.
+
+**What to do.** After such a message, look for the issue or PR on GitHub, then run the task again only if it is missing.
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a

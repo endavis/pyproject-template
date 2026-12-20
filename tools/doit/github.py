@@ -1,8 +1,11 @@
 """GitHub issue and PR creation doit tasks.
 
 All ``gh`` subprocess calls in this module automatically retry on transient
-failures (HTTP 5xx, network errors) via :func:`_run_gh_with_retry`.  The
-retry budget and backoff base can be tuned with the environment variables
+failures (HTTP 5xx, network errors) via :func:`_run_gh_with_retry`.  A command
+that creates something (``gh issue create``, ``gh pr create``, ``gh api`` with
+POST) is retried only when the error shows the connection was never made, since
+a 5xx or a dropped connection can follow a request the server already acted on
+(#1446).  The retry budget and backoff base can be tuned with the environment variables
 ``DOIT_GH_RETRIES`` (int, default 3) and ``DOIT_GH_BACKOFF_BASE`` (float,
 default 2.0 seconds).  Set ``DOIT_GH_RETRIES=0`` for single-attempt / no-retry
 mode (useful in fast-fail CI).
@@ -59,9 +62,16 @@ _GH_DEFAULT_RETRIES = 3
 _GH_DEFAULT_BACKOFF_BASE = 2.0  # seconds
 _GH_BACKOFF_FACTOR = 2.5
 
-# Transient-error markers that warrant a retry.
+# Transient-error regexes that warrant a retry.  A 5xx number counts only as an
+# HTTP status: a bare ``5\d\d`` matched issue numbers and hashes (#1446).
+# Real gh text: ``HTTP 502: Bad Gateway (https://...)``.
+_TRANSIENT_REGEX_MARKERS: tuple[str, ...] = (
+    r"\bhttp 5\d\d\b",
+    r"status code:? 5\d\d\b",
+)
+
+# Transient-error substrings that warrant a retry.
 _TRANSIENT_MARKERS: tuple[str, ...] = (
-    r"5\d\d",
     "gateway timeout",
     "bad gateway",
     "service unavailable",
@@ -70,8 +80,18 @@ _TRANSIENT_MARKERS: tuple[str, ...] = (
     "connection refused",
     "connection reset",
     "could not resolve host",
+    "no such host",
     "i/o timeout",
     "context deadline exceeded",
+)
+
+# Errors that show the request never reached the server.  Only these make a
+# create safe to send again; every other transient error can follow a request
+# the server already acted on (#1446).  ``no such host`` is Go's DNS failure.
+_NEVER_CONNECTED_MARKERS: tuple[str, ...] = (
+    "could not resolve host",
+    "no such host",
+    "connection refused",
 )
 
 # PR title must follow conventional-commits format. ``release`` is allowed so
@@ -101,6 +121,9 @@ def _is_transient_gh_error(stderr: str) -> str | None:
     markers.  HTTP 5xx status codes are matched via a regex pattern; all other
     markers are plain substring checks.
 
+    A 5xx number counts only as an HTTP status (``HTTP 502``,
+    ``status code: 504``), so issue numbers and hashes do not match.
+
     Args:
         stderr: The stderr text from a failed ``gh`` invocation.
 
@@ -108,15 +131,31 @@ def _is_transient_gh_error(stderr: str) -> str | None:
         The matched marker string when the error is transient, ``None`` otherwise.
     """
     lowered = stderr.lower()
+    for pattern in _TRANSIENT_REGEX_MARKERS:
+        if re.search(pattern, lowered):
+            return pattern
     for marker in _TRANSIENT_MARKERS:
-        if marker.startswith(r"5"):
-            # Regex pattern for HTTP 5xx codes.
-            if re.search(marker, lowered):
-                return marker
-        else:
-            if marker in lowered:
-                return marker
+        if marker in lowered:
+            return marker
     return None
+
+
+def _is_create_command(cmd: list[str]) -> bool:
+    """Return whether *cmd* creates something on GitHub (not safe to repeat blindly).
+
+    True for ``gh issue create``, ``gh pr create`` and ``gh api`` with
+    ``--method POST`` / ``-X POST`` (also ``--method=POST`` / ``-XPOST``).
+    """
+    if cmd[1:3] in (["issue", "create"], ["pr", "create"]):
+        return True
+    if cmd[1:2] != ["api"]:
+        return False
+    for i, arg in enumerate(cmd):
+        if arg.upper() in ("--METHOD=POST", "-XPOST"):
+            return True
+        if arg in ("--method", "-X") and cmd[i + 1 : i + 2] and cmd[i + 1].upper() == "POST":
+            return True
+    return False
 
 
 def _run_gh_with_retry(
@@ -133,6 +172,12 @@ def _run_gh_with_retry(
     error-handling semantics intact (``check=True`` re-raises
     :class:`subprocess.CalledProcessError` after exhaustion; ``check=False``
     returns the :class:`subprocess.CompletedProcess` as-is).
+
+    A command that creates something (see :func:`_is_create_command`) is retried
+    only when the error is in :data:`_NEVER_CONNECTED_MARKERS`.  Any other
+    transient-looking error can follow a request the server already acted on, so
+    the create is sent once, a message tells the user to check whether it exists,
+    and check semantics apply as for a non-transient error (#1446).
 
     The helper forces ``capture_output=True, text=True`` when neither is
     already set, so it can inspect ``stderr`` for transient markers.
@@ -170,6 +215,7 @@ def _run_gh_with_retry(
 
     check: bool = subprocess_kwargs.pop("check", True)
 
+    is_create = _is_create_command(cmd)
     max_attempts = retries + 1
     last_exc: subprocess.CalledProcessError | None = None
 
@@ -183,8 +229,23 @@ def _run_gh_with_retry(
             stderr_text = (exc.stderr or "") if isinstance(exc.stderr, str) else ""
             marker = _is_transient_gh_error(stderr_text)
 
-            if marker is None:
-                # Non-transient failure — honour check semantics immediately.
+            unsafe_create = (
+                marker is not None
+                and is_create
+                and not any(m in stderr_text.lower() for m in _NEVER_CONNECTED_MARKERS)
+            )
+            if unsafe_create:
+                console.print(
+                    verbatim(
+                        f"Not retrying {' '.join(cmd[:3])} (transient: {marker}): the server may "
+                        "have created it. Check whether the issue or PR exists before "
+                        "running it again.",
+                        "yellow",
+                    )
+                )
+
+            if marker is None or unsafe_create:
+                # Non-transient or unsafe-to-repeat failure — honour check semantics immediately.
                 if check:
                     raise
                 # check=False: return a CompletedProcess reflecting the failure.
