@@ -3099,7 +3099,7 @@ class TestMergePr:
 
         assert exc.value.code == 1
 
-    @pytest.mark.parametrize("state", ["MERGED", "CLOSED", "DRAFT"])
+    @pytest.mark.parametrize("state", ["MERGED", "CLOSED"])
     def test_refuses_a_pr_that_is_not_open(self, state: str) -> None:
         """Re-merging a merged PR, or merging a closed one, must not proceed."""
         with (

@@ -901,6 +901,11 @@ Plugins must now implement the new PluginProtocol interface.
 See docs/template/migration.md for upgrade instructions."
 ```
 
+In a squash merge only the PR title is the commit subject, so a `!` on the subject of one of the
+PR's commits does not mark the release as breaking. A `BREAKING CHANGE:` footer in a commit body
+does: it stays at the start of a line in the squash body and `cz bump` reads it (see
+[CONTRIBUTING](../../.github/CONTRIBUTING.md#breaking-changes)).
+
 ## Environment Configuration
 
 ### Using direnv (Recommended)
