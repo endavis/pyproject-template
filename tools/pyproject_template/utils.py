@@ -95,6 +95,7 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_repo_settings.py",
     "tests/template/test_setup_repo.py",
     "tests/template/test_bootstrap.py",
+    "tests/template/test_bootstrap_terminal.py",
     "tests/template/test_utils.py",
     "tests/template/test_utils_properties.py",
     # Targets consumed by configuration: configure.py is shed by cleanup (it

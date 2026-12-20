@@ -376,6 +376,14 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### The piped new-project command reads its answers from the terminal
+
+**Who.** Anyone who starts a new project with `curl ... bootstrap.py | python3`.
+
+**What changed.** The wizard used to stop at its first question with `EOFError`, because the script itself was on standard input. `bootstrap.py` now reads the answers from the controlling terminal. With no terminal, or on Windows, it stops before changing anything and says what to run (#1450). `--sync` is unchanged.
+
+**What to do.** Nothing at a terminal. In CI or a container without one, download the script and run it: `curl -sSLo bootstrap.py https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py && python3 bootstrap.py`.
+
 ### `release.yml` runs only for a `vX.Y.Z` tag
 
 **Who.** Any project that syncs `.github/workflows/release.yml`.

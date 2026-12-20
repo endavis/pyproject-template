@@ -26,6 +26,8 @@ Remote bootstrap script for one-command setup.
 curl -sSL https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py | python3
 ```
 
+It asks its questions on the terminal. With no terminal (CI, some containers, Windows), download the script and run it: `curl -sSLo bootstrap.py https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py && python3 bootstrap.py`.
+
 ### Description
 
 This is a thin wrapper that downloads and runs `setup_repo.py`. It's designed to be fetched and executed directly from the template repository.
