@@ -387,6 +387,13 @@ PR description and the "Breaking change" checkbox do not count. The footer must 
 exactly the case `BREAKING CHANGE:`, followed by text; the `BREAKING-CHANGE:` hyphen form is not
 accepted.
 
+A squash merge builds the commit body from the PR's commit messages, one `* <subject>` entry
+each, so a footer lands in the middle of the body. `cz bump` still sees it: it reads every line
+that starts with `BREAKING CHANGE:`. It does not see an indented or lower-case footer, or one
+behind the entry's `* `. A `!` on a commit subject other than the PR title (the squash subject)
+does not count either, so put the footer in a commit body
+(`tests/test_squash_breaking_footer.py`).
+
 ### Signed Commits
 
 Commits merged into `main` must have a verified signature: the `main` ruleset requires it (see

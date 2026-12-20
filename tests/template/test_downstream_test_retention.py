@@ -27,6 +27,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 from tools.pyproject_template.cleanup import (
     ALL_TEMPLATE_DIRS,
     ALL_TEMPLATE_FILES,
@@ -222,49 +224,128 @@ def test_shed_is_a_noop_when_already_clean(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 # Paths that do not survive configuration, derived from cleanup's own lists so
-# the two definitions cannot drift apart.
-SHED_FILES = frozenset(SETUP_FILES) | frozenset(ALL_TEMPLATE_FILES)
+# the two definitions cannot drift apart. README.template.md is not in those lists:
+# configure renames it onto README.md.
+SHED_FILES = frozenset(SETUP_FILES) | frozenset(ALL_TEMPLATE_FILES) | {"README.template.md"}
 SHED_DIRS = tuple(ALL_TEMPLATE_DIRS)
 
-# Kept tests that legitimately reference a shed path because they *guard* the
-# read at runtime. Add here — with a reason — rather than deleting the check.
-GUARDED_READS: dict[str, str] = {}
+TESTS_ROOT = REPO_ROOT / "tests"
+
+# Shipped tests that name a shed path without depending on it, each with the reason.
+# A name is not a read: a test may build the file in ``tmp_path``, quote it in a
+# message, or assert what a skill document says. Every other mention fails the check
+# below, so a new one gets a look. Add here, with a reason, rather than deleting
+# the check.
+GUARDED_READS: dict[str, str] = {
+    "tests/template/test_coverage_gate.py": "asserts a string in pyproject.toml's coverage omit",
+    "tests/template/test_doit_base.py": "creates bootstrap.py in tmp_path to test is_file()",
+    "tests/template/test_doit_docs.py": "creates bootstrap.py in tmp_path, tests the optional file",
+    "tests/template/test_doit_quality.py": "creates bootstrap.py in tmp_path; names a mypy exclude",
+    "tests/template/test_doit_security.py": "creates bootstrap.py in tmp_path, tests the option",
+    "tests/test_doc_doit_commands.py": "writes sync-exclude.toml and template_clean.py in tmp_path",
+    "tests/test_doc_scan.py": "passes docs/template names to is_excluded as strings only",
+    "tests/test_documented_paths.py": "strings for the allowlist and tmp_path documents, no reads",
+    "tests/test_hook_ruff_fix.py": "touches bootstrap.py in tmp_path to test the hook's filter",
+    "tests/test_markdown_links.py": "_ROOT_MARKDOWN is guarded by is_file(); the rest is tmp_path",
+    "tests/test_security_triage_skill.py": "REPO_ROOT / bootstrap.py is guarded by is_file()",
+    "tests/test_template_migrate_skill.py": "asserts what the skill text says, reads no such file",
+    "tests/test_template_sync_skill.py": "asserts what the skill text says, reads no such file",
+}
 
 
-def _repo_root_reads(source: str) -> set[str]:
-    """Return relative paths built from ``REPO_ROOT / "a" / "b"`` chains.
+def _is_shed(text: str) -> bool:
+    """Whether *text*, read as a path or a dotted module name, names a shed path."""
+    path = text.replace("\\", "/")
+    if any(shed in path for shed in SHED_FILES) or any(shed in path for shed in SHED_DIRS):
+        return True
+    return text == "bootstrap" or text.startswith("tools.pyproject_template")
 
-    Anchored to the repo root deliberately. References inside ``tmp_path``
-    fixtures are how several tests assert the *absent* case (``task_code_lint``
-    includes ``bootstrap.py`` iff it exists), and docstrings cite shed files by
-    name; neither is a real dependency, and a plain substring scan flags six
-    such false positives.
+
+def _docstring_nodes(tree: ast.AST) -> set[int]:
+    """Ids of the string nodes that are docstrings, which only talk about files."""
+    ids: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+            first = node.body[0] if node.body else None
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                ids.add(id(first.value))
+    return ids
+
+
+def _shed_references(source: str) -> set[str]:
+    """Return every way *source* names a path configuration deletes.
+
+    None of it is tied to a root variable name:
+
+    - an ``import`` or ``from ... import`` of a shed module (``tools.pyproject_template``,
+      ``bootstrap``);
+    - a string literal that names a shed path, which covers ``Path("...")``,
+      ``read_text`` of a joined path, ``subprocess`` arguments, ``glob`` patterns and
+      ``importlib.import_module("...")`` alike;
+    - a ``/`` chain whose pieces together name one (``root / "tools" / "pyproject_template"``);
+    - nothing in a docstring, which describes files rather than using them.
     """
-    reads: set[str] = set()
-    for node in ast.walk(ast.parse(source)):
-        if not isinstance(node, ast.BinOp) or not isinstance(node.op, ast.Div):
-            continue
-        parts: list[str] = []
-        cursor: ast.expr = node
-        while isinstance(cursor, ast.BinOp) and isinstance(cursor.op, ast.Div):
-            if isinstance(cursor.right, ast.Constant) and isinstance(cursor.right.value, str):
-                parts.insert(0, cursor.right.value)
-            cursor = cursor.left
-        if isinstance(cursor, ast.Name) and cursor.id in {"REPO_ROOT", "PROJECT_ROOT"} and parts:
-            reads.add("/".join(parts))
-    return reads
+    tree = ast.parse(source)
+    docstrings = _docstring_nodes(tree)
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.update(a.name for a in node.names if _is_shed(a.name))
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            for name in [module, *(f"{module}.{a.name}" for a in node.names)]:
+                if _is_shed(name):
+                    found.add(name)
+        elif (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in docstrings
+            and _is_shed(node.value)
+        ):
+            found.add(node.value)
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            parts: list[str] = []
+            cursor: ast.expr = node
+            while isinstance(cursor, ast.BinOp) and isinstance(cursor.op, ast.Div):
+                if isinstance(cursor.right, ast.Constant) and isinstance(cursor.right.value, str):
+                    parts.insert(0, cursor.right.value)
+                cursor = cursor.left
+            joined = "/".join(parts)
+            if parts and _is_shed(joined):
+                found.add(joined)
+    return found
 
 
 def _shed_paths_read_by(test_file: Path) -> list[str]:
-    """Return the shed paths *test_file* reads from the repo root."""
-    reads = _repo_root_reads(test_file.read_text(encoding="utf-8"))
-    return sorted(rel for rel in reads if rel in SHED_FILES or rel.startswith(SHED_DIRS))
+    """Return the shed paths *test_file* names outside its docstrings."""
+    return sorted(_shed_references(test_file.read_text(encoding="utf-8")))
 
 
-def _kept_test_files() -> list[str]:
-    """Filenames of the tests a spawned project keeps."""
-    owned = {rel.split("/")[-1] for rel in TEMPLATE_OWNED_TEST_FILES}
-    return [name for name in _template_test_filenames() if name not in owned]
+def _shipped_test_files(root: Path = REPO_ROOT) -> list[Path]:
+    """Every Python file under ``tests/`` of *root* that a spawned project keeps.
+
+    Not only ``tests/template/``: ``tests/test_*.py``, the helper modules and the
+    benchmarks ship too, and only ``TEMPLATE_OWNED_TEST_FILES`` is shed.
+    """
+    owned = {root / rel for rel in TEMPLATE_OWNED_TEST_FILES}
+    return sorted(
+        path
+        for path in (root / "tests").rglob("*.py")
+        if path not in owned and "__pycache__" not in path.parts
+    )
+
+
+def _offenders(root: Path = REPO_ROOT) -> dict[str, list[str]]:
+    """Map each shipped test not excused in ``GUARDED_READS`` to the shed paths it names."""
+    offenders = {}
+    for path in _shipped_test_files(root):
+        rel = path.relative_to(root).as_posix()
+        if rel in GUARDED_READS:
+            continue
+        shed_reads = _shed_paths_read_by(path)
+        if shed_reads:
+            offenders[rel] = shed_reads
+    return offenders
 
 
 def test_kept_tests_do_not_depend_on_shed_paths() -> None:
@@ -274,20 +355,42 @@ def test_kept_tests_do_not_depend_on_shed_paths() -> None:
     be misfiled: both read artefacts that configuration consumes, and nothing
     noticed. The existing classification guard cannot catch them — it keys on
     ``tools.pyproject_template`` imports, which neither file has.
+
+    Covers every shipped test under ``tests/``, not only ``tests/template/``.
     """
-    offenders = {}
-    for name in _kept_test_files():
-        if name in GUARDED_READS:
-            continue
-        shed_reads = _shed_paths_read_by(TEMPLATE_TESTS / name)
-        if shed_reads:
-            offenders[name] = shed_reads
+    offenders = _offenders()
 
     assert not offenders, (
-        f"These tests ship downstream but read paths configuration deletes: {offenders}. "
+        f"These tests ship downstream but name paths configuration deletes: {offenders}. "
         "Either add the file to TEMPLATE_OWNED_TEST_FILES, or guard the read and record "
         "it in GUARDED_READS with a reason (ADR-9017)."
     )
+
+
+def test_shipped_tests_cover_more_than_the_template_suite() -> None:
+    """The scan must reach ``tests/`` itself, not only ``tests/template/`` (#1461)."""
+    files = {path.relative_to(REPO_ROOT).as_posix() for path in _shipped_test_files()}
+
+    assert "tests/test_markdown_links.py" in files
+    assert "tests/template/test_doit_quality.py" in files
+    assert not files & set(TEMPLATE_OWNED_TEST_FILES)
+
+
+def test_check_flags_a_shipped_test_outside_the_template_suite(tmp_path: Path) -> None:
+    """A shed path named in ``tests/`` proper, or a subfolder, is reported."""
+    (tmp_path / "tests" / "sub").mkdir(parents=True)
+    (tmp_path / "tests" / "test_top.py").write_text(
+        "from pathlib import Path\nPath('docs/template/manage.md').read_text()\n", encoding="utf-8"
+    )
+    (tmp_path / "tests" / "sub" / "test_nested.py").write_text(
+        "from tools.pyproject_template import utils\n", encoding="utf-8"
+    )
+    (tmp_path / "tests" / "test_fine.py").write_text("x = 1\n", encoding="utf-8")
+
+    assert _offenders(tmp_path) == {
+        "tests/test_top.py": ["docs/template/manage.md"],
+        "tests/sub/test_nested.py": ["tools.pyproject_template", "tools.pyproject_template.utils"],
+    }
 
 
 def test_shed_path_scanner_detects_template_only_tests() -> None:
@@ -302,16 +405,53 @@ def test_shed_path_scanner_detects_template_only_tests() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from tools.pyproject_template import utils\n",
+        "from tools.pyproject_template.cleanup import SETUP_FILES\n",
+        "from tools import pyproject_template\n",
+        "import tools.pyproject_template.cleanup\n",
+        "import bootstrap\n",
+        "from bootstrap import main\n",
+        "import importlib\nimportlib.import_module('tools.pyproject_template.utils')\n",
+        "from pathlib import Path\nPath('docs/template/manage.md').read_text()\n",
+        "from pathlib import Path\nPath(__file__).parent.glob('tools/pyproject_template/*.py')\n",
+        "ROOT = None\nx = ROOT / 'tools' / 'pyproject_template' / 'cleanup.py'\n",
+        "subprocess.run(['python', 'bootstrap.py'])\n",
+        "ROOT = None\nx = ROOT / 'README.template.md'\n",
+        "x = 'docs\\\\template\\\\migration.md'\n",
+    ],
+)
+def test_scanner_sees_every_way_a_test_names_a_shed_path(source: str) -> None:
+    """Imports, literals, glob patterns, dotted names and ``/`` chains all count."""
+    assert _shed_references(source), source
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '"""Talks about tools/pyproject_template/cleanup.py and bootstrap.py."""\n',
+        "def f() -> None:\n    '''See docs/template/manage.md.'''\n",
+        "from tools.doit import base\nx = 'docs/development/ai/'\n",
+        "x = '.config/pyproject_template/sync-exclude.toml'\n",
+    ],
+)
+def test_scanner_ignores_docstrings_and_surviving_paths(source: str) -> None:
+    """A docstring only describes a file, and ``.config/pyproject_template`` survives."""
+    assert _shed_references(source) == set()
+
+
 def test_guarded_reads_allowlist_stays_honest() -> None:
-    """Every allowlist entry must name a kept file that really reads a shed path.
+    """Every allowlist entry must name a kept file that really names a shed path.
 
     Stops the allowlist from accumulating entries that silence nothing, and from
     outliving the files it excuses.
     """
-    kept = set(_kept_test_files())
+    kept = {path.relative_to(REPO_ROOT).as_posix() for path in _shipped_test_files()}
     for name, reason in GUARDED_READS.items():
         assert name in kept, f"GUARDED_READS names {name}, which is not a kept test"
-        assert _shed_paths_read_by(TEMPLATE_TESTS / name), (
-            f"GUARDED_READS excuses {name}, but it no longer reads any shed path — drop the entry"
+        assert _shed_paths_read_by(REPO_ROOT / name), (
+            f"GUARDED_READS excuses {name}, but it no longer names any shed path — drop the entry"
         )
         assert reason.strip(), f"GUARDED_READS[{name}] needs a reason"
