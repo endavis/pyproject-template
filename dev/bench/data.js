@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797774719335,
+  "lastUpdate": 1797775005243,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30031,6 +30031,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.0060033165910333e-7",
             "extra": "mean: 2.2279521647344462 usec\nrounds: 46426"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4ef81df6327cd2ca1e57179d0d6993dbeba08cc2",
+          "message": "chore: test the properties that make each workflow a gate (merges PR #1470, addresses #1452)\n\nAdd tests/test_workflow_gates.py. It runs the real merge-gate and\nci-complete scripts with bash for passing and failing input, reads the\nci-complete needs list against the jobs in ci.yml, and checks that no\ngate sets continue-on-error, that the release publishing job needs the\ntests and names an environment with the tag filter pinned, and that the\ndependabot workflow acts only on dependabot's pull requests.\n\nAddresses #1452\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:55:50Z",
+          "tree_id": "c549d70087814aafb74a11ffd8f030d2699fa267",
+          "url": "https://github.com/endavis/pyproject-template/commit/4ef81df6327cd2ca1e57179d0d6993dbeba08cc2"
+        },
+        "date": 1797775003500,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7631625.382329497,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8167983078317512e-8",
+            "extra": "mean: 131.03368547353378 nsec\nrounds: 80432"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7580278.512692158,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6686640983876123e-8",
+            "extra": "mean: 131.92127417556418 nsec\nrounds: 78592"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4728161.819183935,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6269985213543486e-8",
+            "extra": "mean: 211.49868347200447 nsec\nrounds: 48795"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2070438.9500669036,
+            "unit": "iter/sec",
+            "range": "stddev: 7.141738846487155e-8",
+            "extra": "mean: 482.98936801188273 nsec\nrounds: 193088"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 432957.0823914824,
+            "unit": "iter/sec",
+            "range": "stddev: 6.483923609580671e-7",
+            "extra": "mean: 2.3096977522030553 usec\nrounds: 48314"
           }
         ]
       }
