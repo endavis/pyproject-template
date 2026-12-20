@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797775242568,
+  "lastUpdate": 1797775714647,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30149,6 +30149,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.352966132938068e-7",
             "extra": "mean: 1.6659496210369509 usec\nrounds: 62407"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a96ef0f700b2912372f75ef8321fbabde5bdc",
+          "message": "docs: say to clean pasted output and bring ADR-9019 and ADR-9020 up to date (merges PR #1473, addresses #1462, #1467)\n\n* docs: say to clean pasted output before posting it\n\nSkills that put pasted output or log excerpts into public text now say\nto remove tokens, private paths, host names, e-mail addresses and\nprivate project names first. security-triage says a nosec or advisory\nreason stays in the pull request and an unfixed finding about this\nproject's own code goes the private route.\n\nAddresses #1462\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* docs: amend ADR-9019 and ADR-9020 to match the repository\n\nADR-9019: the hook-size rule is now a checked limit\n(tests/template/test_hook_size_limit.py, 5400 lines, template-owned), and\nthe scope of the evasion assumption is stated. ADR-9020: records which\nprovisioning inputs the commit fixes and which are read from the live\ntemplate repository; setup pages aligned.\n\nAddresses #1467\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* docs: describe the size test without its path in shipped pages\n\nThe test stays in the template, so a page that ships does not name its file.\n\nAddresses #1467\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:07:46Z",
+          "tree_id": "6897b190d550e82573e896eb0d67265500bb6326",
+          "url": "https://github.com/endavis/pyproject-template/commit/267a96ef0f700b2912372f75ef8321fbabde5bdc"
+        },
+        "date": 1797775713001,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9941421.477386987,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0320583241066008e-8",
+            "extra": "mean: 100.58923688877145 nsec\nrounds: 101689"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10119958.738265784,
+            "unit": "iter/sec",
+            "range": "stddev: 1.328449099494545e-8",
+            "extra": "mean: 98.81463214062134 nsec\nrounds: 103477"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7771368.955198234,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4490241857959896e-8",
+            "extra": "mean: 128.67745769953498 nsec\nrounds: 81914"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2857040.0890675914,
+            "unit": "iter/sec",
+            "range": "stddev: 4.741117334508815e-8",
+            "extra": "mean: 350.0125895420511 nsec\nrounds: 198138"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 605692.574414103,
+            "unit": "iter/sec",
+            "range": "stddev: 2.176766764731922e-7",
+            "extra": "mean: 1.6510025749734798 usec\nrounds: 63923"
           }
         ]
       }
