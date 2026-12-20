@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797774482251,
+  "lastUpdate": 1797774719335,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29972,6 +29972,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.384989890251193e-7",
             "extra": "mean: 1.3203382204949077 usec\nrounds: 81090"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c0a5bd80520cefca6fcfab7e70172f0ebd16ef83",
+          "message": "fix: isolate the commit reference tests from ALLOW_ISSUE_REF_MISMATCH (merges PR #1469, addresses #1449)\n\nAn autouse fixture clears the opt-in variable for every test in\ntests/test_hook_commit_issue_ref.py, so a developer who exports it no\nlonger sees test_rejects_a_mismatch_end_to_end fail. Tests that cover\nthe opt-in still set it themselves. Addresses #1449.\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:51:16Z",
+          "tree_id": "4c373520478027edbbc18ea875384d7052971a7b",
+          "url": "https://github.com/endavis/pyproject-template/commit/c0a5bd80520cefca6fcfab7e70172f0ebd16ef83"
+        },
+        "date": 1797774717562,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7161363.763087197,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5524380949610535e-7",
+            "extra": "mean: 139.63820762107318 nsec\nrounds: 79096"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7638761.591484999,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7354258718357794e-8",
+            "extra": "mean: 130.9112724652527 nsec\nrounds: 79790"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4726314.918202132,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9049010267435417e-8",
+            "extra": "mean: 211.5813307633752 nsec\nrounds: 49806"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2104611.3746534917,
+            "unit": "iter/sec",
+            "range": "stddev: 7.559146668747371e-8",
+            "extra": "mean: 475.14710413681127 nsec\nrounds: 185529"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 448842.6707847167,
+            "unit": "iter/sec",
+            "range": "stddev: 2.0060033165910333e-7",
+            "extra": "mean: 2.2279521647344462 usec\nrounds: 46426"
           }
         ]
       }
