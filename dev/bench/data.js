@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797771501374,
+  "lastUpdate": 1797772742593,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29618,6 +29618,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.856055207054281e-7",
             "extra": "mean: 2.162725354574826 usec\nrounds: 47873"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4983e6d843ee683338828af736cefe2bb240084b",
+          "message": "fix: validate squash-merged commit subjects before a release (merges PR #1444, addresses #1441)\n\nvalidate_merge_commits looked only at merge commits, so a squash-merged\nhistory was never checked. It now checks every first-parent commit since\nthe last tag: a subject without a conventional type blocks the release,\na missing PR reference only warns, and `Merge commit from fork` is\naccepted with a warning. `doit release_create --accept-subjects` lists\nthe blocking subjects and continues. A history shorter than 11 commits\nwith no tag is now checked as well.\n\nAddresses #1441\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:18:15Z",
+          "tree_id": "24894d8461101968eda1e7de75bc666790860112",
+          "url": "https://github.com/endavis/pyproject-template/commit/4983e6d843ee683338828af736cefe2bb240084b"
+        },
+        "date": 1797772740774,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9790846.976004437,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0884434226437838e-8",
+            "extra": "mean: 102.13620971207251 nsec\nrounds: 100061"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9968181.950594265,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1168231914176248e-8",
+            "extra": "mean: 100.31919611382934 nsec\nrounds: 100151"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7949577.8179796375,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0580628988308869e-8",
+            "extra": "mean: 125.79284370778664 nsec\nrounds: 81981"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2927023.5331223635,
+            "unit": "iter/sec",
+            "range": "stddev: 5.0064463612556807e-8",
+            "extra": "mean: 341.6439904510311 nsec\nrounds: 189072"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 597921.3281110717,
+            "unit": "iter/sec",
+            "range": "stddev: 3.79538592228873e-7",
+            "extra": "mean: 1.672460828850442 usec\nrounds: 63968"
           }
         ]
       }
