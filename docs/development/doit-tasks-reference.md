@@ -1173,7 +1173,7 @@ doit release_create --prerelease=alpha --increment=minor  # 1.0.0 → 1.1.0a0
 2. Validates `--prerelease` (must be empty, `alpha`, `beta`, or `rc`), `--issue` (must be empty or a number) and `--increment` (must be empty, `MAJOR`, `MINOR` or `PATCH`, in any case)
 3. Checks for uncommitted changes
 4. Pulls latest changes
-5. Runs governance validations (merge commit format, issue links)
+5. Runs governance validations (commit subjects, issue links)
 6. Runs all quality checks (`doit code_check`)
 7. Asks commitizen for the next version (`cz bump --get-next`)
 8. Creates a `release/vX.Y.Z` branch and updates `CHANGELOG.md`
@@ -1189,6 +1189,9 @@ steps here — see [Release Automation — Downstream opt-ins](release-and-autom
   bump type (see [issue #475](https://github.com/endavis/pyproject-template/issues/475)).
 - `--issue`: Release issue number. Writes `Addresses #N` into the PR body, so `doit pr_merge`
   records it in the merge commit.
+- `--accept-subjects`: Print commit subjects that are not conventional as a warning and
+  continue, instead of failing. Merged history cannot be edited; see
+  [Commit subject check](release-and-automation.md#commit-subject-check).
 
 **Requirements:**
 - Must be on `main` branch

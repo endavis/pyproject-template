@@ -142,7 +142,7 @@ uv run doit release_create --prerelease=rc
 2. ✅ Validates `--prerelease` (must be empty, `alpha`, `beta`, or `rc`), `--issue` (must be empty or a number) and `--increment` (must be empty, `MAJOR`, `MINOR` or `PATCH`, in any case)
 3. ✅ Checks for uncommitted changes
 4. ✅ Pulls latest changes from remote
-5. ✅ **Runs governance validations** (merge commit format, issue links)
+5. ✅ **Runs governance validations** (commit subjects, issue links)
 6. ✅ Runs all quality checks (`doit code_check`)
 7. ✅ Asks commitizen for the next version (`cz bump --get-next`)
 8. ✅ Creates a `release/vX.Y.Z` branch
@@ -150,6 +150,23 @@ uv run doit release_create --prerelease=rc
 10. ✅ Pushes the branch and opens a PR titled `release: vX.Y.Z`
 
 The PR can be reviewed, discussed, and approved like any other change.
+
+#### Commit subject check
+
+Step 5 walks the first-parent history of `main` since the last tag (the last 10 commits when
+there is no tag) and checks every subject, so a squash commit, a merge commit and a direct
+commit are all covered. A subject must be `<type>[(scope)][!]: <subject>`, with the same types
+as the PR title check (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `ci`, `perf`,
+`release`). A subject that is not conventional blocks the release, and every such subject is
+printed in full. A conventional subject with no PR reference (`(#N)` or `(merges PR #N)`) only
+warns. GitHub's own `Merge commit from fork` is accepted with a warning that it is not in the
+changelog.
+
+Merged history on `main` cannot be edited, so rewriting it is not the answer. If the subjects
+are acceptable, run `doit release_create --accept-subjects`: the bad subjects are printed as a
+warning and the release continues. The release PR's own `release:` commit passes next time,
+because the tag is placed on the release commit and only commits after the last tag are
+checked.
 
 ### Step 2: Tag the release (`doit release_tag`)
 
