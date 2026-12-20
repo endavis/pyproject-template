@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797770133295,
+  "lastUpdate": 1797770360708,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29323,6 +29323,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.342768638436324e-7",
             "extra": "mean: 1.9716647162721437 usec\nrounds: 53784"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7a8ea26c9a50e357ef09dfed4f0e5c51a49afb89",
+          "message": "fix: resolve the pushed branch the same way git does in the command hook (merges PR #1436, addresses #1425)\n\nThe protected-branch push check now resolves a `HEAD` or `@` refspec (with\nor without a leading `+`, and with options such as `-u`) to the branch\nchecked out where git runs, like a bare push. A `cd` target that cannot be\nentered, or a moved directory whose branch cannot be read, is treated as\nunresolved. Pushing a feature branch stays allowed in every form.\n\nAddresses #1425\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:38:40Z",
+          "tree_id": "58ec16955e3d8cbdf134c25ecc494c55b1b5e52d",
+          "url": "https://github.com/endavis/pyproject-template/commit/7a8ea26c9a50e357ef09dfed4f0e5c51a49afb89"
+        },
+        "date": 1797770358961,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 13385752.895469703,
+            "unit": "iter/sec",
+            "range": "stddev: 8.572408868748907e-9",
+            "extra": "mean: 74.70629465589805 nsec\nrounds: 139763"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 13473476.781815808,
+            "unit": "iter/sec",
+            "range": "stddev: 9.060361370078737e-9",
+            "extra": "mean: 74.21989262263982 nsec\nrounds: 140905"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9834377.881441819,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2976717344036026e-8",
+            "extra": "mean: 101.68411383571829 nsec\nrounds: 102481"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3693809.570048171,
+            "unit": "iter/sec",
+            "range": "stddev: 3.547093747789783e-8",
+            "extra": "mean: 270.7232143499371 nsec\nrounds: 194705"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 843526.859163609,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3466118931607796e-7",
+            "extra": "mean: 1.1854987059825701 usec\nrounds: 90107"
           }
         ]
       }
