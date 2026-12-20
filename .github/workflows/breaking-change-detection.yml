@@ -43,9 +43,11 @@ jobs:
 
       # griffe is installed from uv.lock (a dependency of mkdocstrings[python] in
       # the dev extra), so its version is fixed and dependabot's uv updates move
-      # it with the lock file (#1459).
+      # it with the lock file (#1459). --no-install-project installs the locked
+      # tools only: the pull request's own code is read by griffe from src/, and
+      # is never built or run in this job.
       - name: Install dependencies
-        run: uv sync --frozen --extra dev
+        run: uv sync --frozen --extra dev --no-install-project
 
       # Fails the job when uv runs another Python than the one requested
       # above (#1261). Assumes the requested version is in X.Y form.

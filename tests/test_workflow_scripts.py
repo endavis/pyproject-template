@@ -255,6 +255,99 @@ def test_a_failing_lookup_fails_the_step(tmp_path: Path, step: str) -> None:
     assert result.returncode != 0
 
 
+def _blocked_steps() -> list[dict[str, Any]]:
+    steps: list[dict[str, Any]] = _workflow("dependabot-blocked-label.yml")["jobs"][
+        "handle-blocked-label"
+    ]["steps"]
+    return steps
+
+
+def test_later_blocked_label_steps_run_after_an_earlier_failure() -> None:
+    """A failed disable must not skip the label removal or the comment (#1459)."""
+    disable, unlabel, comment = _blocked_steps()
+    assert "if" not in disable
+    assert unlabel["if"] == "always()"
+    assert comment["if"] == "always()"
+    assert "continue-on-error" not in {k for s in (disable, unlabel, comment) for k in s}, (
+        "continue-on-error would end the job green; the job must stay red on a failure"
+    )
+
+
+def test_the_comment_reads_the_outcome_of_the_earlier_steps() -> None:
+    disable, unlabel, comment = _blocked_steps()
+    assert comment["env"]["DISABLE_OUTCOME"] == f"${{{{ steps.{disable['id']}.outcome }}}}"
+    assert comment["env"]["UNLABEL_OUTCOME"] == f"${{{{ steps.{unlabel['id']}.outcome }}}}"
+
+
+BLOCKED_HARNESS = textwrap.dedent(
+    """\
+    const fs = require('fs');
+    const cfg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+    const script = fs.readFileSync(cfg.script, 'utf8');
+    const created = [];
+    const github = { rest: { issues: {
+      listComments: async () => ({ data: [] }),
+      deleteComment: async () => {},
+      createComment: async (a) => { created.push(a.body); },
+    } } };
+    const context = { repo: { owner: 'o', repo: 'r' } };
+    Object.assign(process.env, cfg.env);
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    new AsyncFunction('github', 'context', script)(github, context)
+      .then(() => console.log(JSON.stringify({ created })));
+    """
+)
+
+
+def _blocked_comment(tmp_path: Path, disable: str, unlabel: str) -> str:
+    assert NODE is not None
+    script = _blocked_steps()[2]["with"]["script"]
+    (tmp_path / "script.js").write_text(script, encoding="utf-8")
+    (tmp_path / "harness.js").write_text(BLOCKED_HARNESS, encoding="utf-8")
+    env = {
+        "PR_NUMBER": "7",
+        "LABEL_NAME": "automerge-blocked",
+        "DISABLE_OUTCOME": disable,
+        "UNLABEL_OUTCOME": unlabel,
+    }
+    cfg = {"script": str(tmp_path / "script.js"), "env": env}
+    (tmp_path / "cfg.json").write_text(json.dumps(cfg), encoding="utf-8")
+    out = subprocess.run(
+        [str(NODE), str(tmp_path / "harness.js"), str(tmp_path / "cfg.json")],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=tmp_path,
+    )
+    created: list[str] = json.loads(out.stdout.strip().splitlines()[-1])["created"]
+    assert len(created) == 1
+    return created[0]
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_comment_claims_success_only_when_both_steps_succeeded(tmp_path: Path) -> None:
+    body = _blocked_comment(tmp_path, "success", "success")
+    assert "Auto-merge disabled" in body
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+@pytest.mark.parametrize(
+    ("disable", "unlabel", "named"),
+    [
+        ("failure", "success", "disable auto-merge"),
+        ("success", "failure", "remove the `ready-to-merge` label"),
+        ("failure", "failure", "disable auto-merge or remove"),
+    ],
+)
+def test_comment_does_not_claim_a_step_that_failed(
+    tmp_path: Path, disable: str, unlabel: str, named: str
+) -> None:
+    body = _blocked_comment(tmp_path, disable, unlabel)
+    assert "Auto-merge disabled" not in body
+    assert named in body
+    assert "<!-- dependabot-automerge:status -->" in body
+
+
 # --- breaking-change-detection.yml: griffe step ----------------------------
 
 GRIFFE = shutil.which("griffe")
@@ -500,3 +593,10 @@ def test_sbom_describes_the_built_wheel_not_the_build_environment() -> None:
         "cyclonedx-py must be given the scratch interpreter, not the build environment"
     )
     assert "dist/sbom." in run
+
+
+def test_breaking_change_job_installs_the_locked_tools_without_the_project() -> None:
+    """The pull request's own code is read by griffe, never built in this job (#1459)."""
+    step = _step("breaking-change-detection.yml", "detect-breaking-changes", "Install dependencies")
+    assert "uv sync --frozen" in step["run"]
+    assert "--no-install-project" in step["run"]
