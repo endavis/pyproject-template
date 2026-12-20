@@ -234,6 +234,9 @@ def _run(tree: Path, args: list[str]) -> tuple[int, str]:
         cwd=tree,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        # A child may write its platform's encoding; a message must not be lost over that.
+        errors="replace",
         check=False,
         env=_env(tree),
     )
