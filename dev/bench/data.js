@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797772742593,
+  "lastUpdate": 1797773068926,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29677,6 +29677,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 3.79538592228873e-7",
             "extra": "mean: 1.672460828850442 usec\nrounds: 63968"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "807d70d1034c55bc875494b8a0955ba583eba2f8",
+          "message": "fix: let release.yml publish only from a release tag (merges PR #1445, addresses #1442)\n\nAdd a first guard job that fails unless the run is for a tag named\nvX.Y.Z (ref_type and ref_name, passed through env). Every other job\ndepends on it through test. Document it and add a consumer note.\n\nAddresses #1442\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:23:19Z",
+          "tree_id": "8718bd6890bd7d8641fd1bb1f541562ee78607b6",
+          "url": "https://github.com/endavis/pyproject-template/commit/807d70d1034c55bc875494b8a0955ba583eba2f8"
+        },
+        "date": 1797773066911,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12589206.441659618,
+            "unit": "iter/sec",
+            "range": "stddev: 9.143292336207653e-9",
+            "extra": "mean: 79.43312429057056 nsec\nrounds: 128634"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12753908.78217298,
+            "unit": "iter/sec",
+            "range": "stddev: 8.356241631233407e-9",
+            "extra": "mean: 78.40733512205837 nsec\nrounds: 133068"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9269642.827913955,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0600485304424142e-8",
+            "extra": "mean: 107.87902172332572 nsec\nrounds: 96210"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3455936.35230052,
+            "unit": "iter/sec",
+            "range": "stddev: 4.208094566743982e-8",
+            "extra": "mean: 289.3571808214373 nsec\nrounds: 192902"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 787779.4281934671,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2862705310285673e-7",
+            "extra": "mean: 1.2693908525806474 usec\nrounds: 85259"
           }
         ]
       }
