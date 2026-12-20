@@ -470,6 +470,19 @@ fallback are unchanged.
 **What to do.** Nothing, unless you edited that script: copy the new `curl` call, and adopt the updated
 `tests/test_statusline_claude_usage.py`.
 
+### Skills post generated text from a file
+
+**Who.** Projects that keep their own copies of the planning, review or merge skills.
+
+**What changed.** Skills and commands that post generated text (a plan, a review, a merge note) with
+`gh issue comment` or `gh pr comment` now write it with the host's file tool to
+`tmp/agents/<host>/<name>-<number>.md`, pass `--body-file=<path>`, then delete the file
+(#1430). `tests/test_skills_body_file.py` scans the skill,
+command and prompt files and fails on an inline `--body` or `-b` in those commands.
+
+**What to do.** If your project keeps its own copies of these skills or commands, change each
+posting step to write the text to `tmp/agents/<host>/` and use `--body-file`, then adopt the test.
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a
