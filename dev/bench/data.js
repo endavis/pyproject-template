@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797799151313,
+  "lastUpdate": 1797799448563,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31447,6 +31447,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.8130477339507217e-7",
             "extra": "mean: 2.1777378406523877 usec\nrounds: 47441"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "85a1ce22c1841dab1c250d084fa76147533ef25d",
+          "message": "refactor: move the command hook's rule categories into parts (merges PR #1499, addresses #1489)\n\nThe protected-file, git, GitHub, destructive-command, process and\nsecret-exposure rules move from block-dangerous-commands.py into their own\nparts in tools/hooks/ai/command_hook/. The code is moved, not changed. The\nentry file passes what a rule needs from it as arguments, so a test that\npatches the entry file still reaches the rule. Two identical readers of a\ncommand's arguments are now one.\n\nA new test checks that the tables in command-blocking.md list what the code\nholds, and that each example in them gets its documented verdict. The\nper-file line limit goes down from 3900 to 2400.\n\nAddresses #1489\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:43:21Z",
+          "tree_id": "284bb0247cec9ecf08aa8c2599a2de33e54d382c",
+          "url": "https://github.com/endavis/pyproject-template/commit/85a1ce22c1841dab1c250d084fa76147533ef25d"
+        },
+        "date": 1797799446518,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9876513.93215322,
+            "unit": "iter/sec",
+            "range": "stddev: 9.206153292308268e-9",
+            "extra": "mean: 101.25030014330024 nsec\nrounds: 100352"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10014390.807103148,
+            "unit": "iter/sec",
+            "range": "stddev: 9.413125401531239e-9",
+            "extra": "mean: 99.85629872669897 nsec\nrounds: 101792"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7789838.554620609,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1222202488410384e-8",
+            "extra": "mean: 128.37236522788288 nsec\nrounds: 81248"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2933300.7186247753,
+            "unit": "iter/sec",
+            "range": "stddev: 4.607852740489832e-8",
+            "extra": "mean: 340.9128814003195 nsec\nrounds: 189826"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 619648.6178632315,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2450200032870001e-7",
+            "extra": "mean: 1.613817849619927 usec\nrounds: 64091"
           }
         ]
       }
