@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797798474541,
+  "lastUpdate": 1797798795992,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31329,6 +31329,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3609003599311198e-7",
             "extra": "mean: 1.6266126321046182 usec\nrounds: 63964"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "984551ee7b5fcd245e6204750798dc124b6fe0aa",
+          "message": "feat: check the repository settings every week (merges PR #1497, addresses #1487)\n\nA weekly workflow compares the template repository's live settings with\n.github/repo-settings.toml, using the read-only doit repo_settings_check.\nWhen the check does not pass it opens one issue with the log, or comments\non the open one. Values the workflow token cannot read are reported as\nunknown and do not fail the check. A project made from the template does\nnot run the job unless it changes the condition.\n\nAddresses #1487\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:32:32Z",
+          "tree_id": "de6c731916d09749f8c112ca600efc056a447c0e",
+          "url": "https://github.com/endavis/pyproject-template/commit/984551ee7b5fcd245e6204750798dc124b6fe0aa"
+        },
+        "date": 1797798794607,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10282684.59373368,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1568039970000382e-8",
+            "extra": "mean: 97.2508677947202 nsec\nrounds: 105843"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10624472.13575553,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2970604207388914e-8",
+            "extra": "mean: 94.12232318202486 nsec\nrounds: 108261"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7369154.262405837,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4818255756439927e-8",
+            "extra": "mean: 135.70078253098288 nsec\nrounds: 77096"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2929416.733742522,
+            "unit": "iter/sec",
+            "range": "stddev: 6.321172558994074e-8",
+            "extra": "mean: 341.36488280465113 nsec\nrounds: 194440"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 657237.0443212205,
+            "unit": "iter/sec",
+            "range": "stddev: 2.623288748288478e-7",
+            "extra": "mean: 1.5215210533861148 usec\nrounds: 69813"
           }
         ]
       }
