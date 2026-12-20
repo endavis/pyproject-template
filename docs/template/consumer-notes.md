@@ -148,6 +148,20 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### The dangerous-command hook is now an entry file plus a `command_hook/` directory
+
+**Who.** Every project that copies `tools/hooks/ai/block-dangerous-commands.py`.
+
+**What changed.** The hook's lexer, command reader and payload readers moved into
+`tools/hooks/ai/command_hook/` (#1489). `block-dangerous-commands.py` is still the file every host
+starts, and the launcher is unchanged.
+
+**What to do.** Take `tools/hooks/ai/command_hook/` together with `block-dangerous-commands.py`,
+from the same template version. If the directory or a file in it is missing, the hook blocks every
+command and edit it receives, and the reason names the missing part. A copy of the hook kept
+elsewhere needs the directory too. A project that changed the hook moves its changes to the module
+that now holds that code.
+
 ### A package `tests/` directory needs `tests` on pytest's path and its own mypy options
 
 **Who.** Projects whose `tests/` directory holds an `__init__.py` file.

@@ -234,7 +234,8 @@ git merge feature "
 
 | File | Description |
 |------|-------------|
-| [`block-dangerous-commands.py`](../../../tools/hooks/ai/block-dangerous-commands.py) | The hook script (shared by Claude, Copilot, Codex, and Antigravity) |
+| [`block-dangerous-commands.py`](../../../tools/hooks/ai/block-dangerous-commands.py) | The hook's entry file, the one every host starts (shared by Claude, Copilot, Codex, and Antigravity). It loads the parts below and holds the rules, `check_command` and the host contracts |
+| [`command_hook/`](../../../tools/hooks/ai/command_hook/__init__.py) | The parts the entry file loads: `lexer.py` (tokens, operators, redirects, comments), `commands.py` (the shared reader of a tokenised command) and `payloads.py` (wrapper, heredoc and substitution payloads). Take the directory together with the entry file, from the same template version |
 | [`block-dangerous-commands.sh`](../../../tools/hooks/ai/block-dangerous-commands.sh) | Fail-closed launcher that starts the hook for all four hosts (Claude, Codex, Copilot, Antigravity) |
 | [`template-update-check.py`](../../../tools/hooks/ai/template-update-check.py) | Session-start hook that reports when the project is behind pyproject-template (see [Template Update Notice](#template-update-notice)) |
 | [`tests/test_hook_dangerous_command_matrix.py`](../../../tests/test_hook_dangerous_command_matrix.py) | The block/allow matrix — 134 cases plus subprocess smoke tests |
@@ -641,6 +642,12 @@ treats as a block). Both paths call `_fail_closed()`, which emits *every* contra
 single JSON object carrying both `decision` and `permissionDecision`, plus exit 2 and stderr —
 because at that point the calling CLI is unknown.
 
+**Loading the parts** — the entry file loads `command_hook/` in one `try` that also binds the names
+it takes from the parts. A missing directory or file, an unreadable or broken part, and an empty or
+truncated one all end in `_fail_closed()`, whose reason names the directory and the part. Without
+the directory the hook blocks every command and edit it receives. Imported by a test, the same
+failure raises.
+
 **At the wiring** (`block-dangerous-commands.sh`) — a script that never starts cannot emit its own
 deny, so all four hosts start this launcher instead of the `.py` directly. Exit `0` and `2` are the
 hook's own results and pass through with its stdout and stderr. Any other exit status (a crash, a
@@ -885,7 +892,9 @@ Edit ~/.bashrc
 
 ### Adding New Patterns
 
-Edit `tools/hooks/ai/block-dangerous-commands.py`:
+Edit `tools/hooks/ai/block-dangerous-commands.py`. Tokenising lives in
+`tools/hooks/ai/command_hook/lexer.py`, reading a command's words in `commands.py` and heredoc and
+substitution payloads in `payloads.py`; the entry file takes their names from there.
 
 ```python
 # Add a new always-blocked flag

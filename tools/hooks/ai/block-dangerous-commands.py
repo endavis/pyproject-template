@@ -17,6 +17,8 @@ For full documentation, see: docs/development/ai/command-blocking.md
 """
 
 import fnmatch
+import importlib
+import importlib.util
 import json
 import os
 import posixpath
@@ -25,7 +27,133 @@ import shlex
 import stat
 import subprocess  # nosec B404  # needed for git branch detection
 import sys
+import types
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+
+def _fail_closed(reason: str) -> int:
+    """Deny using every supported CLI's contract at once.
+
+    Used when the hook cannot tell which CLI called it (unparsable stdin) or
+    when it hits an unexpected internal error. A hook that cannot evaluate a
+    command must not let it through, and at that point the calling CLI is
+    unknown -- so emit all three contracts together:
+
+    - stdout JSON carrying both ``decision`` (Antigravity) and
+      ``permissionDecision`` (Copilot) keys
+    - exit code 2 + stderr (Claude/Gemini/Codex)
+
+    Verified against the real CLIs: ``agy`` and ``copilot`` both honour the
+    combined payload and both tolerate the extra key and the non-zero exit.
+    """
+    manual = f"Blocked: {reason}. If intentional, ask the user to run it manually."
+
+    print(
+        json.dumps(
+            {
+                "decision": "deny",
+                "reason": manual,
+                "permissionDecision": "deny",
+                "permissionDecisionReason": manual,
+            }
+        )
+    )
+    print(f"BLOCKED: {manual}", file=sys.stderr)
+    return 2
+
+
+# The hook is the entry file plus the parts in ``command_hook/`` beside it (#1489). The
+# entry file stays the one every host starts. Parts are loaded under a package name built
+# from their directory, so two copies of the hook in one process never share modules and
+# ``sys.path`` is left alone.
+PARTS_DIR = Path(__file__).resolve().parent / "command_hook"
+_PARTS_PACKAGE = f"_command_hook_{hash(str(PARTS_DIR)) & 0xFFFFFFFFFFFFFFFF:x}"
+
+
+def _load_part(name: str) -> types.ModuleType:
+    """Import ``command_hook/<name>.py`` and return it.
+
+    The package is registered once, with its search path set to ``PARTS_DIR``. Any
+    failure, such as a missing directory or file, a syntax error or an error the part
+    raises on import, surfaces as an ``ImportError`` naming the part and the directory.
+    """
+    try:
+        if _PARTS_PACKAGE not in sys.modules:
+            spec = importlib.util.spec_from_file_location(
+                _PARTS_PACKAGE,
+                PARTS_DIR / "__init__.py",
+                submodule_search_locations=[str(PARTS_DIR)],
+            )
+            if spec is None or spec.loader is None:
+                raise ImportError("no loader for the package")
+            package = importlib.util.module_from_spec(spec)
+            sys.modules[_PARTS_PACKAGE] = package
+            try:
+                spec.loader.exec_module(package)
+            except BaseException:
+                del sys.modules[_PARTS_PACKAGE]
+                raise
+        return importlib.import_module(f"{_PARTS_PACKAGE}.{name}")
+    except Exception as error:
+        raise ImportError(
+            f"part {name!r} in {PARTS_DIR} did not load ({type(error).__name__}: {error})"
+        ) from error
+
+
+# Loading the parts and binding the names below share one ``try``: a part that is empty
+# or truncated fails on the binding, and must deny just like a missing one. Run as a
+# script the hook denies on any failure; imported by a test it raises.
+try:
+    if TYPE_CHECKING:
+        from tools.hooks.ai.command_hook import commands, lexer, payloads
+    else:
+        lexer = _load_part("lexer")
+        commands = _load_part("commands")
+        payloads = _load_part("payloads")
+
+    _DYNAMIC_CHARS = lexer._DYNAMIC_CHARS
+    tokenize = lexer.tokenize
+    _SHELL_OPERATORS = lexer._SHELL_OPERATORS
+    operator_tokens = lexer.operator_tokens
+    _decode_ansi_c = lexer._decode_ansi_c
+    _exact_operator_tokens = lexer._exact_operator_tokens
+    _REDIRECT_PUNCTUATION = lexer._REDIRECT_PUNCTUATION
+    _has_quoted_redirect_word = lexer._has_quoted_redirect_word
+    _newlines_as_separators = lexer._newlines_as_separators
+    _redirect_tokens = lexer._redirect_tokens
+    _structural_tokens = lexer._structural_tokens
+    _CREDENTIAL_READER_COMMANDS = commands._CREDENTIAL_READER_COMMANDS
+    _ENV_OPTS_WITH_VALUE = commands._ENV_OPTS_WITH_VALUE
+    _GIT_GLOBAL_OPTS_WITH_VALUE = commands._GIT_GLOBAL_OPTS_WITH_VALUE
+    _git_subcommand_index = commands._git_subcommand_index
+    _ASSIGNMENT_RE = commands._ASSIGNMENT_RE
+    _RULE_COMMAND_WORDS = commands._RULE_COMMAND_WORDS
+    _normalise_command_words = commands._normalise_command_words
+    _COMMAND_SEPARATORS = commands._COMMAND_SEPARATORS
+    _long_opt_matches = commands._long_opt_matches
+    _scan_command_words = commands._scan_command_words
+    _is_first_command = commands._is_first_command
+    _cwd_moved = commands._cwd_moved
+    _first_long_match = commands._first_long_match
+    _has_dotdot = commands._has_dotdot
+    _command_args = commands._command_args
+    _command_start_indices = commands._command_start_indices
+    _REDIRECT_TOKEN_RE = commands._REDIRECT_TOKEN_RE
+    _wrapped_payloads = payloads._wrapped_payloads
+    _STDIN_INTERPRETERS = payloads._STDIN_INTERPRETERS
+    _HEREDOC_START = payloads._HEREDOC_START
+    _reads_stdin_as_code = payloads._reads_stdin_as_code
+    _heredocs = payloads._heredocs
+    _heredoc_payloads = payloads._heredoc_payloads
+    _substitution_payloads = payloads._substitution_payloads
+    _MAX_SUBSTITUTION_PAYLOADS = payloads._MAX_SUBSTITUTION_PAYLOADS
+    _all_substitution_payloads = payloads._all_substitution_payloads
+    _without_heredoc_bodies = payloads._without_heredoc_bodies
+except Exception as _load_error:  # broad by design: a hook that cannot load must deny
+    if __name__ != "__main__":
+        raise
+    sys.exit(_fail_closed(f"the hook parts in {PARTS_DIR} did not load ({_load_error})"))
 
 # Protected branches - operations on these require extra scrutiny
 PROTECTED_BRANCHES = {"main", "master"}
@@ -119,38 +247,6 @@ def _is_local_env_file(name: str) -> bool:
     return name.rsplit(".", 1)[-1] not in _LOCAL_ENV_EXAMPLE_SUFFIXES
 
 
-# Commands that read a file's contents. The credential check is anchored on
-# these rather than scanning every token, so a file that merely *mentions* a
-# credential path is not mistaken for one that reads it.
-_CREDENTIAL_READER_COMMANDS = frozenset(
-    {
-        "cat",
-        "bat",
-        "less",
-        "more",
-        "head",
-        "tail",
-        "strings",
-        "xxd",
-        "od",
-        "base64",
-        "cp",
-        "mv",
-        "scp",
-        "rsync",
-        "install",
-        "openssl",
-        "shasum",
-        "grep",
-        "egrep",
-        "fgrep",
-        "rg",
-        "awk",
-        "nl",
-        "tac",
-    }
-)
-
 # Commands that kill processes by name, and commands that look PIDs up by name.
 _NAME_KILL_COMMANDS = frozenset({"pkill", "killall"})
 _PID_LOOKUP_COMMANDS = frozenset({"pgrep", "pidof"})
@@ -172,10 +268,6 @@ _PROCESS_KILL_ADVICE = "kill only PIDs you started, recorded when you started th
 
 # Commands that print the whole environment when given no command to run.
 _ENV_DUMP_COMMANDS = frozenset({"env", "printenv"})
-
-# `env` options that consume a following token, so the scan can tell an
-# invocation (`env -u FOO cmd`) from a dump (`env`).
-_ENV_OPTS_WITH_VALUE = frozenset({"-u", "--unset"})
 
 # Env var name the human can set to allow AI to apply ready-to-merge
 ALLOW_AI_READY_TO_MERGE_VAR = "ALLOW_AI_READY_TO_MERGE"
@@ -253,9 +345,6 @@ def _env_truthy(name: str) -> bool:
     """
     val = os.environ.get(name, "").strip().lower()
     return val in {"1", "true", "yes", "on"}
-
-
-_DYNAMIC_CHARS = frozenset("$`*?[{\\")
 
 
 def _scan_dynamic_path(path_str: str) -> list[tuple[str, str | None]]:
@@ -404,417 +493,6 @@ def _is_env_persistence_target(path_str: str, *, dynamic: bool = False) -> bool:
     ) or _matches_ai_cli_settings_target(path_str)
 
 
-def tokenize(command: str) -> list[str]:
-    """
-    Tokenize command using shlex for proper shell quote handling.
-
-    shlex.split() correctly handles:
-    - Double quoted strings: "text with --admin"
-    - Single quoted strings: 'text with --force'
-    - Embedded quotes: --body="value"
-    - Escape sequences
-
-    Returns list of tokens with quotes stripped from values.
-    """
-    try:
-        return shlex.split(command, posix=True)
-    except ValueError:
-        # Fallback for malformed quotes - try non-POSIX mode
-        try:
-            return shlex.split(command, posix=False)
-        except ValueError:
-            # Last resort - simple whitespace split
-            return command.split()
-
-
-_SHELL_OPERATORS = frozenset({"&", "|&", ";", "&&", "||", "|", "(", ")"})
-
-# Every punctuation token the shell reads, longest first, for splitting a run
-# that shlex returns as one token (``)&&``, ``;(``).
-_SHELL_PUNCTUATION = sorted(
-    _SHELL_OPERATORS
-    | {"&>>", ";;&", "<<<", ";;", ";&", ">>", "<<", ">&", "<&", "&>", ">|", "<>", "<", ">"},
-    key=len,
-    reverse=True,
-)
-
-
-def _split_punctuation(run: str) -> list[tuple[str, bool]]:
-    """Split a run of shell punctuation into its tokens, longest match first."""
-    tokens: list[tuple[str, bool]] = []
-    i = 0
-    while i < len(run):
-        token = next((p for p in _SHELL_PUNCTUATION if run.startswith(p, i)), run[i])
-        tokens.append((token, token in _SHELL_OPERATORS))
-        i += len(token)
-    return tokens
-
-
-class _OpenConstructError(Exception):
-    """Raised when a quote or substitution is not closed, or cannot be read safely."""
-
-
-# Text inside a substitution that this scanner does not model: a ``case``
-# statement (its ``)`` pattern terminators) or a here-document (``<<``).
-_UNMODELLED_IN_SUBSTITUTION = re.compile(r"(?<!\w)case(?!\w)|(?<!<)<<(?!<)")
-
-
-def _skip_single(text: str, i: int) -> int:
-    """Return the index after the ``'`` that closes the string opened before *i*."""
-    end = text.find("'", i)
-    if end == -1:
-        raise _OpenConstructError
-    return end + 1
-
-
-def _skip_ansi(text: str, i: int) -> int:
-    """Return the index after the end of a ``$'...'`` string whose body starts at *i*."""
-    while i < len(text):
-        if text[i] == "\\":
-            i += 2
-        elif text[i] == "'":
-            return i + 1
-        else:
-            i += 1
-    raise _OpenConstructError
-
-
-def _skip_backtick(text: str, i: int) -> int:
-    """Return the index after the backtick that closes the one opened before *i*."""
-    while i < len(text):
-        if text[i] == "\\":
-            i += 2
-        elif text[i] == "`":
-            return i + 1
-        else:
-            i += 1
-    raise _OpenConstructError
-
-
-def _skip_dollar(text: str, i: int, *, ansi: bool, in_double: bool = False) -> int:
-    """Return the index after the ``$`` construct at *i* (``$(``, ``${``, ``$'``).
-
-    *in_double* says the construct sits in a double quote, where a ``'`` inside
-    ``${...}`` is an ordinary character.
-    """
-    if ansi and text.startswith("$'", i):
-        return _skip_ansi(text, i + 2)
-    if text.startswith("$(", i):
-        return _skip_paren(text, i + 2)
-    if text.startswith("${", i):
-        return _skip_brace(text, i + 2, in_double=in_double)
-    return i + 1
-
-
-def _skip_double(text: str, i: int) -> int:
-    """Return the index after the ``"`` that closes the string opened before *i*."""
-    while i < len(text):
-        char = text[i]
-        if char == "\\":
-            i += 2
-        elif char == '"':
-            return i + 1
-        elif char == "$":
-            i = _skip_dollar(text, i, ansi=False, in_double=True)
-        elif char == "`":
-            i = _skip_backtick(text, i + 1)
-        else:
-            i += 1
-    raise _OpenConstructError
-
-
-def _skip_brace(text: str, i: int, *, in_double: bool = False) -> int:
-    """Return the index after the ``}`` that closes the ``${`` whose body starts at *i*.
-
-    *in_double* says the expansion sits in a double quote, where a ``'`` and a
-    ``$'`` are ordinary text; bare, they quote.
-    """
-    while i < len(text):
-        char = text[i]
-        if char == "\\":
-            i += 2
-        elif char == "'" and not in_double:
-            i = _skip_single(text, i + 1)
-        elif char == '"':
-            i = _skip_double(text, i + 1)
-        elif char == "$":
-            i = _skip_dollar(text, i, ansi=not in_double, in_double=in_double)
-        elif char == "`":
-            i = _skip_backtick(text, i + 1)
-        elif char == "}":
-            return i + 1
-        else:
-            i += 1
-    raise _OpenConstructError
-
-
-def _skip_paren(text: str, i: int) -> int:
-    """Return the index after the ``)`` that closes the construct whose body starts at *i*."""
-    start = i
-    depth = 1
-    while i < len(text):
-        char = text[i]
-        if char == "\\":
-            i += 2
-        elif char == "'":
-            i = _skip_single(text, i + 1)
-        elif char == '"':
-            i = _skip_double(text, i + 1)
-        elif char == "$":
-            i = _skip_dollar(text, i, ansi=True)
-        elif char == "`":
-            i = _skip_backtick(text, i + 1)
-        elif char == "#" and (i == start or text[i - 1].isspace() or text[i - 1] in "&|;()<>"):
-            raise _OpenConstructError
-        elif char in "()":
-            depth += 1 if char == "(" else -1
-            i += 1
-            if depth == 0:
-                if _UNMODELLED_IN_SUBSTITUTION.search(text, start, i):
-                    raise _OpenConstructError
-                return i
-        else:
-            i += 1
-    raise _OpenConstructError
-
-
-def _scan_tokens(command: str) -> list[tuple[str, bool]]:
-    """Scan *command* left to right; raise ``_OpenConstructError`` when it cannot be read."""
-    punctuation = "&|;()<>"
-    result: list[tuple[str, bool]] = []
-    word_start: int | None = None
-    n = len(command)
-
-    def flush(end: int) -> None:
-        nonlocal word_start
-        if word_start is not None:
-            word = command[word_start:end]
-            if word in ("case", "[["):
-                raise _OpenConstructError
-            result.append((word, False))
-            word_start = None
-
-    def starts_substitution(at: int) -> bool:
-        return command[at] in "<>" and command.startswith("(", at + 1)
-
-    i = 0
-    while i < n:
-        char = command[i]
-        if char.isspace():
-            flush(i)
-            i += 1
-        elif char in punctuation and not starts_substitution(i):
-            flush(i)
-            j = i
-            while j < n and command[j] in punctuation and not starts_substitution(j):
-                j += 1
-            tokens = _split_punctuation(command[i:j])
-            if "((" in command[i:j] or any(text == "<<" for text, _ in tokens):
-                raise _OpenConstructError
-            result.extend(tokens)
-            i = j
-        else:
-            if word_start is None:
-                word_start = i
-                if char == "#":
-                    end = command.find("\n", i)
-                    end = n if end == -1 else end
-                    result.extend((piece, False) for piece in command[i:end].split())
-                    word_start = None
-                    i = end
-                    continue
-            if char == "\\":
-                i += 2
-            elif char == "'":
-                i = _skip_single(command, i + 1)
-            elif char == '"':
-                i = _skip_double(command, i + 1)
-            elif char == "$":
-                i = _skip_dollar(command, i, ansi=True)
-            elif char == "`":
-                i = _skip_backtick(command, i + 1)
-            elif starts_substitution(i):
-                i = _skip_paren(command, i + 2)
-            else:
-                i += 1
-            if i > n:
-                raise _OpenConstructError
-    flush(n)
-    return result
-
-
-def operator_tokens(command: str) -> list[tuple[str, bool]]:
-    """
-    Split *command* into ``(text, is_operator)`` tokens.
-
-    A single left-to-right character scanner (``shlex`` is not used). Words end
-    at top-level whitespace and at top-level punctuation, so operators glued to
-    words (``a;b``, ``x&&y``) come out as separate tokens. ``is_operator`` is
-    True only for the control operators ``&``, ``|&``, ``;``, ``&&``, ``||``,
-    ``|``, ``(`` and ``)``. Redirect punctuation (``>``, ``>&``, ``&>``,
-    ``<``, ``;;``) is returned as a word.
-
-    Text the shell reads as one unit stays inside its word, whatever it holds:
-    a backslash escape, ``'...'``, ``"..."`` (where ``\\"``, ``\\\\``, ``\\$`` and
-    a backslash before a backtick escape), ``$'...'``, ``$(...)``, ``$((...))``,
-    ``${...}``, backtick substitution and ``<(...)`` / ``>(...)``, all nested.
-    A ``#`` that starts a word begins a comment; its text is returned as words.
-
-    The result never contains an operator the shell would not see. When the
-    command holds an unclosed construct, a top-level ``((`` or here-document
-    ``<<``, a ``[[`` or ``case`` word, or a substitution holding a comment,
-    ``case`` or ``<<``, every whitespace-separated piece is returned as a word.
-    Never raises.
-
-    The words-only result can miss an operator but never reports one the shell
-    would not see. It suits callers where a missed operator only widens what
-    they check (such as ending an argument scan), not callers that need every
-    command start. A newline is read as whitespace, not as a separator.
-    """
-    try:
-        return _scan_tokens(command)
-    except (_OpenConstructError, RecursionError):
-        return [(word, False) for word in command.split()]
-
-
-_ANSI_C_SIMPLE = {
-    "a": "\a",
-    "b": "\b",
-    "e": "\x1b",
-    "E": "\x1b",
-    "f": "\f",
-    "n": "\n",
-    "r": "\r",
-    "t": "\t",
-    "v": "\v",
-    "\\": "\\",
-    "'": "'",
-    '"': '"',
-    "?": "?",
-}
-_ANSI_C_NUMERIC = re.compile(
-    r"([0-7]{1,3})|x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})"
-)
-
-
-def _decode_ansi_c(body: str) -> str | None:
-    """Return the text bash makes of a ``$'...'`` body, or None when unsure.
-
-    Only the escapes bash defines are decoded: the single-character ones,
-    1-3 octal digits (masked to a byte, as bash does), ``\\x`` with 1-2 hex
-    digits and ``\\u``/``\\U`` with up to 4/8. Any other escape (``\\c``,
-    ``\\N``, a bare ``\\x``) and any non-ASCII text or result give None.
-    """
-    if not body.isascii():
-        return None
-    out: list[str] = []
-    i = 0
-    while i < len(body):
-        if body[i] != "\\":
-            out.append(body[i])
-            i += 1
-            continue
-        if i + 1 >= len(body):
-            return None
-        nxt = body[i + 1]
-        if nxt in _ANSI_C_SIMPLE:
-            out.append(_ANSI_C_SIMPLE[nxt])
-            i += 2
-            continue
-        match = _ANSI_C_NUMERIC.match(body, i + 1)
-        if match is None:
-            return None
-        octal, hex2, hex4, hex8 = match.groups()
-        code = int(octal, 8) & 0xFF if octal is not None else int(hex2 or hex4 or hex8, 16)
-        if code > 0x7F:
-            return None
-        out.append(chr(code))
-        i = match.end()
-    return "".join(out)
-
-
-def _ansi_word(word: str) -> str | None:
-    """Return the text bash passes for a word holding ``$'...'``, or None.
-
-    ``'...'`` is literal, ``$'...'`` is decoded, ``"..."`` loses its quotes and
-    the backslash before ``\\``, ``"``, ``$`` and a backtick, and a bare
-    backslash escapes the next character. Any ``$`` expansion other than
-    ``$'`` is kept as written, as the dynamic target match expects.
-    """
-    out: list[str] = []
-    i = 0
-    while i < len(word):
-        char = word[i]
-        if word.startswith("$'", i):
-            end = _skip_ansi(word, i + 2)
-            decoded = _decode_ansi_c(word[i + 2 : end - 1])
-            if decoded is None:
-                return None
-            out.append(decoded)
-            i = end
-        elif char == "'":
-            end = _skip_single(word, i + 1)
-            out.append(word[i + 1 : end - 1])
-            i = end
-        elif char == '"':
-            end = _skip_double(word, i + 1)
-            out.append(re.sub(r'\\([\\"$`])', r"\1", word[i + 1 : end - 1]))
-            i = end
-        elif char == "\\" and i + 1 < len(word):
-            out.append(word[i + 1])
-            i += 2
-        else:
-            out.append(char)
-            i += 1
-    return "".join(out)
-
-
-def _exact_operator_tokens(command: str) -> list[str] | None:
-    """Return *command* as strings with each real operator as its own token.
-
-    Unlike :func:`operator_tokens` it returns None when the command cannot be
-    read, so the caller can tell that apart from a command with no operators.
-    An operator keeps its text. A word holding ``$'`` gets the text bash would
-    pass (:func:`_ansi_word`), or keeps its raw text when that can't be read. A
-    word holding another ``$`` or a backtick loses its quote characters
-    (``"$PWD/x"`` becomes ``$PWD/x``). Any other word is dequoted, except that a word whose dequoted
-    text is empty or equals an operator string (``'&'``, ``\\&``) keeps its
-    raw text, so a token equal to an operator string is always a real operator.
-    """
-    try:
-        scanned = _scan_tokens(command)
-    except (_OpenConstructError, RecursionError):
-        return None
-    result: list[str] = []
-    for text, is_operator in scanned:
-        if is_operator:
-            result.append(text)
-            continue
-        if "$'" in text:
-            try:
-                decoded = _ansi_word(text)
-            except _OpenConstructError:
-                decoded = None
-            ok = decoded is not None and decoded and decoded not in _SHELL_OPERATORS
-            result.append(decoded if ok and decoded is not None else text)
-            continue
-        if "$" in text or "`" in text:
-            # shlex would expand nothing but could split a substitution; drop
-            # the quote characters so `"$PWD/x"` reads as `$PWD/x`, the form
-            # the dynamic target match expects
-            stripped = text.replace('"', "").replace("'", "")
-            result.append(stripped if stripped not in _SHELL_OPERATORS else text)
-            continue
-        try:
-            dequoted = "".join(shlex.split(text))
-        except ValueError:
-            dequoted = text
-        if not dequoted or dequoted in _SHELL_OPERATORS:
-            dequoted = text
-        result.append(dequoted)
-    return result
-
-
 def _normalize_branch_ref(token: str) -> str:
     """Return the destination branch name from a git refspec token.
 
@@ -839,748 +517,6 @@ def _normalize_branch_ref(token: str) -> str:
     # Strip remote/refs prefix (last segment after "/")
     token = token.split("/")[-1]
     return token
-
-
-# Git global options that consume a SEPARATE following token (value).
-# Options written as "--opt=val" already consume one token; these are the
-# ones that use "--opt val" (two-token) form and must skip an extra token.
-_GIT_GLOBAL_OPTS_WITH_VALUE = frozenset(
-    {
-        "-C",
-        "-c",
-        "--git-dir",
-        "--work-tree",
-        "--namespace",
-        "--exec-path",
-        "--super-prefix",
-        "--list-cmds",
-        # Added for #1007, gap 6: without these, `_git_subcommand_index` took
-        # the option's value as the subcommand, so e.g.
-        # `git --attr-source HEAD merge feature` was never recognised as
-        # `merge` and the merge-to-protected rule did not fire.
-        "--attr-source",
-        "--config-env",
-    }
-)
-
-# Note: git global flags that consume no value (``--paginate``, ``--bare``,
-# ``--no-pager``, ...) need no explicit list — ``_git_subcommand_index`` treats
-# any token starting with "-" that is not in _GIT_GLOBAL_OPTS_WITH_VALUE as a
-# single-token flag, which covers them and any future additions.
-
-
-def _git_subcommand_index(tokens: list[str], git_idx: int) -> int | None:
-    """Return the index of the git subcommand token, skipping global options.
-
-    ``git`` global options appear between the ``git`` token and the subcommand.
-    For example::
-
-        git -C /path push ...       => subcommand index is git_idx + 3
-        git -c k=v push ...         => subcommand index is git_idx + 3
-        git --git-dir=.git push ... => subcommand index is git_idx + 2
-        git push ...                => subcommand index is git_idx + 1
-
-    Options written in ``--opt=val`` form (one token) consume only themselves.
-    Options written in ``--opt val`` form (two tokens) consume themselves plus
-    the next token.
-
-    Returns ``None`` if the end of ``tokens`` is reached before finding a
-    subcommand (malformed or truncated input).
-    """
-    i = git_idx + 1
-    while i < len(tokens):
-        tok = tokens[i]
-        if tok.startswith("-"):
-            # Check if it's a known two-token option (written without "=")
-            if tok in _GIT_GLOBAL_OPTS_WITH_VALUE:
-                i += 2  # skip option AND its value
-            else:
-                # Either a one-token flag or an "--opt=val" option
-                i += 1
-        else:
-            # First non-flag token is the subcommand
-            return i
-    return None
-
-
-def _wrapped_payloads(tokens: list[str]) -> list[str]:
-    """Return shell payloads from ``bash/sh/zsh/dash -c <payload>`` and ``eval ...``.
-
-    Yields (as a list) the payload strings that would be re-executed by the
-    shell wrapper so ``check_command`` can recurse into them.
-    """
-    shell_names = frozenset({"bash", "sh", "zsh", "dash"})
-    payloads: list[str] = []
-    i = 0
-    while i < len(tokens):
-        tok = tokens[i].lower()
-        if tok in shell_names:
-            # Look for a -c flag immediately after (possibly with --login etc.)
-            j = i + 1
-            while j < len(tokens) and tokens[j].startswith("-") and tokens[j] != "-c":
-                j += 1
-            if j < len(tokens) and tokens[j] == "-c" and j + 1 < len(tokens):
-                payloads.append(tokens[j + 1])
-        elif tok == "eval" and i + 1 < len(tokens):
-            # eval "..." — join all remaining tokens as a single payload
-            payloads.append(" ".join(tokens[i + 1 :]))
-            break
-        i += 1
-    return payloads
-
-
-# POSIX shells that run their stdin as a *shell* program. A heredoc feeding one
-# of these is shell code and must be scanned the way `bash -c <payload>` already
-# is.
-#
-# Deliberately shells only. `python3 - <<EOF`, `perl`, `ruby` and `node` also run
-# their stdin, but as Python/Perl/Ruby/JS -- `printenv PYPI_TOKEN` in a Python
-# heredoc is a SyntaxError, not a dump. Scanning those bodies for shell patterns
-# would block string literals while still missing the real risk
-# (`os.system("cat ~/.netrc")`), so it buys false positives and no coverage.
-# Their bodies stay in the outer token scan, which is unchanged.
-_STDIN_INTERPRETERS = frozenset({"bash", "sh", "zsh", "dash"})
-
-# `<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`, `<<\EOF`. Groups: (1) the `-` of
-# `<<-` (its own group so callers know whether to strip leading tabs), then
-# one of (2/3) a quoted delimiter, (4) a backslash-escaped one, or (5) a bare
-# one.
-_HEREDOC_START = re.compile(
-    r"<<(-)?\s*(?:(['\"])([A-Za-z_][A-Za-z0-9_]*)\2|\\([A-Za-z_][A-Za-z0-9_]*)|([A-Za-z_][A-Za-z0-9_]*))"
-)
-
-
-# Characters that end the delimiter word after `<<`: a blank or a shell
-# metacharacter. Anything else, such as `\r`, is still part of the word.
-_HEREDOC_WORD_ENDS = frozenset(" \t|&;()<>")
-
-
-def _heredoc_terminator(line: str, strip_leading_tabs: bool) -> str:
-    """Return *line* as the shell would compare it to the heredoc delimiter.
-
-    Plain ``<<`` heredocs end only on a line that *exactly* equals the
-    delimiter -- a real shell does not strip surrounding whitespace, so a
-    terminator with leading or trailing blanks does not end the body (#1007,
-    gap 2). ``<<-`` additionally strips leading tab characters -- not any
-    other whitespace -- from both the terminator and the body before the
-    shell compares them.
-    """
-    return line.lstrip("\t") if strip_leading_tabs else line
-
-
-def _heredoc_logical_line(lines: list[str], start: int, join: bool) -> tuple[str, int]:
-    """Return the body line starting at *start* as bash reads it, and the next index.
-
-    With an unquoted delimiter (*join*), bash joins a line ending in an odd
-    number of backslashes with the next one, dropping that backslash, before
-    comparing it to the delimiter: ``EO\\`` then ``F`` ends a ``<<EOF`` body
-    (#1113). An even count is an escaped backslash and joins nothing.
-    """
-    text = lines[start]
-    index = start + 1
-    while join and index < len(lines) and (len(text) - len(text.rstrip("\\"))) % 2 == 1:
-        text = text[:-1] + lines[index]
-        index += 1
-    return text, index
-
-
-# Common prefixes that run another command without being an interpreter
-# themselves, e.g. `env bash <<EOF` and `sudo sh <<EOF` (#1007, gap 3). Known
-# limit: a wrapper's own flags (`env -i`, `sudo -u user`) are not skipped, so
-# those forms fall through to "not an interpreter" rather than being resolved
-# to the command after them.
-_COMMAND_PREFIX_WRAPPERS = frozenset({"env", "sudo", "nice", "command"})
-
-# `NAME=value` assignment prefix, as in `env FOO=1 bash <<EOF`.
-_ASSIGNMENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-
-# Shell options that take a separate following token as their value, so
-# `bash -o errexit <<EOF` must not mistake `errexit` for a script argument
-# (#1007, gap 3).
-_SHELL_OPTS_WITH_VALUE = frozenset({"-o", "-O", "+o", "--rcfile", "--init-file"})
-
-
-def _reads_stdin_as_code(words: list[str]) -> bool:
-    """Whether the command in *words* will execute a heredoc body as a program.
-
-    `bash <<EOF` and `sh -s <<EOF` run their body as shell; `bash script.sh
-    <<EOF` and `cat >> notes.md <<EOF` feed it to something as input. The
-    difference is whether a script argument appears before the heredoc operator.
-
-    A wrapper (`env`, `sudo`, `nice`, `command`) or a leading `NAME=value`
-    assignment is skipped first, so `env bash <<EOF` resolves to `bash`.
-    """
-    index = 0
-    while index < len(words):
-        word = words[index]
-        base = word.rsplit("/", 1)[-1].lower()
-        if base in _COMMAND_PREFIX_WRAPPERS or _ASSIGNMENT_RE.match(word):
-            index += 1
-            continue
-        break
-    if index >= len(words):
-        return False
-    if words[index].rsplit("/", 1)[-1].lower() not in _STDIN_INTERPRETERS:
-        return False
-    index += 1
-    while index < len(words):
-        word = words[index]
-        if word.startswith("<<"):
-            break
-        if word == "-":
-            return True  # explicit "read the program from stdin"
-        if word in _SHELL_OPTS_WITH_VALUE:
-            index += 2  # the option and its separate value
-            continue
-        if word.startswith(("-", "+")):
-            index += 1  # some other flag; keep looking
-            continue
-        return False  # a script path: the heredoc is that script's input
-    return True  # bare `bash <<EOF` reads the program from stdin
-
-
-# Returned by `_heredoc_marker_match` as the open "quote" once a line nests an
-# expansion inside a double quote, where bash's quoting is no longer
-# a single flat state this scan can follow (#1011).
-_QUOTING_UNCLEAR = "$("
-
-
-def _heredoc_marker_match(line: str, quote: str = "") -> tuple[re.Match[str] | None, str]:
-    """Return the first ``_HEREDOC_START`` match outside quotes and comments.
-
-    A bare ``.search()`` over the raw line, as used before this fix, takes any
-    ``<<`` on the line -- including one inside a quoted string. ``echo
-    "<<EOF"`` was therefore mistaken for a real heredoc marker, and the lines
-    after it were dropped from the credential-read check as though they were
-    its body (regression from #1010, gap 1). This walks the line with the same
-    quote-and-comment state machine :func:`_strip_shell_comments` uses --
-    single- and double-quoted runs are skipped, a backslash escapes the next
-    character outside single quotes, and an unquoted ``#`` ends the scan --
-    and only tries the marker regex where that state is bare.
-
-    *quote* is the quote still open from the previous line, and the second
-    item returned is the quote still open at the end of this one, so a
-    ``<<EOF"`` that closes a string opened on an earlier line is not taken as
-    a marker either (#1011).
-
-    Inside a double quote, ``$(``, ``${`` or a backtick starts an expansion
-    whose own quotes nest (``"$(echo "x")"``, ``"${x:-"y"}"``), which a flat
-    quote state cannot follow. The scan stops there and returns ``_QUOTING_UNCLEAR`` as the quote,
-    so the caller can fail closed.
-    """
-    found: re.Match[str] | None = None
-    word_start = not quote
-    index = 0
-    while index < len(line):
-        char = line[index]
-        if quote == "'":
-            if char == "'":
-                quote = ""
-            index += 1
-            continue
-        if char == "\\" and index + 1 < len(line):
-            index += 2
-            word_start = False
-            continue
-        if quote:
-            if char == "`" or line.startswith(("$(", "${"), index):
-                return found, _QUOTING_UNCLEAR
-            if char == quote:
-                quote = ""
-            index += 1
-            continue
-        if char in "'\"":
-            quote = char
-            index += 1
-            word_start = False
-            continue
-        if char == "#" and word_start:
-            break  # the rest of the line is a comment
-        if line.startswith("<<<", index):
-            # A here-string, not a heredoc: its word is on this line and
-            # nothing after it is a body. Matching from the second `<` read
-            # `<<<EOF` as a heredoc on EOF (#1025).
-            index += 3
-            word_start = True
-            continue
-        if line.startswith("$((", index) or (word_start and line.startswith("((", index)):
-            # Arithmetic, where `<<` is a left shift: `$((1<<EOF))` is no
-            # heredoc (#1025). Skip to the matching `))`. Arithmetic left open
-            # at the end of the line is unclear, so fail closed.
-            end = _arithmetic_end(line, index + (1 if char == "$" else 0))
-            if end is None:
-                return found, _QUOTING_UNCLEAR
-            index = end
-            word_start = False
-            continue
-        if found is None and char == "<" and line[index + 1 : index + 2] == "<":
-            found = _HEREDOC_START.match(line, index)
-        word_start = char in _COMMENT_WORD_BOUNDARY
-        index += 1
-    return found, quote
-
-
-def _arithmetic_end(line: str, start: int) -> int | None:
-    """Return the index just past the ``))`` closing the ``((`` at *start*.
-
-    Counts parentheses, so ``$(( (1<<2) ))`` closes at the outer pair. Returns
-    None when the line ends first.
-    """
-    depth = 0
-    for index in range(start, len(line)):
-        if line[index] == "(":
-            depth += 1
-        elif line[index] == ")":
-            depth -= 1
-            if depth == 0:
-                return index + 1
-    return None
-
-
-def _heredocs(
-    lines: list[str], *, unclear_as_body: bool = False
-) -> list[tuple[int, list[str], int, int]]:
-    """Find each heredoc in *lines*.
-
-    Returns ``(marker_line, owner_words, body_start, body_end)`` per heredoc:
-    the line holding the ``<<`` marker, the words of the command that owns it,
-    and the body as the half-open line range ``[body_start, body_end)``. The
-    terminator, when present, is line ``body_end``.
-
-    *lines* must be the command split at ``\\n`` only, as bash splits it, not
-    by ``str.splitlines()``, which also breaks at ``\\r``, ``\\v``, ``\\f`` and
-    other characters bash keeps inside a line (#1102).
-
-    When the delimiter is unclear or never terminated, where the body ends is
-    unknown. By default the heredoc is then left out, so a caller stripping
-    bodies keeps every later line in its scans. With *unclear_as_body* it is
-    returned with its body running to the last line, so a caller re-scanning
-    bodies as code checks every later line too. Either way the guess errs
-    toward checking more.
-    """
-    found: list[tuple[int, list[str], int, int]] = []
-    quote = ""  # a quote left open by an earlier line; a body never changes it
-    index = 0
-    while index < len(lines):
-        match, quote = _heredoc_marker_match(lines[index], quote)
-        if quote == _QUOTING_UNCLEAR:
-            # A command substitution inside a double quote: its own quotes
-            # nest, so whether a later `<<` is a marker is unclear. Stop
-            # finding heredocs, as for a marker line ending inside a quote.
-            break
-        if not match:
-            index += 1
-            continue
-        if quote:
-            # The marker line ends inside a quote, which the shell keeps
-            # reading into the lines that look like the body. Where the body
-            # really starts is unclear, so stop finding heredocs: nothing from
-            # here on is stripped, and every later line stays in the scans.
-            break
-
-        # The command owning this heredoc is the last segment before it.
-        words = re.split(r"[;&|]", lines[index][: match.start()])[-1].split()
-
-        after = lines[index][match.end() : match.end() + 1]
-        if after and after not in _HEREDOC_WORD_ENDS:
-            # The delimiter word goes on past what the marker regex took, e.g.
-            # a trailing `\r`, so the shell's delimiter is not the one matched
-            # here and where the body ends is unknown (#1102).
-            if unclear_as_body:
-                found.append((index, words, index + 1, len(lines)))
-            break
-
-        strip_leading_tabs = bool(match.group(1))
-        delimiter = match.group(3) or match.group(4) or match.group(5)
-        # only a bare delimiter has its body lines joined at a trailing `\`
-        join = match.group(5) is not None
-
-        cursor = index + 1
-        terminator_end = cursor
-        while cursor < len(lines):
-            logical, terminator_end = _heredoc_logical_line(lines, cursor, join)
-            if _heredoc_terminator(logical, strip_leading_tabs) == delimiter:
-                break
-            cursor = terminator_end
-        else:
-            cursor = len(lines)
-        # The terminator matched line by line, without joining
-        plain = next(
-            (
-                k
-                for k in range(index + 1, len(lines))
-                if _heredoc_terminator(lines[k], strip_leading_tabs) == delimiter
-            ),
-            len(lines),
-        )
-        if join and plain != cursor:
-            # A shell that did not join lines would end the body elsewhere, so
-            # where it ends is unclear: treat it as for an unclear delimiter
-            if unclear_as_body:
-                found.append((index, words, index + 1, len(lines)))
-            break
-        if cursor == len(lines) and not unclear_as_body:
-            # No terminator. Should this scan's idea of the delimiter differ
-            # from the shell's, the rest of the command is not body at all, so
-            # leave it in the scans rather than drop it (#1102).
-            break
-
-        found.append((index, words, index + 1, cursor))
-        # a terminator joined from several lines spans them all
-        index = max(cursor + 1, terminator_end)
-    return found
-
-
-def _heredoc_payloads(command: str) -> list[str]:
-    """Return the lines of every heredoc body that its receiver will execute.
-
-    `check_command` recurses into `bash -c <payload>` through
-    :func:`_wrapped_payloads`, but a heredoc on stdin is not `-c`, so the body
-    was never re-scanned. The checks that match a token in any position caught
-    it anyway; the ones needing a command position did not, so
-    `bash <<EOF cat ~/.netrc EOF` ran while `bash -c "cat ~/.netrc"` was blocked
-    (#762).
-
-    Each line is yielded separately because each is its own command to the
-    shell, and a command position is what the missing checks require.
-
-    The receiving shell joins a line ending in an odd number of backslashes
-    with the next one, whether or not the delimiter was quoted, so the joined
-    lines are yielded too (#1122). The physical lines stay as well: inside a
-    quoted string in the script a backslash-newline is kept, and checking both
-    readings covers either.
-    """
-    lines = command.split("\n")  # bash ends a line only at \n (#1102)
-    payloads: list[str] = []
-    for _marker, words, body_start, body_end in _heredocs(lines, unclear_as_body=True):
-        if _reads_stdin_as_code(words):
-            body = lines[body_start:body_end]
-            payloads += [line for line in body if line.strip()]
-            # `<<-` strips each line's leading tabs before the shell joins
-            # them; joining both readings covers either operator
-            for reading in (body, [line.lstrip("\t") for line in body]):
-                payloads += [
-                    line
-                    for line in _joined_continuation_lines(reading)
-                    if line.strip() and line not in body and line not in payloads
-                ]
-    return payloads
-
-
-def _expansion_payloads(text: str, i: int, payloads: list[str], *, in_double: bool) -> None:
-    """Collect the ``$(...)`` and backtick bodies inside a ``${...}`` at *i*.
-
-    A default or alternate value (``${x:-$(cmd)}``) is expanded by the shell, so
-    the command in it runs. The end of the expansion comes from
-    :func:`_skip_brace`, the function every caller uses to step past it, and the
-    text inside is read with the same quoting rules, so this scan and the skip
-    cannot disagree about where the expansion ends or which parts are quoted.
-    *in_double* says the expansion sits in a double quote, where a ``'`` is an
-    ordinary character; bare, it quotes.
-    Text that cannot be read is left unreported, as the caller skips the whole
-    expansion anyway.
-    """
-    try:
-        stop = _skip_brace(text, i + 2, in_double=in_double) - 1
-        j = i + 2
-        while j < stop:
-            char = text[j]
-            if char == "\\":
-                j += 2
-            elif char == "'" and not in_double:
-                j = _skip_single(text, j + 1)
-            elif char == '"':
-                j = _double_quoted_payloads(text, j + 1, payloads)
-            elif char == "`":
-                end = _skip_backtick(text, j + 1)
-                payloads.append(text[j + 1 : end - 1])
-                j = end
-            elif text.startswith("$(", j) and not text.startswith("$((", j):
-                end = _skip_paren(text, j + 2)
-                payloads.append(text[j + 2 : end - 1])
-                j = end
-            elif text.startswith("${", j):
-                _expansion_payloads(text, j, payloads, in_double=in_double)
-                j = _skip_dollar(text, j, ansi=not in_double, in_double=in_double)
-            elif char == "$":
-                j = _skip_dollar(text, j, ansi=not in_double, in_double=in_double)
-            else:
-                j += 1
-    except _OpenConstructError:
-        return
-
-
-def _double_quoted_payloads(text: str, i: int, payloads: list[str]) -> int:
-    """Collect the bodies of ``$(...)`` and backticks in a double-quoted string.
-
-    *i* is the index after the opening ``"``. Returns the index after the
-    closing quote. An arithmetic ``$((...))`` and an escaped ``\\$`` hold no
-    command, and are skipped.
-    """
-    while i < len(text):
-        char = text[i]
-        if char == "\\":
-            i += 2
-        elif char == '"':
-            return i + 1
-        elif char == "`":
-            end = _skip_backtick(text, i + 1)
-            payloads.append(text[i + 1 : end - 1])
-            i = end
-        elif text.startswith("$(", i) and not text.startswith("$((", i):
-            end = _skip_paren(text, i + 2)
-            payloads.append(text[i + 2 : end - 1])
-            i = end
-        elif char == "$":
-            if text.startswith("${", i):
-                _expansion_payloads(text, i, payloads, in_double=True)
-            i = _skip_dollar(text, i, ansi=False)
-        else:
-            i += 1
-    raise _OpenConstructError
-
-
-def _heredoc_body_payloads(body: str, payloads: list[str]) -> None:
-    """Collect the ``$(...)`` and backtick bodies in an unquoted-delimiter heredoc body.
-
-    The shell expands these in such a body as it does inside double quotes,
-    except that a ``"`` is an ordinary character. An arithmetic ``$((...))``
-    and an escaped ``\\$`` hold no command. A construct that cannot be read is
-    passed over a character at a time.
-    """
-    i = 0
-    while i < len(body):
-        char = body[i]
-        try:
-            if char == "\\":
-                i += 2
-            elif char == "`":
-                end = _skip_backtick(body, i + 1)
-                payloads.append(body[i + 1 : end - 1])
-                i = end
-            elif body.startswith("$((", i):
-                i = _skip_paren(body, i + 2)
-            elif body.startswith("$(", i):
-                end = _skip_paren(body, i + 2)
-                payloads.append(body[i + 2 : end - 1])
-                i = end
-            elif char == "$":
-                if body.startswith("${", i):
-                    _expansion_payloads(body, i, payloads, in_double=True)
-                i = _skip_dollar(body, i, ansi=False)
-            else:
-                i += 1
-        except _OpenConstructError:
-            i += 1
-
-
-def _consume_heredoc_bodies(
-    command: str, pos: int, pending: list[tuple[str, bool, bool]], payloads: list[str]
-) -> int:
-    """Read the bodies of the heredocs in *pending*, starting at line start *pos*.
-
-    Each entry is ``(delimiter, unquoted, strip_tabs)``. The body of a
-    quoted-delimiter heredoc is skipped; the substitutions in an unquoted one
-    are collected into *payloads*. Returns the index after the last terminator.
-    """
-    for delimiter, unquoted, strip_tabs in pending:
-        body: list[str] = []
-        while pos < len(command):
-            newline = command.find("\n", pos)
-            line_end = len(command) if newline == -1 else newline
-            line = command[pos:line_end]
-            pos = line_end + 1
-            logical = line
-            if unquoted:
-                # Bash joins a line ending in an odd number of backslashes
-                # with the next before comparing it to the delimiter, as
-                # :func:`_heredoc_logical_line` does.
-                joined_to = pos
-                while (len(logical) - len(logical.rstrip("\\"))) % 2 == 1 and joined_to < len(
-                    command
-                ):
-                    next_end = command.find("\n", joined_to)
-                    next_end = len(command) if next_end == -1 else next_end
-                    logical = logical[:-1] + command[joined_to:next_end]
-                    joined_to = next_end + 1
-                if (logical.lstrip("\t") if strip_tabs else logical) == delimiter:
-                    pos = joined_to
-                    break
-            elif (line.lstrip("\t") if strip_tabs else line) == delimiter:
-                break
-            body.append(line)
-        if unquoted:
-            _heredoc_body_payloads("\n".join(body), payloads)
-    return min(pos, len(command))
-
-
-def _opens_subshell(command: str, i: int) -> bool:
-    """Whether the ``(`` at *i* opens a subshell rather than something else.
-
-    Not a subshell: ``$(``, ``<(`` and ``>(`` (read elsewhere), an assignment
-    ``name=(...)`` or ``name+=(...)``, and a function definition ``f()``. A
-    ``(`` right after a reserved word (``then(...)``, ``do(...)``) is one.
-    """
-    previous = command[i - 1] if i else " "
-    if previous in "$<>=":
-        return False
-    if previous.isalnum() or previous == "_":
-        word = re.search(r"[^\s;&|()<>]*\Z", command[:i])
-        return word is not None and word.group() in _COMMAND_KEYWORDS
-    return True
-
-
-def _substitution_payloads(command: str) -> list[str]:
-    """Return the body of each command substitution, process substitution and subshell.
-
-    These bodies are shell the current shell runs: ``$(...)`` and backticks
-    (bare or inside double quotes), ``<(...)`` and ``>(...)``, and a ``(...)``
-    group in command position. :func:`check_command` re-scans each one, as it
-    does a ``bash -c`` payload, so a check anchored on a command position
-    sees the command inside. Text in single quotes, ``$'...'``, an escaped
-    ``$``, an arithmetic ``$((...))``, an array literal ``a=(...)`` and a
-    function definition ``f()`` hold no such body and are skipped, as is the
-    body of a heredoc with a quoted delimiter. The body of one with an
-    unquoted delimiter is read for substitutions.
-
-    A nested body is returned inside its parent only; :func:`check_command`
-    reaches it through :func:`_all_substitution_payloads`. A construct that
-    cannot be read, such as a heredoc inside ``$(...)``, is passed over and the
-    scan goes on after its first character, so a later substitution is found.
-    """
-    payloads: list[str] = []
-    pending: list[tuple[str, bool, bool]] = []
-    i = 0
-    while i < len(command):
-        start = i
-        char = command[i]
-        previous = command[i - 1] if i else " "
-        try:
-            if char == "\\":
-                i += 2
-            elif char == "'":
-                i = _skip_single(command, i + 1)
-            elif char == '"':
-                i = _double_quoted_payloads(command, i + 1, payloads)
-            elif command.startswith("$'", i):
-                i = _skip_ansi(command, i + 2)
-            elif command.startswith("$((", i):
-                i = _skip_paren(command, i + 2)
-            elif command.startswith("$(", i) or (char in "<>" and command.startswith("(", i + 1)):
-                end = _skip_paren(command, i + 2)
-                payloads.append(command[i + 2 : end - 1])
-                i = end
-            elif char == "$":
-                if command.startswith("${", i):
-                    _expansion_payloads(command, i, payloads, in_double=False)
-                i = _skip_dollar(command, i, ansi=False)
-            elif char == "`":
-                end = _skip_backtick(command, i + 1)
-                payloads.append(command[i + 1 : end - 1])
-                i = end
-            elif char == "(" and _opens_subshell(command, i):
-                end = _skip_paren(command, i + 1)
-                payloads.append(command[i + 1 : end - 1])
-                i = end
-            elif char == "<" and previous != "<" and (marker := _HEREDOC_START.match(command, i)):
-                after = command[marker.end() : marker.end() + 1]
-                if after and after != "\n" and after not in _HEREDOC_WORD_ENDS:
-                    # The delimiter word goes on past what the marker regex
-                    # took, so the shell's delimiter is not the one matched
-                    # and where the body ends is unknown. Register no
-                    # heredoc, so the lines that follow are read as commands,
-                    # as :func:`_heredocs` leaves such a body unstripped.
-                    i = marker.end()
-                    continue
-                delimiter = marker.group(3) or marker.group(4) or marker.group(5)
-                pending.append((delimiter, marker.group(5) is not None, bool(marker.group(1))))
-                i = marker.end()
-            elif char == "\n" and pending:
-                i = _consume_heredoc_bodies(command, i + 1, pending, payloads)
-                pending.clear()
-            else:
-                i += 1
-        except _OpenConstructError:
-            i = start + 1
-    return list(dict.fromkeys(payloads))
-
-
-def _unquoted_heredoc_bodies(command: str) -> list[str]:
-    """Return the body of each heredoc in *command* whose delimiter is unquoted."""
-    lines = command.split("\n")
-    bodies: list[str] = []
-    for marker_line, _words, body_start, body_end in _heredocs(lines, unclear_as_body=True):
-        match, _quote = _heredoc_marker_match(lines[marker_line])
-        if match is not None and match.group(5) is None:
-            continue  # a quoted delimiter: the body is not expanded
-        bodies.append("\n".join(lines[body_start:body_end]))
-    return bodies
-
-
-# Most substitution bodies read from one command, so a pathological input
-# cannot make the scan unbounded.
-_MAX_SUBSTITUTION_PAYLOADS = 256
-
-
-def _all_substitution_payloads(command: str) -> list[str] | None:
-    """Return every substitution body in *command*, nested ones included.
-
-    Nesting is followed here, one level at a time, so it does not use the
-    recursion budget of :func:`check_command`. Returns None when the input
-    holds more than ``_MAX_SUBSTITUTION_PAYLOADS`` bodies, which the caller
-    treats as unreadable.
-    """
-    result: list[str] = []
-    seen = {command}
-    queue = [command]
-    while queue:
-        text = queue.pop(0)
-        found = _substitution_payloads(_strip_shell_comments(_without_heredoc_bodies(text)))
-        for body in _unquoted_heredoc_bodies(text):
-            _heredoc_body_payloads(body, found)
-        for payload in found:
-            if payload in seen:
-                continue
-            seen.add(payload)
-            if len(result) >= _MAX_SUBSTITUTION_PAYLOADS:
-                return None
-            result.append(payload)
-            queue.append(payload)
-    return result
-
-
-def _joined_continuation_lines(lines: list[str]) -> list[str]:
-    """Join each line ending in an odd number of backslashes with the next one.
-
-    The trailing backslash is dropped, as the shell drops a backslash-newline.
-    An even count is an escaped backslash and joins nothing.
-    """
-    joined: list[str] = []
-    current: str | None = None
-    for line in lines:
-        current = line if current is None else current[:-1] + line
-        if (len(current) - len(current.rstrip("\\"))) % 2 == 0:
-            joined.append(current)
-            current = None
-    if current is not None:
-        joined.append(current)
-    return joined
-
-
-def _without_heredoc_bodies(command: str) -> str:
-    """Return *command* with every heredoc body and terminator line removed.
-
-    A body is the receiver's stdin, not its arguments. The credential-read
-    check scans a reader's arguments past a redirection (#1007, gap 4), so
-    without this `cat >> notes.md <<EOF` would read its own body's text as
-    file names. A body that is run as code is still checked, line by line,
-    through :func:`_heredoc_payloads`.
-    """
-    lines = command.split("\n")  # bash ends a line only at \n (#1102)
-    dropped: set[int] = set()
-    for _marker, _words, body_start, body_end in _heredocs(lines):
-        dropped.update(range(body_start, body_end + 1))
-    return "\n".join(line for number, line in enumerate(lines) if number not in dropped)
 
 
 # A commit message is data, but a heredoc carrying one is scanned as arguments,
@@ -1635,42 +571,6 @@ def redirect_reason(command: str, reason: str) -> str:
         return reason
     hint = _COMMIT_HEREDOC_REDIRECT if _is_commit_message_heredoc(command) else _HEREDOC_BODY_HINT
     return f"{reason.rstrip('.')}. {hint}"
-
-
-# Command names the rules key on. A path-qualified spelling (``/usr/bin/git``,
-# ``./bin/gh``) runs the same program, so :func:`_normalise_command_words`
-# reduces it to the bare name before any rule sees the tokens (#1132).
-_RULE_COMMAND_WORDS = (
-    frozenset(
-        {"git", "gh", "uv", "doit", "patch", "rm", "sudo", "env", "printenv"}
-        | {"bash", "sh", "zsh", "dash"}
-        | {"kill", "pkill", "killall", "pgrep", "pidof", "xargs"}
-    )
-    | _CREDENTIAL_READER_COMMANDS
-)
-
-
-def _normalise_command_words(tokens: list[str]) -> list[str]:
-    """Return *tokens* with each path-qualified rule word reduced to its basename.
-
-    The one place a command word is normalised. Every non-option token whose
-    basename is a rule command word is reduced, wherever it sits, so a rule
-    word after a keyword, wrapper, option or substitution is still seen
-    (fails closed). The result has the same length as *tokens*, so an index
-    in one list is the same token in the other.
-
-    Only rules that key on a command word read this list. Checks that treat a
-    token as a filesystem path (patch sources, redirect and stdin targets,
-    credential-store paths, persistence targets) read the original tokens.
-    """
-    normalised = list(tokens)
-    for index, token in enumerate(tokens):
-        if "/" not in token or token[0] in "-<>&":
-            continue
-        base = token.rsplit("/", 1)[-1]
-        if base.lower() in _RULE_COMMAND_WORDS:
-            normalised[index] = base
-    return normalised
 
 
 def check_dangerous_flags(tokens: list[str]) -> tuple[bool, str]:
@@ -2294,16 +1194,8 @@ _WRITE_REDIRECTS = {">", ">>"}
 # at another file, `install` and `rsync` copy over it (#1051).
 _WRITE_COMMANDS = {"tee", "cp", "mv", "dd", "ln", "install", "rsync"}
 
-# Characters a redirect operator is made of. :func:`_redirect_tokens` lexes
-# them as punctuation so `>|`, `&>`, `1>>` and a redirect glued to a word
-# (`echo x>~/.bashrc`) each yield a standalone operator token (#1051).
-_REDIRECT_PUNCTUATION = "<>|&;()"
-
 # Script interpreters that can write files via -c/-e/--command
 _INTERPRETER_COMMANDS = {"python", "python3", "perl", "ruby", "node"}
-
-# Subshell separators used to bound a single command segment
-_COMMAND_SEPARATORS = {"&&", "||", ";", "|"}
 
 
 def _is_broad_pathspec(path: str) -> bool:
@@ -2360,17 +1252,6 @@ def _envrc_example_modified() -> bool:
         return True
     # a clean autocrlf checkout differs from the blob only in CRLF
     return current.replace(b"\r\n", b"\n") != head.stdout.replace(b"\r\n", b"\n")
-
-
-def _long_opt_matches(tok: str, full: str) -> bool:
-    """Return True when *tok* names long option *full*, abbreviated or not.
-
-    GNU getopt and git's parse-options both accept any unambiguous prefix
-    (``--in-pl`` for ``--in-place``), with or without ``=value`` (#1061). An
-    ambiguous prefix makes the tool error out, so matching it fails closed.
-    """
-    name = tok.split("=", 1)[0]
-    return len(name) >= 3 and full.startswith(name)
 
 
 def _is_leading_dot_glob(path: str) -> bool:
@@ -2437,13 +1318,8 @@ def _collapse_extglobs(tokens: list[str]) -> list[str]:
     return out
 
 
-# A `;`, `&&` or `||` attached to a word still ends the command there (#1093).
-_GLUED_COMMAND_END = re.compile(r";|&&|\|\|")
 # The same operators, only where they end a word
 _GLUED_END_OF_WORD = re.compile(r"(?:;|&&|\|\|)$")
-
-
-_EXACT_COMMAND_END = _COMMAND_SEPARATORS | {"&", "|&", "(", ")"}
 
 
 def _working_tree_moved(tokens: list[str], git_idx: int, sub: int, paths: list[str]) -> bool:
@@ -2498,94 +1374,6 @@ def _working_tree_moved(tokens: list[str], git_idx: int, sub: int, paths: list[s
             if moves(value):
                 return True
     return False
-
-
-def _has_quoted_redirect_word(command: str) -> bool:
-    """Return True if *command* holds a word that may be a quoted redirect operator.
-
-    A word with quoting or an escape whose remaining characters are all redirect
-    punctuation, at least one of them ``<`` or ``>`` (``'>'``, ``"\\>>"``, ``\\>``).
-    The tokens the scans read have lost that quoting, so they cannot tell it
-    from a real operator (#1134). Over-approximates on purpose: it fails closed.
-    Never raises.
-    """
-    for text, is_operator in operator_tokens(command):
-        if is_operator or not any(c in text for c in "'\"\\"):
-            continue
-        bare = "".join(c for c in text if c not in "'\"\\$")
-        if bare and set(bare) <= set(_REDIRECT_PUNCTUATION) and ("<" in bare or ">" in bare):
-            return True
-    return False
-
-
-def _scan_command_words(
-    tokens: list[str],
-    start: int,
-    *,
-    glued_separators: bool = False,
-    exact_operators: bool = False,
-    literal_redirects: bool = False,
-) -> tuple[list[str], list[tuple[str, str]], list[str]]:
-    """Return the words of the command whose arguments begin at *start*.
-
-    The scan ends where bash ends the command: at ``_COMMAND_SEPARATORS``, or
-    ``_EXACT_COMMAND_END`` when *exact_operators* is set, and, with
-    *glued_separators*, at a ``;``, ``&&`` or ``||`` attached to a word.
-    Returns ``(arguments, redirects, after_glued)``:
-
-    - *arguments*: the words, redirect operators and their targets left out
-    - *redirects*: ``(operator, target)`` pairs. The target is not an argument,
-      but the tokens lost their quoting (``'>'``), so callers still check it
-      against the protected names (#1088)
-    - *after_glued*: the tokens after a glued separator, which are no argument
-      but may have been quoted (``'x;'``): callers still check them (#1093)
-
-    *glued_separators* is for the ``tokenize()`` tokens, which keep a ``;``,
-    ``&&`` or ``||`` attached to a word (``main;``) and have lost its quoting.
-    :func:`_redirect_tokens` splits an unquoted operator into its own token and
-    keeps a quoted one (``'x;'``) inside the word, so on those tokens a word
-    holding ``;`` is a literal argument and the flag stays off (#1093).
-    *exact_operators* is for :func:`_exact_operator_tokens`, where every token
-    equal to an operator string is a real operator (#1117).
-
-    *literal_redirects* is for a command holding a quoted word made of redirect
-    punctuation (``'>'``). The tokens lost their quoting, so such a word cannot
-    be told from a real operator; with the flag set a redirect-looking token is
-    an ordinary operand, never an operator that swallows the next word (#1134).
-    """
-    rest: list[str] = []
-    redirects: list[tuple[str, str]] = []
-    pending_op: str | None = None
-    glued_at: int | None = None
-    for idx, t in enumerate(tokens[start:]):
-        if pending_op is not None:
-            redirects.append((pending_op, t))
-            pending_op = None
-            continue
-        if t in (_EXACT_COMMAND_END if exact_operators else _COMMAND_SEPARATORS):
-            break
-        glued = _GLUED_COMMAND_END.search(t) if glued_separators and not exact_operators else None
-        if glued:
-            # `main;` / `main&&`: bash ends the command at the operator, so
-            # keep the part before it and stop scanning (#1093)
-            if glued.start():
-                rest.append(t[: glued.start()])
-            glued_at = idx
-            break
-        if (
-            not literal_redirects
-            and t
-            and set(t) <= set(_REDIRECT_PUNCTUATION)
-            and ("<" in t or ">" in t)
-        ):
-            # a redirect operator as :func:`_redirect_tokens` yields it. A
-            # preceding fd number (`2` of `2>`) stays: it can be neither a
-            # protected name nor a broad pathspec
-            pending_op = t
-            continue
-        rest.append(t)
-    after_glued = [] if glued_at is None else tokens[start + glued_at + 1 :]
-    return rest, redirects, after_glued
 
 
 def _git_restore_targets(
@@ -2856,59 +1644,6 @@ def _read_patch_paths(path: str, *, base_dir: str | None, mbox: bool) -> list[st
     return _patch_header_paths(data)
 
 
-def _is_first_command(tokens: list[str], idx: int) -> bool:
-    """Return True when nothing in *tokens* before *idx* could run first.
-
-    The hook reads a patch file before any part of the command runs, so a
-    patch written by an earlier command (``printf x > p && git apply p``)
-    would be judged on stale content.
-    """
-    return not any(
-        t in _EXACT_COMMAND_END or any(c in t for c in ";&|()<>`$") for t in tokens[:idx]
-    )
-
-
-# Wrappers that run a command after options of their own, some of which change
-# the directory (`sudo -D`, `nsenter -w`, `unshare --wd`, `env -C`, `chroot`).
-_CWD_WRAPPERS = _COMMAND_PREFIX_WRAPPERS | frozenset(
-    {"doas", "nsenter", "unshare", "chroot", "setpriv", "runuser", "su", "ionice", "nohup", "time"}
-)
-# these change the root or directory with no option at all
-_CWD_ALWAYS_MOVING = frozenset({"chroot"})
-
-
-def _cwd_moved(tokens: list[str], idx: int, *, ignore_cd: bool = False) -> bool:
-    """Return True when a word before *idx* may change the working directory.
-
-    Fails closed: any option given to a prefix wrapper (``sudo -D x``,
-    ``nsenter -w x``, ``env -i``) counts, as its own options may move the
-    directory. A wrapper's options are read up to its command word;
-    ``NAME=value`` assignments are skipped.
-
-    With *ignore_cd*, a plain ``cd`` and a ``-C`` option do not count (the
-    caller resolves those itself, :func:`_git_command_dir`); ``pushd``,
-    ``popd``, ``--chdir`` and the wrapper options still do.
-    """
-    words = [t.strip(";&|()") for t in tokens[:idx]]
-    if ignore_cd:
-        if any(t in {"pushd", "popd"} or t.startswith("--chdir") for t in words):
-            return True
-    elif any(t in {"cd", "pushd", "popd", "-C"} or t.startswith(("--chdir", "-C")) for t in words):
-        return True
-    for i, word in enumerate(words):
-        base = word.rsplit("/", 1)[-1].lower()
-        if base not in _CWD_WRAPPERS:
-            continue
-        if base in _CWD_ALWAYS_MOVING:
-            return True
-        for nxt in words[i + 1 :]:
-            if nxt.startswith("-") and len(nxt) > 1:
-                return True
-            if not _ASSIGNMENT_RE.match(nxt):
-                break
-    return False
-
-
 def _patch_source_targets(
     sources: list[tuple[str, str | None]],
     *,
@@ -2971,13 +1706,6 @@ _GIT_AM_STOP = ("--abort", "--quit", "--show-current-patch")
 _GLUED_REDIRECT = re.compile(r"^\d*[<>&]")
 
 
-def _first_long_match(name: str, names: tuple[str, ...]) -> str | None:
-    """Return the entry of *names* that *name* spells, exactly or abbreviated."""
-    if name.split("=", 1)[0] in names:
-        return name.split("=", 1)[0]
-    return next((full for full in names if _long_opt_matches(name, full)), None)
-
-
 def _split_stdin_sources(
     args: list[str], redirects: list[tuple[str, str]]
 ) -> tuple[list[str], list[str], bool, bool]:
@@ -3010,11 +1738,6 @@ def _split_stdin_sources(
         else:
             operands.append(t)
     return operands, stdin_files, unresolvable, has_output
-
-
-def _has_dotdot(value: str) -> bool:
-    """Return True when a ``/`` or ``\\`` separated *value* has a ``..`` segment."""
-    return ".." in value.replace("\\", "/").split("/")
 
 
 def _git_work_tree_root(tokens: list[str], git_idx: int, sub: int) -> tuple[str | None, bool]:
@@ -3541,79 +2264,6 @@ def _bash_confirmed_write_targets(
     return targets
 
 
-def _newlines_as_separators(text: str) -> str:
-    """Return *text* with each unquoted newline written as `` ; ``.
-
-    :func:`tokenize`, :func:`_redirect_tokens` and :func:`_exact_operator_tokens`
-    read a newline as whitespace, so a write command's operand scan ran on into
-    the next line (#1131). A newline inside ``'...'``, ``"..."``, a backslash
-    escape, ``$(...)``, a backtick substitution or ``<(...)`` is not a separator
-    and is kept; so is a backslash-newline continuation. Leading and trailing
-    newlines are dropped. When *text* holds a here-document, a comment or a
-    construct that cannot be read, it is returned unchanged, which keeps the
-    old scan.
-    """
-    body = text.strip("\n")
-    if "\n" not in body:
-        return body
-    out: list[str] = []
-    i = 0
-    n = len(body)
-    try:
-        while i < n:
-            char = body[i]
-            if char == "\n":
-                out.append(" ; ")
-                i += 1
-                continue
-            if char == "\\":
-                if body.startswith("\n", i + 1):
-                    return text
-                end = i + 2
-            elif char == "'":
-                end = _skip_single(body, i + 1)
-            elif char == '"':
-                end = _skip_double(body, i + 1)
-            elif char == "$":
-                end = _skip_dollar(body, i, ansi=True)
-            elif char == "`":
-                end = _skip_backtick(body, i + 1)
-            elif char in "<>" and body.startswith("(", i + 1):
-                end = _skip_paren(body, i + 2)
-            elif char == "<" and body.startswith("<<<", i):
-                end = i + 3
-            elif char == "<" and body.startswith("<", i + 1):
-                return text  # a here-document
-            elif char == "#" and (i == 0 or body[i - 1].isspace() or body[i - 1] in "&|;()<>"):
-                return text  # a comment
-            else:
-                end = i + 1
-            if end > n:
-                return text
-            out.append(body[i:end])
-            i = end
-    except (_OpenConstructError, RecursionError):
-        return text
-    return "".join(out)
-
-
-def _redirect_tokens(command: str) -> list[str]:
-    """Tokenize *command* with shell operator characters as their own tokens.
-
-    :func:`tokenize` splits on whitespace only, so a redirect glued to a word
-    (`echo x>~/.bashrc`) or written as `>|` / `1>>` / `&>` never produced the
-    standalone `>`/`>>` token pattern A looks for (#1051). Quoted strings stay
-    one token, so `git commit -m "a >> .envrc"` is still not a redirect.
-    """
-    try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=_REDIRECT_PUNCTUATION)
-        lexer.whitespace_split = True
-        lexer.commenters = ""
-        return list(lexer)
-    except ValueError:
-        return tokenize(command)
-
-
 def _bash_interpreter_mentions_target(tokens: list[str]) -> bool:
     """Pattern E: script interpreter (``python``/``python3``/``perl``/``ruby``/
     ``node``) invoked with ``-c`` / ``-e`` / ``--command`` whose script body
@@ -3977,128 +2627,6 @@ def check_env_persistence_in_file_edit(
     return False, ""
 
 
-# A shell operator shlex leaves glued to a word (``origin/main;echo``) still ends the command.
-_GLUED_OPERATOR = re.compile(r"[;&|]")
-
-
-def _command_args(tokens: list[str], start: int) -> list[str]:
-    """Return the tokens from *start* to the end of that command.
-
-    A command ends at a shell operator. A token with one glued to it keeps only
-    the part before the operator, and ends the command too.
-    """
-    args: list[str] = []
-    for token in tokens[start:]:
-        if token in _SHELL_OPERATORS:
-            break
-        glued = _GLUED_OPERATOR.search(token)
-        if glued:
-            if glued.start():
-                args.append(token[: glued.start()])
-            break
-        args.append(token)
-    return args
-
-
-# Punctuation characters the structural tokenizer splits into standalone
-# tokens. Deliberately narrower than shlex's default punctuation set
-# (``();<>|&``, used when ``punctuation_chars=True``): including ``(``/``)``
-# would split a ``$(...)`` command substitution, separating its trailing ``)``
-# from a word like ``--ff-only)`` and turning it into the literal flag --
-# letting an *unevaluated* ``--ff-only`` inside the substitution count as a
-# real one. ``>`` is also absent, so a redirect like ``2>&1`` or ``1>`` keeps
-# its leading digit glued on instead of splitting into a bare ``>`` that no
-# longer matches ``_REDIRECT_TOKEN_RE``. ``\n`` is here so an unquoted newline
-# ends a command, as the shell reads it, while a quoted one stays inside its
-# word (#1007, gap 5).
-_MERGE_RULE_PUNCTUATION = "&|;\n"
-
-# Characters after which a ``#`` starts a word, and so a comment.
-_COMMENT_WORD_BOUNDARY = frozenset(" \t\n;&|()<>")
-
-
-def _strip_shell_comments(command: str) -> str:
-    """Return *command* without its comments and backslash-newline continuations.
-
-    A ``#`` starts a comment only at the start of a word and outside quotes:
-    ``x#y; git merge feature`` and ``echo '#'; git merge feature`` both still
-    run the merge. shlex's own ``commenters`` cut at any unquoted ``#``, which
-    hid the rest of the line (#1007). A comment runs to the end of its line;
-    the newline itself is kept, since it ends the command.
-    """
-    out: list[str] = []
-    quote = ""
-    word_start = True  # the next character would start a word
-    index = 0
-    while index < len(command):
-        char = command[index]
-        if quote == "'":
-            out.append(char)
-            if char == "'":
-                quote = ""
-            index += 1
-            continue
-        if char == "\\" and index + 1 < len(command):
-            if command[index + 1] != "\n":
-                out.append(command[index : index + 2])
-                word_start = False  # an escaped character is part of a word
-            index += 2  # a continuation joins the next line, as the shell does
-            continue
-        if quote == '"':
-            out.append(char)
-            if char == '"':
-                quote = ""
-            index += 1
-            continue
-        if char in "'\"":
-            quote = char
-        elif char == "#" and word_start:
-            while index < len(command) and command[index] != "\n":
-                index += 1
-            continue
-        word_start = char in _COMMENT_WORD_BOUNDARY
-        out.append(char)
-        index += 1
-    return "".join(out)
-
-
-def _structural_tokens(command: str) -> list[str]:
-    """Tokenize *command* with each unquoted newline or glued separator as its own token.
-
-    Built on ``shlex.shlex`` directly rather than :func:`tokenize` (``shlex.
-    split``), so ``&&``, ``;``, ``|``, ``&`` and an unquoted newline become
-    their own tokens the way ``_SHELL_OPERATORS``/``_command_args`` expect.
-    ``tokenize()`` treats a newline as ordinary whitespace and leaves a glued
-    separator (``hi;``) stuck to its neighbour, so a command position after
-    either was invisible to any check anchored on :func:`_command_start_indices`
-    (#1011, gap 2) -- the merge rule (:func:`check_merge_to_protected`),
-    :func:`check_env_dump` and :func:`check_credential_file_read` all need one.
-    The whole command is lexed at once, so a quoted string spanning lines
-    stays one word instead of breaking the line it starts on.
-
-    Written for the merge rule (then named ``_merge_rule_tokens``); renamed
-    when the other two checks started reusing it (#1011). Its behaviour is
-    unchanged by the rename.
-    """
-    stripped = _strip_shell_comments(command)
-    try:
-        lexer = shlex.shlex(stripped, posix=True, punctuation_chars=_MERGE_RULE_PUNCTUATION)
-        lexer.whitespace = " \t\r"
-        lexer.whitespace_split = True
-        lexer.commenters = ""
-        tokens = list(lexer)
-    except ValueError:
-        # Malformed quoting. Split on whitespace and operators instead, so a
-        # glued ``&&git merge`` still yields its own ``git`` token.
-        tokens = re.findall(r"[;&|\n]+|[^\s;&|]+", stripped)
-    # A run of operators that includes a newline is a separator, whatever else
-    # it holds: ``&&\n`` and ``;\n`` both end the command.
-    return [
-        ";" if "\n" in token and not token.strip(_MERGE_RULE_PUNCTUATION) else token
-        for token in tokens
-    ]
-
-
 def check_merge_to_protected(command: str) -> tuple[bool, str]:
     """
     Check if command is a merge that would create a merge commit on a protected branch.
@@ -4150,36 +2678,6 @@ def check_merge_to_protected(command: str) -> tuple[bool, str]:
         continue
 
     return False, ""
-
-
-# Reserved words after which a command begins: ``if printenv; then ...``,
-# ``! printenv``, ``{ printenv; }``, ``time printenv``.
-_COMMAND_KEYWORDS = frozenset(
-    {"!", "{", "if", "then", "do", "else", "elif", "while", "until", "time"}
-)
-
-
-def _command_start_indices(tokens: list[str]) -> list[int]:
-    """Return the indices at which a command begins.
-
-    A command starts at position 0, after any shell separator, and after a
-    reserved word (:data:`_COMMAND_KEYWORDS`) that itself sits at a start, so
-    ``then printenv`` counts while ``echo then printenv`` does not. Anchoring
-    on these is what separates *running* a command from merely *mentioning*
-    it: a heredoc body tokenizes exactly like an argument list, so a scan over
-    all positions treats documentation and test fixtures as invocations. Both
-    checks below hit that while this repository's own tests were being written.
-    """
-    start_set = {0}
-    for index, token in enumerate(tokens):
-        if token in _SHELL_OPERATORS and index + 1 < len(tokens):
-            start_set.add(index + 1)
-    for index, word in enumerate(tokens):
-        if index in start_set and word in _COMMAND_KEYWORDS and index + 1 < len(tokens):
-            start_set.add(index + 1)
-            if word == "time" and tokens[index + 1] == "-p" and index + 2 < len(tokens):
-                start_set.add(index + 2)
-    return sorted(start_set)
 
 
 def _is_secret_name(name: str) -> bool:
@@ -4259,13 +2757,6 @@ def _is_credential_store(token: str) -> bool:
         return False
     parent = path.parent.as_posix()
     return not required_parents or any(required in parent for required in required_parents)
-
-
-# A redirection does not end the command the way `&&`/`;`/`|` does -- it
-# merely flips where output goes, and a reader's other arguments still follow
-# it. This check skips the operator and its target (#1007, gap 4); the env dump
-# check instead ends its argument list at one.
-_REDIRECT_TOKEN_RE = re.compile(r"^[12]?(?:>>|>|&>)")
 
 
 _COPY_COMMANDS = frozenset({"cp", "mv", "scp", "rsync", "install"})
@@ -5160,37 +3651,6 @@ def _block_response(fmt: str, reason: str, command: str) -> int:
         file=sys.stderr,
     )
     return 2  # Exit 2 = Block and show stderr to Claude/Gemini/Codex
-
-
-def _fail_closed(reason: str) -> int:
-    """Deny using every supported CLI's contract at once.
-
-    Used when the hook cannot tell which CLI called it (unparsable stdin) or
-    when it hits an unexpected internal error. A hook that cannot evaluate a
-    command must not let it through, and at that point the calling CLI is
-    unknown -- so emit all three contracts together:
-
-    - stdout JSON carrying both ``decision`` (Antigravity) and
-      ``permissionDecision`` (Copilot) keys
-    - exit code 2 + stderr (Claude/Gemini/Codex)
-
-    Verified against the real CLIs: ``agy`` and ``copilot`` both honour the
-    combined payload and both tolerate the extra key and the non-zero exit.
-    """
-    manual = f"Blocked: {reason}. If intentional, ask the user to run it manually."
-
-    print(
-        json.dumps(
-            {
-                "decision": "deny",
-                "reason": manual,
-                "permissionDecision": "deny",
-                "permissionDecisionReason": manual,
-            }
-        )
-    )
-    print(f"BLOCKED: {manual}", file=sys.stderr)
-    return 2
 
 
 def main() -> int:

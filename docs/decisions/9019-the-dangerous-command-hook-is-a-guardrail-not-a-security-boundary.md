@@ -122,15 +122,28 @@ and the draft that flipped it to `BLOCK` was wrong.
   category-3 gap by construction; the parse bug under it may be worth fixing, the bypass is not.
   Ending the cycle of shape-by-shape fixes (#1007, #1011, #1023, #1025) needs a real shell parser,
   which is a separate decision.
-- **The hook stays small enough to audit, and a test checks it.** It is a single file every agent
-  depends on; the cost of a subtle mistake in it is higher than the cost of the false positives it
-  produces. A test counts the lines of
-  `tools/hooks/ai/block-dangerous-commands.py` (`len(text.splitlines())`, read as UTF-8) and
-  compares them with one limit, `HOOK_LINE_LIMIT = 5400`. The limit is the present size (5308
-  lines) rounded up to the next hundred. It is not a target. When the hook goes over, the failure
-  says what this record asks: make something smaller or remove something first, or raise the limit
-  in the same change with the reason written here. The test also requires this record to contain the
-  limit as written, so a raise cannot skip the record.
+- **The hook stays small enough to audit, and a test checks it.** Every agent depends on it; the
+  cost of a subtle mistake in it is higher than the cost of the false positives it produces. The
+  hook is the entry file `tools/hooks/ai/block-dangerous-commands.py`, which every host still
+  starts, plus the parts in `tools/hooks/ai/command_hook/` beside it (#1489). The parts hold the
+  lexer, the shared command reader and the payload readers; the entry file keeps what tests patch
+  on it (`get_current_branch`, `_envrc_example_modified`, `_parse_input`, `_PAYLOAD_CWD`,
+  `_PATCH_READ_LIMIT`), `SECRET_ENV_PATTERNS`, `check_command` and the host contracts.
+- **A part that cannot load denies.** The entry file loads the parts in one `try` that also binds
+  the names it takes from them, so a missing, unreadable, empty, truncated or raising part ends in
+  `_fail_closed`: both deny keys on stdout, a message on stderr and exit 2. The reason names the
+  directory and the part. Imported by a test, the same failure raises. The entry file copied
+  without the directory denies every command and edit it receives. The parts import only from the
+  parts above them and use no `global` statement.
+- **Two limits, both in a test.** A test counts the lines (`len(text.splitlines())`, read as UTF-8)
+  of the entry file and of every part. `HOOK_FILE_LINE_LIMIT = 3900` applies to each file, so no
+  part becomes the new single file; `HOOK_LINE_LIMIT = 5800` applies to all of them together. The
+  total rose from 5400 because the split adds module headers, imports, the name bindings and the
+  loader, about 370 lines. The limits are the present sizes rounded up. They are not targets. When
+  the hook goes over, the failure says what this record asks: make something smaller or remove
+  something first, or raise the limit in the same change with the reason written here. The test also
+  requires this record to contain both limits as written, so a raise cannot skip the record. The
+  per-file limit is lowered as more rules move into parts.
 - **The size test is template-owned.** The hook ships to projects, and a project may extend it. The
   file survives configuration, but the limit is the template maintainers' budget, so the test is
   listed in `TEMPLATE_OWNED_TEST_FILES` and a project that extends the hook does not fail CI on it.
@@ -156,6 +169,8 @@ and the draft that flipped it to `BLOCK` was wrong.
   provably shell and join the precise layer
 - Issue #1467: the size rule became a checked limit, the scope of the evasion assumption was made
   explicit, and the size test was assigned to the template
+- Issue #1489: the hook became an entry file plus parts in `command_hook/`, with a limit per file
+  and one for the total
 - ADR-9005: the decision to block at the tool level, which this scopes
 
 ## Related Documentation
