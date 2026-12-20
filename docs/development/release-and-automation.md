@@ -411,6 +411,8 @@ Once all three sides are registered, pushing a `v*` tag (via `doit
 release_create` followed by `doit release_tag`) triggers the publish workflow,
 which authenticates via OIDC and uploads the built distribution.
 
+**Pinning.** `pypa/gh-action-pypi-publish` is pinned to the commit of a released version (`# vX.Y.Z` comment) like every other action, in `release.yml` and `testpypi.yml`. Dependabot's `github-actions` ecosystem updates the pin as it does the others.
+
 **Further reading**
 
 - [PyPI docs: Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
@@ -715,7 +717,7 @@ This produces two files in the `tmp/` directory:
 
 SBOMs are automatically generated and attached to every GitHub release:
 
-1. During the **build** job, `cyclonedx-py` generates both JSON and XML SBOMs
+1. During the **build** job, the built wheel is installed alone into a scratch environment and `cyclonedx-py` generates both JSON and XML SBOMs from it, so the SBOM lists the package's runtime dependencies and not the dev or security tools used to build it
 2. The SBOM files are uploaded as a separate `sbom` artifact (the `dist` artifact is wheels + sdist only, so twine in the publish jobs does not reject the SBOM files as `InvalidDistribution`)
 3. After publishing to PyPI, the **github-release** job downloads the `sbom` artifact and attaches both SBOMs to the GitHub release as downloadable assets
 
