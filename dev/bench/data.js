@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797775714647,
+  "lastUpdate": 1797776059543,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30208,6 +30208,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.176766764731922e-7",
             "extra": "mean: 1.6510025749734798 usec\nrounds: 63923"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c4a38e66de38945975496d2cb9c0a8b65153c348",
+          "message": "fix: give doit pr_merge a working option to keep the branch (merges PR #1474, addresses #1451)\n\nThe docs told readers to run `doit pr_merge --delete-branch=false`, which doit\nrejects. Add `--keep-branch` as the inverse of `--delete-branch` (deleting stays\nthe default), say in the output that the branch and its worktree are kept, and\ncorrect CONTRIBUTING.md, release-and-automation.md and doit-tasks-reference.md,\nincluding that the repository's \"delete head branches\" setting can still delete\nthe remote branch. A doc test parses every `doit pr_merge` option line with\ndoit's own parser and the task's real options.\n\nAddresses #1451\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:13:28Z",
+          "tree_id": "e51094475b4757139dc8257c1b2ce2800e9de08e",
+          "url": "https://github.com/endavis/pyproject-template/commit/c4a38e66de38945975496d2cb9c0a8b65153c348"
+        },
+        "date": 1797776057876,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8234021.55775692,
+            "unit": "iter/sec",
+            "range": "stddev: 2.122934774967013e-8",
+            "extra": "mean: 121.44733809421992 nsec\nrounds: 85837"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8505526.257439924,
+            "unit": "iter/sec",
+            "range": "stddev: 9.382302546195964e-9",
+            "extra": "mean: 117.5706205274816 nsec\nrounds: 88457"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5794609.702242199,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6865504941522412e-8",
+            "extra": "mean: 172.57417693085597 nsec\nrounds: 59673"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2125878.177676863,
+            "unit": "iter/sec",
+            "range": "stddev: 6.339628680470041e-8",
+            "extra": "mean: 470.39384029652604 nsec\nrounds: 188751"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 508841.7852169689,
+            "unit": "iter/sec",
+            "range": "stddev: 1.533557975135557e-7",
+            "extra": "mean: 1.9652474090224377 usec\nrounds: 54574"
           }
         ]
       }
