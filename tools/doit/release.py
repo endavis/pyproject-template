@@ -665,8 +665,8 @@ def task_release_create() -> dict[str, Any]:
                 "(unpushed local commits, or main is behind).[/bold red]"
             )
             console.print(
-                "[yellow]Push or drop local commits, or pull, until "
-                "`git rev-parse main` equals `git rev-parse origin/main`.[/yellow]"
+                "[yellow]Move local commits to a branch and merge them through a pull request, "
+                "then make main equal origin/main again.[/yellow]"
             )
             sys.exit(1)
 

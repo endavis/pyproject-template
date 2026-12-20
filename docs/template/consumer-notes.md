@@ -405,8 +405,8 @@ only when git ignores it. Worktree removal by `doit pr_merge` treats these files
 `package_publish` needs a clean tree and a release tag on `HEAD` matching your `tag_format`, and
 empties `dist/` before building (#1457).
 
-**What to do.** Push or drop local commits on `main` before `release_create`. Run `package_publish`
-only from the checked-out release tag.
+**What to do.** Keep no local commits on `main` when you run `release_create`; merge them through a pull
+request first. Run `package_publish` only from the checked-out release tag.
 
 ### `release.yml` runs only for a `vX.Y.Z` tag
 
