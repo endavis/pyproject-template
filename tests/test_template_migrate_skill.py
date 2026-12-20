@@ -23,7 +23,8 @@ _STATED_COUNT = re.compile(r"\b(\d+|four|two)[- ](step|hook type)s?\b|\bthe \d+ 
 
 def test_the_documents_are_fetched_from_one_commit() -> None:
     commands = shell_lines(section(skill_text(NAME), "### Step 2:"))
-    assert any("raw.githubusercontent.com" in c and "$TEMPLATE_SHA" in c for c in commands)
+    base = "https://raw.githubusercontent.com/endavis/pyproject-template/$TEMPLATE_SHA"
+    assert f'RAW="{base}"' in commands
     assert any(c.startswith("curl") and "docs/template/migration.md" in c for c in commands)
 
 
