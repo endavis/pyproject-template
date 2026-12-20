@@ -566,9 +566,10 @@ everyone:
 | Command | Outcome |
 | :--- | :--- |
 | `env`, `printenv` (no command following) | **Blocked** — prints the whole environment |
+| `env > file`, `env >> file`, `env 2>&1`, `env &> file`, `printenv > file` | **Blocked** — a redirect does not stop the dump; the output still reaches a file or the transcript |
 | `printenv PYPI_TOKEN` | **Blocked** — secret-named variable |
 | `printenv PATH` | Allowed — not secret-shaped |
-| `env -u FORCE_COLOR doit code_check`, `env VAR=1 make` | Allowed — an *invocation*, not a dump |
+| `env -u FORCE_COLOR doit code_check`, `env VAR=1 make`, `env VAR=1 make > out.txt` | Allowed — an *invocation*, not a dump |
 | `cat ~/.pypirc`, `~/.netrc`, `~/.aws/credentials`, `~/.docker/config.json`, `gh/hosts.yml` | **Blocked** — credential stores |
 | `cat ~/.copilot/config.json`, `~/.codex/auth.json`, `~/.claude/.credentials.json`, `~/.gemini/antigravity-cli/antigravity-oauth-token` | **Blocked** — AI CLI credential stores (#1043) |
 | `echo hi; cat ~/.netrc`, `echo hi` *(newline)* `cat ~/.netrc`, `true` *(newline)* `printenv` | **Blocked** — a command position after a glued `;` or an unquoted newline counts (#1011) |

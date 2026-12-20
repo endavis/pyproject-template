@@ -129,13 +129,6 @@ _CREDENTIAL_READER_COMMANDS = frozenset(
     }
 )
 
-# Tokens that end one command's argument list. Output redirection is included
-# because it flips the reader into a writer: `cat >> file <<EOF` streams a
-# heredoc *into* a file, and the body must not be scanned as if it were
-# arguments. Input redirection is deliberately absent so `cat < ~/.netrc`
-# is still caught.
-_SHELL_OPERATORS = frozenset({"&&", "||", ";", "|", "&", ">", ">>", "1>", "2>", "&>"})
-
 # Commands that kill processes by name, and commands that look PIDs up by name.
 _NAME_KILL_COMMANDS = frozenset({"pkill", "killall"})
 _PID_LOOKUP_COMMANDS = frozenset({"pgrep", "pidof"})
@@ -4074,7 +4067,9 @@ def check_env_dump(tokens: list[str]) -> tuple[bool, str]:
         # Stop at the next separator: later tokens belong to another command.
         rest = []
         for candidate in tokens[index + 1 :]:
-            if candidate in _SHELL_OPERATORS:
+            # A redirect ends the dump's own argument list: `env > file`,
+            # `env 2>&1` and `printenv >> file` still print the environment.
+            if candidate in _SHELL_OPERATORS or _REDIRECT_TOKEN_RE.match(candidate):
                 break
             rest.append(candidate)
 
@@ -4125,8 +4120,8 @@ def _is_credential_store(token: str) -> bool:
 
 # A redirection does not end the command the way `&&`/`;`/`|` does -- it
 # merely flips where output goes, and a reader's other arguments still follow
-# it. `_SHELL_OPERATORS` includes these for callers that *should* stop there;
-# this check instead skips the operator and its target (#1007, gap 4).
+# it. This check skips the operator and its target (#1007, gap 4); the env dump
+# check instead ends its argument list at one.
 _REDIRECT_TOKEN_RE = re.compile(r"^[12]?(?:>>|>|&>)")
 
 
