@@ -183,6 +183,10 @@ These patterns are blocked across all AI agents. Claude and Copilot both use the
 | `--no-verify` flag | `git commit --no-verify`, `git push --no-verify` | Hook | Hook | Hook + Config | Hook |
 | `--hard` flag | `git reset --hard` | Hook | Hook | Hook + Config | Hook |
 | `rm -rf /` or `rm -rf ~` | Any shell | Hook | Hook | Hook + Config | Hook |
+| Recursive forced `rm` of `/`, the home directory or `.git` | Any shell | Hook | Hook | Hook | Hook |
+| `git clean -f`, `git stash clear` | Any shell | Hook | Hook | Hook | Hook |
+| `git commit -n`, `SKIP=<hook>` before `git commit` or `git push` | Any shell | Hook | Hook | Hook | Hook |
+| `gh api -X PUT .../pulls/<n>/merge` | Any shell | Hook | Hook | Hook | Hook |
 | `sudo rm` | Any shell | Hook | Hook | Hook + Config | Hook |
 | Force push to protected branch | `git push --force origin main` | Hook | Hook | Hook + Config | Hook |
 | Delete protected branch | `git push origin --delete main`, `git branch -D main` | Hook | Hook | Hook | Hook |

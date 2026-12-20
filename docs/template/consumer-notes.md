@@ -340,6 +340,21 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### The command hook blocks more destructive and hook-skipping commands
+
+**Who.** Any project that uses the AI command hook (`tools/hooks/ai/block-dangerous-commands.py`) and
+whose agent runs these commands.
+
+**What changed.** The hook now judges these by what they do, not by how the options are spelled. It
+blocks a recursive forced `rm` of `/`, the home directory (`~`, `$HOME`, the literal path) or the
+repository's `.git`; `git clean` with force (a dry run stays allowed); `git stash clear`;
+`git commit -n`; `SKIP=<hook>` before `git commit` or `git push`; and `gh api -X PUT` on a pull
+request's `/merge` endpoint, which points to `doit pr_merge`. `rm -rf` of any other path, `git checkout -- .`,
+`git restore .` and `git stash pop` are still allowed.
+
+**What to do.** Adopt the hook and its tests from the sync. Run a blocked command yourself when you mean it,
+for example `git clean -fd` in your own terminal, or use the `doit` task the block message names.
+
 ### Breaking-change detection requires a `BREAKING CHANGE:` footer in a commit
 
 The `Breaking Change Detection` workflow used to accept any mention of "breaking change" in the PR
