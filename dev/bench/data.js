@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797801859313,
+  "lastUpdate": 1797802221389,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31683,6 +31683,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.664860102768056e-7",
             "extra": "mean: 1.6992981746196556 usec\nrounds: 61905"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "91843244b948ef103b621f0f53b57f2d5cf95f21",
+          "message": "docs: say that the command hook does not protect its own files (merges PR #1506, addresses #1503)\n\nADR-9019 and command-blocking.md now say that the hook's entry file, its\nparts, the launcher and the hook wiring can be edited like any other\nfile, why that is deliberate, and that a change to them is reviewed as a\nchange to the hook.\n\nAddresses #1503\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T21:29:33Z",
+          "tree_id": "cb8b46d9acbc7ba5d6c93ff3554d5dbde0e93a0e",
+          "url": "https://github.com/endavis/pyproject-template/commit/91843244b948ef103b621f0f53b57f2d5cf95f21"
+        },
+        "date": 1797802219209,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 14765188.530475874,
+            "unit": "iter/sec",
+            "range": "stddev: 2.4950599505682492e-8",
+            "extra": "mean: 67.72686972035369 nsec\nrounds: 155788"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15789563.859627796,
+            "unit": "iter/sec",
+            "range": "stddev: 6.369610567297386e-9",
+            "extra": "mean: 63.332971631780886 nsec\nrounds: 165044"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11599659.080016779,
+            "unit": "iter/sec",
+            "range": "stddev: 2.9367422787824057e-8",
+            "extra": "mean: 86.20943021702614 nsec\nrounds: 123275"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4348811.06105899,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3101710437248457e-8",
+            "extra": "mean: 229.94790667141274 nsec\nrounds: 44938"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 816028.5231137562,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1810061797989006e-7",
+            "extra": "mean: 1.2254473608155947 usec\nrounds: 85121"
           }
         ]
       }
