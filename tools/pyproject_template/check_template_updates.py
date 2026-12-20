@@ -229,14 +229,77 @@ _SKIP_PATTERNS: frozenset[str] = frozenset(
 )
 
 
-def _detect_project_package(project_root: Path) -> str | None:
-    """Return the project's package under ``src/`` (the one that is not ``package_name``)."""
+def _read_toml(path: Path) -> dict[str, object]:
+    """Return the parsed TOML at *path*, or an empty dict if it is missing or unreadable."""
+    try:
+        with path.open("rb") as handle:
+            return tomllib.load(handle)
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def _as_table(value: object) -> dict[str, object]:
+    """Return *value* if it is a TOML table, else an empty dict."""
+    return value if isinstance(value, dict) else {}
+
+
+def _package_from_settings(project_root: Path) -> str | None:
+    """Return the package recorded in ``.config/pyproject_template/settings.toml``."""
+    data = _read_toml(project_root / ".config" / "pyproject_template" / "settings.toml")
+    name = _as_table(data.get("project")).get("package_name")
+    return name if isinstance(name, str) and name else None
+
+
+def _package_from_pyproject(project_root: Path) -> str | None:
+    """Return the package ``pyproject.toml`` names, if it exists under ``src/``.
+
+    The wheel target's ``packages = ["src/<name>"]`` wins; otherwise the project name,
+    normalised to an import name. A name with no matching directory is not trusted.
+    """
+    data = _read_toml(project_root / "pyproject.toml")
+    candidates: list[str] = []
+    tool = _as_table(data.get("tool"))
+    wheel = _as_table(
+        _as_table(_as_table(_as_table(tool.get("hatch")).get("build")).get("targets")).get("wheel")
+    )
+    packages = wheel.get("packages")
+    if isinstance(packages, list):
+        for entry in packages:
+            if isinstance(entry, str) and entry.replace("\\", "/").startswith("src/"):
+                candidates.append(entry.replace("\\", "/").split("/")[1])
+    name = _as_table(data.get("project")).get("name")
+    if isinstance(name, str) and name:
+        candidates.append(re.sub(r"[-.\s]+", "_", name).lower())
+    for candidate in candidates:
+        if (
+            candidate
+            and candidate != "package_name"
+            and (project_root / "src" / candidate).is_dir()
+        ):
+            return candidate
+    return None
+
+
+def _package_from_directory(project_root: Path) -> str | None:
+    """Return the first directory under ``src/`` that is not ``package_name`` (fallback)."""
     src_dir = project_root / "src"
     if src_dir.exists():
-        for item in src_dir.iterdir():
+        for item in sorted(src_dir.iterdir()):
             if item.is_dir() and item.name != "package_name" and not item.name.startswith("."):
                 return item.name
     return None
+
+
+def _detect_project_package(project_root: Path) -> str | None:
+    """Return the project's package under ``src/`` (the one that is not ``package_name``).
+
+    Recorded settings win, then ``pyproject.toml``; the first directory under ``src/``
+    is only a fallback, because a second directory there can be picked wrongly.
+    """
+    recorded = _package_from_settings(project_root)
+    if recorded and recorded != "package_name":
+        return recorded
+    return _package_from_pyproject(project_root) or _package_from_directory(project_root)
 
 
 def _is_skipped(rel_path: Path) -> bool:

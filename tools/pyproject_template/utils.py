@@ -377,14 +377,8 @@ def command_exists(command: str) -> bool:
     Returns:
         True if the command exists and is executable, False otherwise.
     """
-    try:
-        result = subprocess.run(
-            ["which", command],
-            capture_output=True,
-        )
-        return result.returncode == 0
-    except (subprocess.SubprocessError, FileNotFoundError):
-        return False
+    # shutil.which honours PATHEXT, so it finds `gh.exe` where `which` does not exist.
+    return shutil.which(command) is not None
 
 
 def github_token() -> str | None:

@@ -1,10 +1,14 @@
 """Tests for install.py doit tasks."""
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from tools.doit.install import (
     task_deps_check,
     task_install_dev,
+    task_install_direnv,
     task_install_gh,
     task_install_jq,
     task_install_project,
@@ -186,3 +190,60 @@ class TestTaskInstallJq:
         result["actions"][0]()
 
         assert mock_install.call_args.kwargs["prefer_brew"] is False
+
+
+# The asset names direnv/direnv v2.38.2 publishes, read with `gh release view` (#1460).
+_DIRENV_ASSETS = {
+    "direnv.linux-amd64",
+    "direnv.linux-arm64",
+    "direnv.darwin-amd64",
+    "direnv.darwin-arm64",
+}
+
+
+class TestTaskInstallDirenv:
+    """``install_direnv`` downloads the real asset for Linux and macOS, amd64 and arm64 (#1460)."""
+
+    @pytest.mark.parametrize(
+        ("system", "machine", "asset"),
+        [
+            ("Linux", "x86_64", "direnv.linux-amd64"),
+            ("Linux", "aarch64", "direnv.linux-arm64"),
+            ("Darwin", "x86_64", "direnv.darwin-amd64"),
+            ("Darwin", "arm64", "direnv.darwin-arm64"),
+        ],
+    )
+    def test_downloads_the_published_asset(
+        self, tmp_path: Path, system: str, machine: str, asset: str
+    ) -> None:
+        assert asset in _DIRENV_ASSETS
+        urls: list[str] = []
+
+        def fake_download(url: str, dest: Path) -> None:
+            urls.append(url)
+            Path(dest).write_bytes(b"fake direnv")
+
+        with (
+            patch("tools.doit.install_tools.shutil.which", return_value=None),
+            patch("tools.doit.install_tools.get_latest_github_release", return_value="2.38.2"),
+            patch("tools.doit.install_tools.get_install_dir", return_value=tmp_path),
+            patch("tools.doit.install_tools.platform.system", return_value=system),
+            patch("tools.doit.install_tools.platform.machine", return_value=machine),
+            patch("tools.doit.install_tools.subprocess.run") as run,
+            patch("tools.doit.install_tools.urllib.request.urlretrieve", side_effect=fake_download),
+        ):
+            task_install_direnv()["actions"][0]()
+
+        assert urls == [f"https://github.com/direnv/direnv/releases/download/v2.38.2/{asset}"]
+        assert (tmp_path / "direnv").read_bytes() == b"fake direnv"
+        run.assert_not_called()  # no brew: the same download on every system
+
+    def test_unsupported_system_exits(self, tmp_path: Path) -> None:
+        with (
+            patch("tools.doit.install_tools.shutil.which", return_value=None),
+            patch("tools.doit.install_tools.get_latest_github_release", return_value="2.38.2"),
+            patch("tools.doit.install_tools.get_install_dir", return_value=tmp_path),
+            patch("tools.doit.install_tools.platform.system", return_value="Windows"),
+            pytest.raises(SystemExit),
+        ):
+            task_install_direnv()["actions"][0]()

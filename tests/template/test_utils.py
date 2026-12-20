@@ -124,6 +124,43 @@ class TestCommandExists:
             assert command_exists("anything") is False
 
 
+class TestCommandExistsLookup:
+    """`command_exists` resolves through `shutil.which`, not a `which` subprocess (#1460)."""
+
+    def test_finds_an_executable_on_path(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The .exe suffix lets PATHEXT resolve the bare name on Windows.
+        tool = tmp_path / ("fake-tool-1460.exe" if sys.platform == "win32" else "fake-tool-1460")
+        tool.write_text("x", encoding="utf-8")
+        tool.chmod(0o755)
+        monkeypatch.setenv("PATH", str(tmp_path))
+
+        assert command_exists("fake-tool-1460") is True
+
+    def test_missing_command_is_false(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("PATH", str(tmp_path))
+
+        assert command_exists("fake-tool-1460") is False
+
+    def test_windows_form_found_through_which(self) -> None:
+        """A Windows lookup returns a path such as `...\\gh.EXE`; no subprocess is involved."""
+        with (
+            patch("shutil.which", return_value=r"C:\Tools\gh.EXE") as mock_which,
+            patch("subprocess.run") as mock_run,
+        ):
+            assert command_exists("gh") is True
+
+        mock_which.assert_called_once_with("gh")
+        mock_run.assert_not_called()
+
+    def test_which_returning_none_is_false(self) -> None:
+        with patch("shutil.which", return_value=None):
+            assert command_exists("gh") is False
+
+
 class TestGetGitConfig:
     """Tests for get_git_config function."""
 
