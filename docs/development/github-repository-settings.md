@@ -35,6 +35,27 @@ single up-front check turns a missing permission into one clear message instead 
 | Fine-grained PAT / GitHub App | Repository permission **Administration** (read for the check, write for everything that mutates settings) |
 | Classic PAT / OAuth app | `repo` scope (`public_repo` is enough for public repos) |
 
+## The settings file
+
+`.github/repo-settings.toml` holds the settings a project manages, in version control:
+
+| Table | Holds |
+| :--- | :--- |
+| `[repository]` | The general settings listed below, including `allow_forking` (compared only for an organization-owned repository) |
+| `[security]` | Secret scanning, push protection and Dependabot security updates, each `"enabled"` or `"disabled"` |
+| `[code_scanning]` | `default_setup`, which only accepts `"not-configured"` |
+| `[pages]` | The Pages source `branch` and `path` (`/` or `/docs`) |
+| `[[rulesets]]` | Branch rulesets, with the GitHub API's key names |
+
+- A key or table left out of the file is not managed: it is not compared and not sent.
+- `visibility`, `private`, `name`, `description` and `homepage` belong to one project and are never managed. The reader rejects them.
+- Labels stay in `.github/labels.yml`, and the Actions event policy is derived from the dependabot workflow files.
+- The reader is `tools/doit/repo_settings_file.py`. It collects every problem and reports each key path in one error.
+
+`doit repo_settings_check` compares the file with the live repository and changes nothing. A value GitHub does not return is reported as unknown, which is not a difference. See the [Doit Tasks Reference](doit-tasks-reference.md#repo_settings_check) and [ADR-9034](../decisions/9034-managed-repository-settings-live-in-one-versioned-file.md).
+
+Applying settings (`manage.py repo` and the setup wizard) still reads live values for the general settings and uses the rules in code. The file is read by the check only.
+
 ## Repository Settings
 
 These are the general repository-level settings applied by

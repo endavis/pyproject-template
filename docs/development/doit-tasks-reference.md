@@ -83,7 +83,7 @@ Each target is lowercase words joined by `_`. Extra targets add to the template 
 | `pre_commit` | `pre_commit_install`, `pre_commit_run` | Pre-commit hooks |
 | `pyproject` | `pyproject_format` | Format `pyproject.toml` |
 | `release` | `release_create`, `release_tag`, `release_bump`, `release_changelog` | Version, changelog and release management |
-| `repo` | `repo_labels_sync`, `repo_actions_policy`, `repo_env_create`, `repo_env_list`, `repo_publish_setup` | Repository settings and environments |
+| `repo` | `repo_labels_sync`, `repo_actions_policy`, `repo_settings_check`, `repo_env_create`, `repo_env_list`, `repo_publish_setup` | Repository settings and environments |
 | `shell` | `shell_completions`, `shell_completions_install` | Shell completions |
 | `template` | `template_clean` | Template cleanup |
 | `worktree` | `worktree_create` | Create a git worktree |
@@ -990,6 +990,28 @@ doit repo_actions_policy
 - `--dry-run`: Print the planned action, make no write call.
 
 See [Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy).
+
+---
+
+### `repo_settings_check`
+
+Compare the live repository with `.github/repo-settings.toml`. It changes nothing.
+
+```bash
+doit repo_settings_check
+doit repo_settings_check --file=custom/repo-settings.toml
+```
+
+**What it does:**
+- Reads and validates the settings file, then compares each value it names with the repository: the general settings, security features, code scanning, Pages source and rulesets. It also compares `.github/labels.yml` with the labels on GitHub and the derived Actions event policy with the live one.
+- Prints each value that differs or is unknown, then a count of each state. Labels that exist only on GitHub are listed as information, not as differences.
+- A value GitHub does not return, or an HTTP 403 or 404 on a side endpoint, is unknown and not a difference. Keys the file leaves out are not compared.
+- Exits 0 when nothing differs, and 1 when a value differs, the file is missing or invalid, or a call fails. A missing file is named in the message.
+
+**Options:**
+- `--file=<path>`: Path to the settings file (default `.github/repo-settings.toml`).
+
+See [GitHub Repository Settings → The settings file](github-repository-settings.md#the-settings-file).
 
 ---
 
