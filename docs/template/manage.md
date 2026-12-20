@@ -20,8 +20,8 @@ python tools/pyproject_template/manage.py
 
 # Or use quick commands
 python tools/pyproject_template/manage.py create     # Create new project
-python tools/pyproject_template/manage.py check      # Check for updates
-python tools/pyproject_template/manage.py check --three-way  # Group by who changed each file
+python tools/pyproject_template/manage.py check      # Check for updates, grouped by who changed each file
+python tools/pyproject_template/manage.py check --no-three-way  # The plain two-way report
 python tools/pyproject_template/manage.py sync       # Mark as synced
 ```
 
@@ -62,7 +62,7 @@ Re-running it on an already configured project keeps your `CHANGELOG.md`; only t
 Compares your project against the latest template:
 
 1. Downloads the latest template
-2. Shows files that differ from the template
+2. Shows the files that differ, grouped by who changed them (see below); `--no-three-way` gives the plain list
 3. Provides diff commands for reviewing changes
 4. Shows GitHub compare URL for commit history
 5. Warns — before the drift report — if your local `template-sync` skill copy (`.agents/` or
@@ -73,9 +73,9 @@ Compares your project against the latest template:
 
 **Important:** This does NOT automatically apply changes. You must manually review and apply changes you want.
 
-#### Three-way report (`--three-way`)
+#### Three-way report (the default)
 
-`check --three-way` also downloads the template at the commit your project was last synced to
+`check` also downloads the template at the commit your project was last synced to
 (the one in `settings.toml`) and compares three versions: that old template, the template being
 checked, and your project. It groups each file by who changed it:
 
@@ -89,7 +89,8 @@ checked, and your project. It groups each file by who changed it:
 
 It only reports, makes no GitHub API call and runs nothing it downloaded. Without a usable
 recorded commit, or when the old archive cannot be downloaded, it prints the reason and shows the
-plain report. `--no-three-way` selects the plain report. The old tree is kept at
+plain report. `--no-three-way` selects the plain report on purpose, and `--three-way` states the
+default. The old tree is kept at
 `tmp/extracted/compare/old/` and is removed with the rest of `tmp/extracted` by the next check.
 
 Before comparing, both trees are configured with your project's values and given the cleanup edits
@@ -105,7 +106,7 @@ reported, and a path your cleanup deleted is silent when your project lacks it.
 **Limits:** `pyproject.toml` counts as equal when only the order of string lists and trailing
 `.0` parts of versions differ, which is what `pyproject-fmt` changes. The new-project wizard also
 runs ruff over the project, which can rewrite a few Python files, and those stay listed as
-changed in your project. The default for `check` follows in a later change of #1488. A ref older than
+changed in your project. A ref older than
 the recorded commit reports the changes backwards; the header names both commits. See
 [ADR-9035](../decisions/9035-the-recorded-template-commit-is-the-base-of-a-three-way-sync-check.md).
 
@@ -319,7 +320,7 @@ github_user = "..."
 github_repo = "..."
 ```
 
-`check --three-way` uses it to configure the template the way your project was configured. Commit
+`check` uses it to configure the template the way your project was configured. Commit
 it, and edit it by hand if you rename the project. It is a file of its own so that `settings.toml`
 is never rewritten. A missing, unreadable or partly filled file is not an error: each missing
 value is inferred from your files. Cleanup keeps the file.

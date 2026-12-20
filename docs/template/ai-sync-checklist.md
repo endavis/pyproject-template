@@ -137,7 +137,7 @@ issue/commit/PR titles all name the same commit even if upstream `main` moves du
 This will (per [Tools Reference](tools-reference.md)):
 
 1. Fetch the template at the given tag, branch or commit SHA (`--template-version <ref>`, ADR-9020); without the flag it fetches `main`
-2. Compare all files - categorized as **Modified**, **Missing** (new in template), **Extra** (project-specific), or **Removed upstream** (deleted or renamed by the template since the last sync; reported only)
+2. Compare the template at the recorded commit, the template at the target and the project, and group each file: **Changed in the template only** (safe to take), **Changed in both** (needs a merge), **Added in the template**, **Removed or renamed in the template** (reported only), and **Changed in your project only** (counted). Without a recorded commit it falls back to the plain report (**Modified**, **Missing**, **Extra**, **Removed upstream**); `--no-three-way` selects it
 3. Keep the template at `tmp/extracted/pyproject-template-<commit-sha>/` for diff commands —
    the archive root is named for the **resolved commit** (ADR-9020), so locate it by glob rather
    than by a fixed name
@@ -373,7 +373,7 @@ It does not commit or push. The changed `settings.toml` goes into this sync's ow
 Once `tools/pyproject_template/manage.py` is installed and sync state is tracked, future updates follow this simplified workflow:
 
 1. **Check:** `python tools/pyproject_template/manage.py --yes check`
-2. **Review:** Inspect diffs for Modified/Missing files; list Removed upstream files for the repo admin
+2. **Review:** Take the files changed in the template only, merge those changed in both, adopt added files that apply; list removed or renamed files for the repo admin. A change skipped at sync is not listed again afterwards
 3. **Apply:** Manually merge relevant changes
 4. **Validate:** `doit code_check`
 5. **Mark synced:** `python tools/pyproject_template/manage.py --yes sync`

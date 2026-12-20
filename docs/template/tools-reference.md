@@ -173,8 +173,8 @@ Fetches the latest template release (or specified version), compares it against 
 | `--template-version` | Latest release | Compare against specific version (e.g., `v2.2.0`) |
 | `--skip-changelog` | False | Don't open CHANGELOG.md in editor |
 | `--keep-template` | False | Keep downloaded template after comparison |
-| `--three-way` / `--no-three-way` | Off | Group files by comparing the template at the recorded commit, the checked template and your project. Both trees are first configured with your project's values (`.config/pyproject_template/configured.toml`, else inferred) |
-| `--show-project-changes` | False | With `--three-way`: list the files changed only in your project |
+| `--three-way` / `--no-three-way` | On | Group files by comparing the template at the recorded commit, the checked template and your project. Both trees are first configured with your project's values (`.config/pyproject_template/configured.toml`, else inferred) |
+| `--show-project-changes` | False | With the three-way report: list the files changed only in your project |
 
 ### Examples
 
@@ -198,9 +198,9 @@ document that still need the same treatment.
 | Missing | Files in template that don't exist in your project |
 | Extra | Files in your project that don't exist in template |
 
-With `--three-way` the categories are instead: changed in the template only, changed in both,
+By default the report groups files instead: changed in the template only, changed in both,
 added in the template, removed or renamed in the template, and changed in your project only
-(counted). See [Template Manager](manage.md#3-check-for-template-updates).
+(counted). The table above is the `--no-three-way` report. See [Template Manager](manage.md#3-check-for-template-updates).
 
 **Stale `template-sync` skill warning:** Before the drift report, the check compares your local
 `template-sync` `SKILL.md` copies (`.agents/skills/template-sync/SKILL.md` and

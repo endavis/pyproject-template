@@ -47,3 +47,20 @@ def test_changed_hooks_are_installed_again() -> None:
 
 def test_no_text_uses_the_stale_extract_path() -> None:
     assert STALE_EXTRACT_PATH not in skill_text(NAME)
+
+
+# The group names the three-way report prints (`Group` in tools/pyproject_template/three_way.py).
+# Literals, because this test ships and that module is shed on configuration.
+REPORT_GROUPS = (
+    "Changed in the template only",
+    "Changed in both",
+    "Added in the template",
+    "Removed or renamed in the template",
+    "Changed in your project only",
+)
+
+
+def test_every_group_the_report_prints_has_a_row_in_the_triage_step() -> None:
+    triage = section(skill_text(NAME), "### Step 5:")
+    for group in REPORT_GROUPS:
+        assert f"**{group}**" in triage
