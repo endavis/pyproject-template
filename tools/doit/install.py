@@ -69,8 +69,14 @@ def task_install_direnv() -> dict[str, Any]:
     return create_install_task(
         name="direnv",
         repo="direnv/direnv",
-        asset_patterns={"linux": "direnv.linux-amd64"},
+        asset_patterns={},
+        # Asset names as published: direnv.linux-{amd64,arm64}, direnv.darwin-{amd64,arm64}.
+        url_template={
+            "linux": "https://github.com/direnv/direnv/releases/download/v{version}/direnv.linux-{arch}",
+            "darwin": "https://github.com/direnv/direnv/releases/download/v{version}/direnv.darwin-{arch}",
+        },
         version_cmd=["direnv", "--version"],
+        prefer_brew=False,
         post_install_message=_DIRENV_POST_INSTALL_MESSAGE,
     )
 

@@ -665,6 +665,20 @@ whether to remove it. A file is listed only until your next sync.
 
 **What to do.** Write `Addresses #N` at the start of a line in the PR body, capital A, one line per issue. See [Linking Issues in PRs](../development/release-and-automation.md#linking-issues-in-prs).
 
+### Five small tooling corrections
+
+**Who.** Any project that runs `doit code_cleanup`, `doit install_direnv`, `manage.py check` or the Claude/Codex ruff hook, or that copied `[tool.commitizen]` from the template (#1460).
+
+**What changed.**
+
+- `doit code_cleanup` deletes only `.coverage` and `.coverage.<suffix>` data files. A `.coveragerc` stays.
+- `doit install_direnv` downloads the published asset for Linux and macOS, amd64 and arm64, and no longer tries Homebrew first.
+- `manage.py check` reads the package name from the recorded settings, then `pyproject.toml`, and uses the first directory under `src/` only as a fallback. `command_exists` in the template tooling uses `shutil.which`.
+- The hook that formats an edited file runs `uv run --no-sync`, so it never changes the environment. It still does nothing when ruff or the environment is missing.
+- `bump_pattern` and `bump_map` are gone from the template's `[tool.commitizen]`. The installed commitizen produced the same next version and changelog without them in every case tried, `!` and `BREAKING CHANGE:` footers included.
+
+**What to do.** Nothing is required. If your own `pyproject.toml` still carries the two commitizen keys you may delete them, unless you rely on a custom value.
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a

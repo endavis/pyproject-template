@@ -1507,3 +1507,84 @@ class TestCompareFilesShapeUnchanged:
 
         assert different == [Path("a.txt"), Path("b.txt")]
         assert excluded == []
+
+
+class TestDetectProjectPackage:
+    """The package comes from recorded settings, then pyproject.toml, then the directory (#1460)."""
+
+    @pytest.fixture(autouse=True)
+    def _listed_in_name_order(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Directory order is the filesystem's; fix it so `aaa_extra` is always first."""
+        real_iterdir = Path.iterdir
+
+        def ordered(self: Path) -> Iterator[Path]:
+            return iter(sorted(real_iterdir(self)))
+
+        monkeypatch.setattr(Path, "iterdir", ordered)
+
+    @staticmethod
+    def _src(root: Path, *names: str) -> None:
+        for name in names:
+            (root / "src" / name).mkdir(parents=True)
+
+    def test_recorded_settings_win_over_a_directory_listed_first(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.check_template_updates import _detect_project_package
+
+        self._src(tmp_path, "aaa_extra", "real_pkg")
+        settings = tmp_path / ".config" / "pyproject_template"
+        settings.mkdir(parents=True)
+        (settings / "settings.toml").write_text(
+            '[project]\npackage_name = "real_pkg"\n', encoding="utf-8"
+        )
+
+        assert _detect_project_package(tmp_path) == "real_pkg"
+
+    def test_pyproject_name_beats_the_directory(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.check_template_updates import _detect_project_package
+
+        self._src(tmp_path, "aaa_extra", "my_app")
+        (tmp_path / "pyproject.toml").write_text('[project]\nname = "my-app"\n', encoding="utf-8")
+
+        assert _detect_project_package(tmp_path) == "my_app"
+
+    def test_wheel_packages_entry_is_used(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.check_template_updates import _detect_project_package
+
+        self._src(tmp_path, "aaa_extra", "other")
+        (tmp_path / "pyproject.toml").write_text(
+            '[project]\nname = "dist-name"\n'
+            '[tool.hatch.build.targets.wheel]\npackages = ["src/other"]\n',
+            encoding="utf-8",
+        )
+
+        assert _detect_project_package(tmp_path) == "other"
+
+    def test_pyproject_name_without_a_directory_is_not_trusted(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.check_template_updates import _detect_project_package
+
+        self._src(tmp_path, "present")
+        (tmp_path / "pyproject.toml").write_text('[project]\nname = "absent"\n', encoding="utf-8")
+
+        assert _detect_project_package(tmp_path) == "present"
+
+    def test_directory_is_the_fallback(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.check_template_updates import _detect_project_package
+
+        self._src(tmp_path, "package_name", "only_one")
+
+        assert _detect_project_package(tmp_path) == "only_one"
+
+    def test_unreadable_settings_fall_through(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.check_template_updates import _detect_project_package
+
+        self._src(tmp_path, "pkg")
+        settings = tmp_path / ".config" / "pyproject_template"
+        settings.mkdir(parents=True)
+        (settings / "settings.toml").write_text("not = [valid", encoding="utf-8")
+
+        assert _detect_project_package(tmp_path) == "pkg"
+
+    def test_no_src_is_none(self, tmp_path: Path) -> None:
+        from tools.pyproject_template.check_template_updates import _detect_project_package
+
+        assert _detect_project_package(tmp_path) is None
