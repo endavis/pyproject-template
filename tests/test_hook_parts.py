@@ -44,7 +44,14 @@ PART_ORDER = (
     "destructive",
     "processes",
     "exposure",
+    "patch_files",
+    "write_targets",
+    "persistence",
 )
+
+# Names a test patches on the hook that the entry file binds from a part inside its load
+# ``try`` rather than defining: the entry wrapper that reads them passes them on as arguments.
+ALIASED_PATCHED_NAMES = frozenset({"_PATCH_READ_LIMIT"})
 
 BLOCKED = json.dumps(
     {"tool_name": "Bash", "tool_input": {"command": "git push --force origin HEAD:main"}}
@@ -344,5 +351,12 @@ def test_patched_hook_names_are_defined_in_the_entry_file() -> None:
                 and isinstance(call.args[1].value, str)
             ):
                 patched.add(call.args[1].value)
+    bound_in_try: set[str] = set()
+    for node in entry.body:
+        if isinstance(node, ast.Try):
+            for inner in node.body:
+                if isinstance(inner, ast.Assign):
+                    bound_in_try.update(t.id for t in inner.targets if isinstance(t, ast.Name))
+    assert bound_in_try >= ALIASED_PATCHED_NAMES, sorted(ALIASED_PATCHED_NAMES - bound_in_try)
     assert patched, "no patched name found: the scan is broken"
-    assert patched <= defined, sorted(patched - defined)
+    assert patched <= defined | ALIASED_PATCHED_NAMES, sorted(patched - defined)

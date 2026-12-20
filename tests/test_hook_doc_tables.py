@@ -2,9 +2,9 @@
 
 The rule categories live in parts beside the entry file, so a table that lists them can
 drift from the code without any test noticing. These tests compare names and structure
-only: which flags, sequences, workflow commands and labels the code holds against the rows
-that list them, and the verdict of every BLOCKED or ALLOWED example in the git and
-destructive tables. They never compare a sentence, so rewording a reason cannot fail them.
+only: which flags, sequences, workflow commands, labels and protected files the code holds
+against the rows that list them, and the verdict of every BLOCKED or ALLOWED example in the
+git and destructive tables. They never compare a sentence, so rewording a reason cannot fail them.
 
 Ships with the hook (``tools/hooks/``): it checks shipped code against shipped docs.
 """
@@ -86,6 +86,26 @@ def test_governance_labels_table_lists_the_labels() -> None:
     """Each label the code treats as a governance control is a row, and no other."""
     listed = {spans[0] for spans in _first_spans("#### Governance Labels")}
     assert listed == set(hook.github_rules.GOVERNANCE_LABELS)
+
+
+def test_protected_files_table_lists_the_protected_files() -> None:
+    """Each protected file name, shell and env files and AI CLI settings alike, is a row."""
+    listed = {span for spans in _first_spans("#### Env-Var Persistence Blocks") for span in spans}
+    assert listed == set(hook.env_files.ENV_PERSISTENCE_TARGETS) | set(
+        hook.env_files._AI_CLI_SETTINGS_TARGETS
+    )
+
+
+def test_protected_files_table_names_the_required_parent_path() -> None:
+    """A file that is protected only under a parent path has that path in its row."""
+    rows = {
+        span: row
+        for row in _rows("#### Env-Var Persistence Blocks")
+        for span in _SPAN.findall(row[0])
+    }
+    for name, parent in hook.env_files.ENV_PERSISTENCE_TARGETS.items():
+        if parent:
+            assert parent in rows[name][1], name
 
 
 # --- Structure of the examples ------------------------------------------------------------

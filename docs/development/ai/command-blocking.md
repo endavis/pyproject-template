@@ -235,7 +235,7 @@ git merge feature "
 | File | Description |
 |------|-------------|
 | [`block-dangerous-commands.py`](../../../tools/hooks/ai/block-dangerous-commands.py) | The hook's entry file, the one every host starts (shared by Claude, Copilot, Codex, and Antigravity). It loads the parts below and holds the rules, `check_command` and the host contracts |
-| [`command_hook/`](../../../tools/hooks/ai/command_hook/__init__.py) | The parts the entry file loads: `lexer.py` (tokens, operators, redirects, comments), `commands.py` (the shared reader of a tokenised command), `payloads.py` (wrapper, heredoc and substitution payloads) and the rule categories `env_files.py` (protected files), `git_rules.py`, `github_rules.py`, `destructive.py`, `processes.py` and `exposure.py`. Take the directory together with the entry file, from the same template version |
+| [`command_hook/`](../../../tools/hooks/ai/command_hook/__init__.py) | The parts the entry file loads: `lexer.py` (tokens, operators, redirects, comments), `commands.py` (the shared reader of a tokenised command), `payloads.py` (wrapper, heredoc and substitution payloads) and the rule categories `env_files.py` (protected files), `git_rules.py`, `github_rules.py`, `destructive.py`, `processes.py` and `exposure.py`, and the persistence checks `persistence.py`, with the files a command writes found by `write_targets.py` and the patch files it reads by `patch_files.py`. Take the directory together with the entry file, from the same template version |
 | [`block-dangerous-commands.sh`](../../../tools/hooks/ai/block-dangerous-commands.sh) | Fail-closed launcher that starts the hook for all four hosts (Claude, Codex, Copilot, Antigravity) |
 | [`template-update-check.py`](../../../tools/hooks/ai/template-update-check.py) | Session-start hook that reports when the project is behind pyproject-template (see [Template Update Notice](#template-update-notice)) |
 | [`tests/test_hook_dangerous_command_matrix.py`](../../../tests/test_hook_dangerous_command_matrix.py) | The block/allow matrix — 134 cases plus subprocess smoke tests |
@@ -844,7 +844,7 @@ The hook fires on **Edit**, **Write**, and **MultiEdit** (Claude/Codex), **write
 | `copilot-hooks.json` | Any path (Copilot's env-injection vector) | Always, whatever the content |
 | `.envrc.local` | Loaded by `.envrc` on every directory entry | Always, except the two documented Bash setup commands |
 | `.envrc.local.example` | Source of the documented `cp` to `.envrc.local` | Always, whatever the content |
-| `settings.json`, `settings.local.json` | Only when parent dir is `.claude` or `.copilot` | Only when `ALLOW_AI_READY_TO_MERGE` is literally present |
+| `settings.json`, `settings.local.json` | Only when parent dir is `.claude`, `.gemini` or `.copilot` | Only when `ALLOW_AI_READY_TO_MERGE` is literally present |
 | `config.toml` | Only when parent dir is `.codex` | Only when `ALLOW_AI_READY_TO_MERGE` is literally present |
 
 The first group — shell rc files, env files, `copilot-hooks.json` and `.envrc.local` — blocks a confirmed Bash write (redirect, `tee`/`cp`/`mv`/`dd`/`ln`/`install`/`rsync`, `sed -i`, `patch`, `git apply`, `git am`) outright, whatever it writes, rather than only when the literal `ALLOW_AI_READY_TO_MERGE` string appears. That closes a gap where the shell assembles the name at run time (`v=ALLOW_AI_; echo "export ${v}READY_TO_MERGE=1" >> ~/.bashrc`) and no token ever contains the literal name (#1037, and #1051 for `.envrc.local`). The project documents two agent-runnable writes to `.envrc.local` — `cp .envrc.local.example .envrc.local` and `echo 'export ENABLE_LSP_TOOL=1' >> .envrc.local` in [AI Agent Setup](../AI_SETUP.md) — so those stay allowed, but only as the whole top-level command. Anything run before them in the same command could change what they write, such as a shell function that shadows `echo`. So could a `bash -c` wrapper that exports such a function into its payload. `.envrc.local.example` is protected too, because it is the `cp`'s source: writing it first and then copying would carry any content into `.envrc.local`. The AI CLI settings files keep the literal-name requirement, because `cp .codex/config.toml ~/.codex/config.toml` is a documented setup step that must stay allowed. A script interpreter invoked inline (`python -c`, `perl -e`, …) whose script only *mentions* a target's basename is a "might write" heuristic rather than a confirmed write, and also keeps the literal-name requirement for every target, confirmed or not.
@@ -898,7 +898,9 @@ Edit `tools/hooks/ai/block-dangerous-commands.py`. Tokenising lives in
 substitution payloads in `payloads.py`. Each rule category has its own part: protected files in
 `env_files.py`, git in `git_rules.py`, GitHub in `github_rules.py`, destructive commands (and the
 flags and sequences below) in `destructive.py`, process kills in `processes.py` and secret exposure
-in `exposure.py`. The entry file takes their names from there. `PROTECTED_BRANCHES` is in
+in `exposure.py`. The environment-variable persistence checks are in `persistence.py`, the files a
+command writes in `write_targets.py` and the patch files it reads in `patch_files.py`. The entry
+file takes their names from there. `PROTECTED_BRANCHES` is in
 `git_rules.py`.
 
 ```python

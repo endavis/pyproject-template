@@ -29,8 +29,9 @@ PARTS_DIR = HOOK_PATH.parent / "command_hook"
 # Total over the entry file and every part. It exceeds the old single-file limit of 5400
 # by the module headers, imports and the loader the split adds (#1489).
 HOOK_LINE_LIMIT = 5800
-# Each file on its own. Lowered as rule categories move out of the entry file (#1489).
-HOOK_FILE_LINE_LIMIT = 2400
+# Each file on its own. Lowered as code moved out of the entry file, down to 1000 once the
+# last part moved (#1489).
+HOOK_FILE_LINE_LIMIT = 1000
 
 
 def _hook_files() -> list[Path]:
