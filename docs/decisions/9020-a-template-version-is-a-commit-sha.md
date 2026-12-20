@@ -102,6 +102,7 @@ project starts cutting them — the difference is that nothing *depends* on thei
   and pass that same SHA to `manage.py check`. One identifier across the whole path.
 
 ## Related Issues
+- Issue #1488: the recorded commit is also the base of the three-way comparison in `check --three-way`
 - Issue #1467: records which provisioning inputs the commit fixes and which are read live
 - Issue #1403: the branch rules moved into code (`MAIN_RULESET`), so the commit fixes them
 - Issue #1408: the managed settings list is code, while the values stay live

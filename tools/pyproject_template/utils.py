@@ -91,6 +91,7 @@ def extracted_template_commit(template_dir: Path) -> str | None:
 TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_pyproject_template_main.py",
     "tests/template/test_check_template_updates.py",
+    "tests/template/test_three_way.py",
     "tests/template/test_cleanup.py",
     "tests/template/test_repo_settings.py",
     "tests/template/test_setup_repo.py",

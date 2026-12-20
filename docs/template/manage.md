@@ -21,6 +21,7 @@ python tools/pyproject_template/manage.py
 # Or use quick commands
 python tools/pyproject_template/manage.py create     # Create new project
 python tools/pyproject_template/manage.py check      # Check for updates
+python tools/pyproject_template/manage.py check --three-way  # Group by who changed each file
 python tools/pyproject_template/manage.py sync       # Mark as synced
 ```
 
@@ -71,6 +72,32 @@ Compares your project against the latest template:
 **When to use:** You want to see what improvements have been made to the template since you last synced.
 
 **Important:** This does NOT automatically apply changes. You must manually review and apply changes you want.
+
+#### Three-way report (`--three-way`)
+
+`check --three-way` also downloads the template at the commit your project was last synced to
+(the one in `settings.toml`) and compares three versions: that old template, the template being
+checked, and your project. It groups each file by who changed it:
+
+| Group | Meaning |
+| :-- | :-- |
+| Changed in the template only | Safe to take: your file still equals the old template |
+| Changed in both | Needs a merge; the report prints `diff` and `git merge-file -p` commands |
+| Added in the template | A file you do not have |
+| Removed or renamed in the template | The admin decides; nothing is deleted |
+| Changed in your project only | Counted, nothing to do; `--show-project-changes` lists them |
+
+It only reports, makes no GitHub API call and runs nothing it downloaded. Without a usable
+recorded commit, or when the old archive cannot be downloaded, it prints the reason and shows the
+plain report. `--no-three-way` selects the plain report. The old tree is kept at
+`tmp/extracted/compare/old/` and is removed with the rest of `tmp/extracted` by the next check.
+
+**Limit for now:** the two trees are not yet configured for your project, so they still hold the
+template's placeholders. A file that configuration rewrote is therefore listed as changed in your
+project or in both even if the template did not touch it. Configuring the trees, and making this
+report the default, follow in later changes of #1488. A ref older than the recorded commit reports
+the changes backwards; the header names both commits. See
+[ADR-9035](../decisions/9035-the-recorded-template-commit-is-the-base-of-a-three-way-sync-check.md).
 
 #### Excluding upstream files from drift checks
 
