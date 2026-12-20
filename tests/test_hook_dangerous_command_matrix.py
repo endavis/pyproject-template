@@ -330,6 +330,156 @@ BASH_CASES = [
         "issue ready-to-merge",
     ),
     (
+        "gh pr edit 123 --add-label=ready-to-merge",
+        "BLOCK",
+        "add label via equals form",
+    ),
+    (
+        "gh issue edit 45 --add-label=ready-to-merge",
+        "BLOCK",
+        "add label to an issue via equals form",
+    ),
+    (
+        "gh pr edit 123 --add-label bug,ready-to-merge",
+        "BLOCK",
+        "add label in a comma list, label last",
+    ),
+    (
+        "gh pr edit 123 --add-label ready-to-merge,bug",
+        "BLOCK",
+        "add label in a comma list, label first",
+    ),
+    (
+        'gh pr edit 123 --add-label "bug, ready-to-merge"',
+        "BLOCK",
+        "add label after a comma and space in a quoted list",
+    ),
+    (
+        'gh pr edit 123 --add-label "bug,ready-to-merge"',
+        "BLOCK",
+        "add label in a quoted list",
+    ),
+    (
+        'gh pr edit 123 --add-label="bug,ready-to-merge"',
+        "BLOCK",
+        "add label in a quoted equals list",
+    ),
+    (
+        "gh pr edit 123 --add-label bug --add-label ready-to-merge",
+        "BLOCK",
+        "add label in a repeated flag",
+    ),
+    (
+        "gh pr edit 123 --add-label READY-TO-MERGE",
+        "BLOCK",
+        "add label in upper case",
+    ),
+    (
+        "gh pr edit 123 --remove-label bug --add-label ready-to-merge",
+        "BLOCK",
+        "add label next to a remove flag",
+    ),
+    (
+        "gh pr create --fill --label ready-to-merge",
+        "BLOCK",
+        "create with the label",
+    ),
+    (
+        "gh pr create --fill -l ready-to-merge",
+        "BLOCK",
+        "create with the short label flag",
+    ),
+    (
+        "gh pr create --fill -lready-to-merge",
+        "BLOCK",
+        "create with the short flag glued to the label",
+    ),
+    (
+        "gh pr create --fill --label=bug,ready-to-merge",
+        "BLOCK",
+        "create with a label list in equals form",
+    ),
+    (
+        "gh issue create --title x -l=ready-to-merge",
+        "BLOCK",
+        "create an issue with the short equals form",
+    ),
+    (
+        "gh pr edit 123 --add-label bug,enhancement",
+        "ALLOW",
+        "add other labels in a list",
+    ),
+    (
+        "gh pr edit 123 --add-label=bug",
+        "ALLOW",
+        "add another label in equals form",
+    ),
+    (
+        "gh pr edit 123 --remove-label ready-to-merge",
+        "ALLOW",
+        "remove the label",
+    ),
+    (
+        "gh pr edit 123 --remove-label=ready-to-merge",
+        "ALLOW",
+        "remove the label in equals form",
+    ),
+    (
+        "gh pr view 123",
+        "ALLOW",
+        "view a pull request",
+    ),
+    (
+        "gh pr list --label ready-to-merge",
+        "ALLOW",
+        "filter pull requests by the label",
+    ),
+    (
+        "gh issue list -l ready-to-merge",
+        "ALLOW",
+        "filter issues by the short label flag",
+    ),
+    (
+        "gh issue list --label=ready-to-merge",
+        "ALLOW",
+        "filter issues by the label in equals form",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels",
+        "ALLOW",
+        "read the labels of an issue",
+    ),
+    (
+        "gh api -X GET repos/o/r/issues/12/labels",
+        "ALLOW",
+        "read the labels with an explicit GET",
+    ),
+    (
+        "gh api -X DELETE repos/o/r/issues/12/labels/ready-to-merge",
+        "ALLOW",
+        "delete the label through the API",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels -f labels[]=bug",
+        "ALLOW",
+        "api POST of another label",
+    ),
+    (
+        "gh api -X PUT repos/o/r/issues/12/labels -f labels[]=bug",
+        "ALLOW",
+        "api PUT of another label",
+    ),
+    (
+        "gh api repos/o/r/issues/12/comments -f body=ready-to-merge",
+        "ALLOW",
+        "api POST of a comment mentioning the label",
+    ),
+    (
+        "echo ready-to-merge",
+        "ALLOW",
+        "print the label name",
+    ),
+    (
         "gh pr edit 123 --add-label bug",
         "ALLOW",
         "add bug label",
@@ -735,6 +885,116 @@ BASH_CASES = [
         "BLOCK",
         "governance label glued to ;",
     ),
+    (
+        "bash -c 'gh pr edit 123 --add-label ready-to-merge'",
+        "BLOCK",
+        "add label inside bash -c",
+    ),
+    (
+        "bash -c 'gh pr edit 123 --add-label=bug,ready-to-merge'",
+        "BLOCK",
+        "add label list inside bash -c",
+    ),
+    (
+        "git status && gh pr edit 123 --add-label ready-to-merge",
+        "BLOCK",
+        "add label chained with &&",
+    ),
+    (
+        "gh pr edit 123 --add-label ready-to-merge && git status",
+        "BLOCK",
+        "add label before a chained command",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with -f",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels -F labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with -F",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels --field labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with --field",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels --raw-field labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with --raw-field",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels --field=labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with --field equals form",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels -flabels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with -f glued to the field",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels -f labels=ready-to-merge",
+        "BLOCK",
+        "api POST labels field without brackets",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels -f labels[]=bug -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with a repeated field",
+    ),
+    (
+        "gh api -X POST repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with -X POST",
+    ),
+    (
+        "gh api -XPOST repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with -XPOST",
+    ),
+    (
+        "gh api --method=POST repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels with --method equals form",
+    ),
+    (
+        "gh api --method PUT repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api PUT labels with --method",
+    ),
+    (
+        "gh api repos/{owner}/{repo}/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels on the placeholder repo",
+    ),
+    (
+        "bash -c 'gh api repos/o/r/issues/12/labels -f labels[]=ready-to-merge'",
+        "BLOCK",
+        "api POST labels inside bash -c",
+    ),
+    (
+        "git status && gh api repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels chained with &&",
+    ),
+    (
+        "true;gh pr edit 123 --add-label=ready-to-merge",
+        "BLOCK",
+        "add label via equals form glued to ;",
+    ),
+    (
+        "true&&gh pr edit 123 --add-label bug,ready-to-merge",
+        "BLOCK",
+        "add label list glued to &&",
+    ),
+    (
+        "true;gh api repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "BLOCK",
+        "api POST labels glued to ;",
+    ),
     ("true;git push origin feature", "ALLOW", "push to a feature branch glued to ;"),
     ("true;git status", "ALLOW", "safe command glued to ;"),
 ]
@@ -755,6 +1015,31 @@ BYPASS_CASES = [
         "gh issue edit 45 --add-label ready-to-merge",
         "ALLOW",
         "issue rtm label with bypass var",
+    ),
+    (
+        "gh pr edit 123 --add-label=ready-to-merge",
+        "ALLOW",
+        "add label via equals form with bypass var",
+    ),
+    (
+        "gh pr edit 123 --add-label bug,ready-to-merge",
+        "ALLOW",
+        "add label in a list with bypass var",
+    ),
+    (
+        "bash -c 'gh pr edit 123 --add-label \"bug, ready-to-merge\"'",
+        "ALLOW",
+        "add label inside bash -c with bypass var",
+    ),
+    (
+        "gh api repos/o/r/issues/12/labels -f labels[]=ready-to-merge",
+        "ALLOW",
+        "api POST labels with bypass var",
+    ),
+    (
+        "gh api --method PUT repos/o/r/issues/12/labels --raw-field labels[]=ready-to-merge",
+        "ALLOW",
+        "api PUT labels with bypass var",
     ),
 ]
 
@@ -1137,6 +1422,8 @@ def test_bash_command(
     description: str,
 ) -> None:
     """Bash-tool commands block or allow as the migrated matrix specifies."""
+    # The matrix rows assume no opt-in; the shell that runs the tests may set it.
+    monkeypatch.delenv("ALLOW_AI_READY_TO_MERGE", raising=False)
     payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
     assert _outcome_exit_code(hook, monkeypatch, payload) == expected, description
 
@@ -2067,3 +2354,34 @@ def test_heredoc_payload_with_unclear_delimiter_runs_to_the_end(
 def test_unterminated_heredoc_payload_runs_to_the_end(hook: types.ModuleType) -> None:
     """A body run as code with no terminator is re-scanned to the last line."""
     assert hook._heredoc_payloads("bash <<EOF\ngit push --force") == ["git push --force"]
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ('gh pr edit 1 --add-label="Bug, Ready-To-Merge"', {"bug", "ready-to-merge"}),
+        ("gh pr edit 1 --add-label a --add-label b,c", {"a", "b", "c"}),
+        ("gh -R o/r pr edit 1 --add-label bug", {"bug"}),
+        ("gh pr -R o/r edit 1 --add-label=bug", {"bug"}),
+        ("gh pr create --label bug", {"bug"}),
+        ("gh pr create --label=bug,ready-to-merge", {"bug", "ready-to-merge"}),
+        ("gh pr create -l bug", {"bug"}),
+        ("gh pr create -lbug", {"bug"}),
+        ("gh pr create -l=bug", {"bug"}),
+        ("gh issue create -l a -l b", {"a", "b"}),
+        ("gh api repos/o/r/issues/1/labels -f labels[]=a -F labels[]=b", {"a", "b"}),
+        ("gh api -X PUT repos/o/r/issues/1/labels --field labels=a", {"a"}),
+        ("gh pr edit 1 --remove-label ready-to-merge", set()),
+        ("gh pr list --label ready-to-merge", set()),
+        ("gh issue list -l ready-to-merge", set()),
+        ("gh api repos/o/r/issues/1/labels", set()),
+        ("gh api -X DELETE repos/o/r/issues/1/labels/ready-to-merge", set()),
+        ("gh api -X GET repos/o/r/issues/1/labels -f labels[]=a", set()),
+        ("gh api repos/o/r/issues/1/comments -f body=a", set()),
+    ],
+)
+def test_labels_added_reads_label_arguments(
+    hook: types.ModuleType, command: str, expected: set[str]
+) -> None:
+    """One helper reads the labels a gh command adds, in every form gh accepts."""
+    assert hook._labels_added(hook.tokenize(command)) == expected
