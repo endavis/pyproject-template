@@ -334,11 +334,15 @@ def _strip_editor_comments(content: str) -> str:
             kept.append(line)
             continue
         # Remove HTML comments on this line; an unclosed one runs on to later lines.
-        line = re.sub(r"<!--.*?-->", "", line)
         start = line.find("<!--")
-        if start != -1:
-            line = line[:start]
-            in_comment = True
+        while start != -1:
+            end = line.find("-->", start + len("<!--"))
+            if end == -1:
+                line = line[:start]
+                in_comment = True
+                break
+            line = line[:start] + line[end + len("-->") :]
+            start = line.find("<!--", start)
         stripped = line.strip()
         if stripped.startswith("#") and not stripped.startswith("##"):
             continue  # Skip comment lines but keep ## headers
