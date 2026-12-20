@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797770925276,
+  "lastUpdate": 1797771188550,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29500,6 +29500,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 8.127478650182868e-7",
             "extra": "mean: 1.1859964447887144 usec\nrounds: 92456"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f477b2893684c603f77ef80dc5fe9c334fe1ec11",
+          "message": "fix: extend the destructive-command list in the command hook (merges PR #1439, addresses #1426)\n\n* fix: extend the destructive-command list in the command hook\n\nThe hook now judges these commands by what they do, whichever way the\noptions are spelled: recursive forced rm of the root, the home directory\nor the repository's .git; git clean with force (a dry run stays allowed);\ngit stash clear; git commit -n; a SKIP= assignment before git commit or\ngit push; and gh api PUT on a pull request's merge endpoint, which points\nto doit pr_merge. Matrix rows cover each blocked form and the nearby\ncommands that stay allowed.\n\nAddresses #1426\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* test: shorten a row label (addresses #1426)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:52:22Z",
+          "tree_id": "937c264e93b4e93ae79246e7014decdec4961d6e",
+          "url": "https://github.com/endavis/pyproject-template/commit/f477b2893684c603f77ef80dc5fe9c334fe1ec11"
+        },
+        "date": 1797771186172,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15211397.525679933,
+            "unit": "iter/sec",
+            "range": "stddev: 2.18628139854909e-8",
+            "extra": "mean: 65.74017925123557 nsec\nrounds: 145773"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15119790.227879466,
+            "unit": "iter/sec",
+            "range": "stddev: 7.826914365516292e-9",
+            "extra": "mean: 66.13848373081885 nsec\nrounds: 161317"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11203313.749837955,
+            "unit": "iter/sec",
+            "range": "stddev: 4.93387909999316e-8",
+            "extra": "mean: 89.25930508859166 nsec\nrounds: 121037"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4214896.4258104805,
+            "unit": "iter/sec",
+            "range": "stddev: 6.732985060020541e-8",
+            "extra": "mean: 237.25375406056637 nsec\nrounds: 44637"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 800538.0838675272,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4138717246147396e-7",
+            "extra": "mean: 1.249159809073468 usec\nrounds: 83907"
           }
         ]
       }
