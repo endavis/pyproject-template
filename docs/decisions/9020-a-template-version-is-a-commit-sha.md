@@ -42,6 +42,19 @@ Consequences of that single definition:
    renaming it to `--template-ref` twice in a day is churn for a cosmetic gain, and "version" is
    what a consumer calls the thing regardless of its form.
 
+### What the commit does not pin
+
+The decision stands: the version is a commit SHA. But a commit identifies the template's *code*, not
+the live state of the template repository, and repository provisioning reads both.
+
+| comes from | what |
+| :--- | :--- |
+| **The code in the commit** | `MAIN_RULESET` (the branch rules, #1403); `MANAGED_REPOSITORY_SETTINGS`, the list of setting names (#1408), and so which settings are copied at all; the Actions event policy (`doit repo_actions_policy`); disabling CodeQL default setup; enabling Pages; and `.github/labels.yml`, which `manage.py repo` reconciles through `update_all_repo_settings` and `doit repo_labels_sync` |
+| **The live template repository** (`endavis/pyproject-template` as it is when the command runs, not at the commit) | the *values* of the managed settings (`GET repos/<template>`); `allow_forking` for organization owners; the `security_and_analysis` settings (secret scanning, push protection, Dependabot security updates); and the labels the setup wizard creates through `replicate_labels` (create-only), which `manage.py repo` also uses as its fallback when `uv` or `.github/labels.yml` is missing |
+
+So a template commit does not fully identify those values: two runs from the same commit can
+apply different setting values if the live template changed between them.
+
 ## Rationale
 Releases were assumed by half the machinery and have never existed. `git tag` shows one entry,
 `v0.0.0`, from the initial commit; `gh release list` is empty. So every drift check any downstream
@@ -81,10 +94,17 @@ project starts cutting them — the difference is that nothing *depends* on thei
 - **`get_latest_release` disappears from the public surface** of `tools/pyproject_template`. It was
   exported from `__init__.py`; a downstream that imported it directly breaks. Judged acceptable —
   it returns `None` for this template in every case.
+- **A commit does not pin the live-read parts.** Setting values, `allow_forking`, the security
+  settings and the setup wizard's labels come from the live template repository when the command
+  runs (see "What the commit does not pin"). Pinning them would mean recording them in code, which
+  this decision does not do.
 - A downstream can now answer "which template version am I on" with the SHA `bootstrap.py` prints
   and pass that same SHA to `manage.py check`. One identifier across the whole path.
 
 ## Related Issues
+- Issue #1467: records which provisioning inputs the commit fixes and which are read live
+- Issue #1403: the branch rules moved into code (`MAIN_RULESET`), so the commit fixes them
+- Issue #1408: the managed settings list is code, while the values stay live
 - Issue #1026: a rate-limited drift check continued against the moving `main`, replaced the
   reviewed extract, and `sync` then failed without saying why. Consequence 4 now applies to
   `bootstrap.py` only; the drift check fails closed
@@ -102,6 +122,7 @@ project starts cutting them — the difference is that nothing *depends* on thei
 - [Keeping Up to Date](../template/updates.md) — the consumer-facing description of what a run pins
 - [Template Manager](../template/manage.md) — the troubleshooting entries for an unpinned check
 - [AI Sync Checklist](../template/ai-sync-checklist.md) — the two phases this decision aligns
+- [GitHub Repository Settings](../development/github-repository-settings.md) — what repository provisioning applies, and where each part comes from
 - [Template Tooling](../template/tools-reference.md) — `manage.py check` and its flags
 - [ADR-9018](9018-agentsmd-carries-only-shared-always-on-instructions.md) — the precedent for
   recording an allocation rule rather than re-deciding it per issue

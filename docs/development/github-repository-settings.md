@@ -58,9 +58,11 @@ These are the general repository-level settings applied by
 | **Allow forking** | Copied | Organization-owned repositories only |
 | **Security and analysis** | Copied | Applied in a separate step (see Security Settings) |
 
-**Automated:** Yes. Only the settings listed above are applied, copied from the template
-repository (the list is `MANAGED_REPOSITORY_SETTINGS` in `tools/pyproject_template/repo_settings.py`),
-along with the description you provide. The default branch and visibility are not applied
+**Automated:** Yes. Only the settings listed above are applied. Which settings are copied is
+code in the pinned template commit (the list is `MANAGED_REPOSITORY_SETTINGS` in
+`tools/pyproject_template/repo_settings.py`); their *values* are read from the live template
+repository when the command runs, not from that commit (ADR-9020). The description you provide is
+applied along with them. The default branch and visibility are not applied
 here; they are set when the repository is created.
 
 ## Branch Protection (Rulesets)
@@ -69,7 +71,7 @@ Branch protection uses GitHub **repository rulesets** rather than the legacy
 branch protection API. A new project gets a single ruleset named `main` applied
 to the default branch. It is defined in code (`MAIN_RULESET` in
 `tools/pyproject_template/repo_settings.py`), not copied from this repository's
-live settings, so it depends on the pinned template commit (ADR-9020). The
+live settings, so it comes from the pinned template commit (ADR-9020). The
 table below is that definition; this repository's own live ruleset is a
 separate setting and is not changed by it.
 
@@ -175,6 +177,11 @@ label kept its old color and description (#1034).
 `doit` as a subprocess rather than importing it. When `uv` or `.github/labels.yml`
 is missing, it falls back to `replicate_labels()` with a warning. `setup_repo.py`
 calls `replicate_labels()` directly, since it runs before the repository is cloned.
+
+`replicate_labels()` reads the labels of the live template repository as it is when the wizard
+runs, not those at the pinned commit, and only creates missing ones. The labels `manage.py repo`
+reconciles come from the project's own `.github/labels.yml`, which is part of the commit. The
+fallback uses the live template's labels (ADR-9020).
 
 ## Actions Event Policy
 
@@ -316,7 +323,8 @@ Security features are configured by `_configure_security_settings()` in
     Secret scanning and push protection are available for free on public
     repositories. Private repositories require GitHub Advanced Security (GHAS).
 
-**Automated:** Yes, security settings are copied from the template. CodeQL
+**Automated:** Yes, security settings are copied from the live template repository as it is when
+the command runs, not as it was at the pinned commit (ADR-9020). CodeQL
 runs as a committed GitHub Actions workflow (`.github/workflows/codeql.yml`),
 replicated automatically when the template generator copies workflow files
 into a new repository. A fresh repository needs no API call for this, since

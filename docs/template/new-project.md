@@ -35,14 +35,14 @@ The bootstrap script (`setup_repo.py`) automates the entire setup:
 2. **Configures repository settings**:
    - Disables wiki and projects (optional features)
    - Enables issues and discussions
-   - Sets merge options (squash, delete branch on merge)
+   - Sets merge options (squash, delete branch on merge); the setting values and the security settings are read from the live template repository, not from the pinned commit
 3. **Sets up branch protection** for `main`:
    - Requires a pull request, squash merges only
    - Requires the `require-label` and `ci-complete` status checks to pass
    - Prevents force pushes; admins may bypass on pull requests only, not push directly
    - Applied last, after the wizard's final push to `main`; if the run aborts, `main`
      stays unprotected until you run `python tools/pyproject_template/manage.py repo`
-4. **Replicates labels** from the template repository
+4. **Replicates labels** from the template repository as it is when the wizard runs (create-only)
 5. **Clones the repository** locally
 6. **Runs placeholder replacement** by calling `configure.py`'s `run_configure`, the
    same code `manage.py configure` runs. The wizard has no replacement logic of its own.

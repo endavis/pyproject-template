@@ -102,9 +102,9 @@ ALLOWED_PATTERNS: dict[re.Pattern[str], str] = {
     re.compile(r"src/" + "package" + r"_name/(?:__init__|core)\.py"): (
         "the deprecate-api skill's example paths; configuration renames the package (#1269)"
     ),
-    re.compile(r"tests/template/test_(?:utils|utils_properties|check_template_updates)\.py"): (
-        "template-owned tests the ADRs name; configuration sheds them (ADR-9017, #1269)"
-    ),
+    re.compile(
+        r"tests/template/test_(?:utils|utils_properties|check_template_updates|hook_size_limit)\.py"
+    ): ("template-owned tests the ADRs name; configuration sheds them (ADR-9017, #1269)"),
 }
 
 

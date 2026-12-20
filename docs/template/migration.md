@@ -198,7 +198,7 @@ This applies:
 | Repository settings | Description, features (issues, discussions, wiki), merge options |
 | Security settings | Secret scanning, push protection, Dependabot security updates |
 | Branch protection | Ruleset on `main` — pull requests, the `require-label` and `ci-complete` status checks, no force pushes |
-| Labels | Replicated from the template repository |
+| Labels | Reconciled from the project's own `.github/labels.yml`; falls back to the live template repository's labels when `uv` or that file is missing |
 | GitHub Pages | Enabled for the documentation site |
 
 It reads your GitHub user and repository from `.config/pyproject_template/settings.toml`,

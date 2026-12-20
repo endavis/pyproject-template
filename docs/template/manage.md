@@ -131,13 +131,19 @@ Configures GitHub repository settings:
 - Labels
 - GitHub Pages
 
+What comes from where (ADR-9020): the branch rules, the list of managed settings, the Actions
+event policy and the labels file (`.github/labels.yml`, which the label sync reconciles) come from
+the code and files in your template commit. The values of the managed settings, `allow_forking`
+and the security settings are read from the live template repository when you run it. The label
+fallback (no `uv` or no `.github/labels.yml`) also uses the live template's labels.
+
 CodeQL code scanning is configured via the committed workflow file
 `.github/workflows/codeql.yml` rather than an API call, so it replicates
 automatically when the template generator copies workflow files into a new
 repository. No explicit "update repository settings" step is required to
 enable it.
 
-**When to use:** You want to update GitHub settings to match the latest template configuration.
+**When to use:** You want to re-apply GitHub settings. The branch rules, settings list and labels file follow your pinned template commit; setting values follow the live template.
 
 ### [5] Mark as synced to latest template
 
