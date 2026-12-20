@@ -480,8 +480,10 @@ doit pr_merge
 # Merge specific PR by number
 doit pr_merge --pr=123
 
-# Keep the branch after merge (default deletes it)
-doit pr_merge --delete-branch=false
+# Keep the branch (and its worktree) after merge (default deletes it)
+doit pr_merge --keep-branch
+# (GitHub still deletes the remote branch if the repository's "Automatically delete
+# head branches" setting is on, as it is in the template.)
 
 # Automatically close linked issues after merge
 doit pr_merge --auto-close

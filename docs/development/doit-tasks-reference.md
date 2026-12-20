@@ -874,7 +874,12 @@ See [ADR-9031](../decisions/9031-a-project-adds-rebuildable-names-for-worktree-r
 
 **Options:**
 - `--pr`: PR number to merge (defaults to PR for current branch)
-- `--delete-branch`: Delete the source branch after merge (default: `true`)
+- `--delete-branch` / `--keep-branch`: Delete the source branch after merge (the default), or keep
+  it. Keeping it also keeps the branch's worktree and local branch, and the task says so. It does
+  not stop GitHub: repository setup copies the template's "Automatically delete head branches"
+  setting (`delete_branch_on_merge`, on in the template; see [New Project](../template/new-project.md)),
+  which deletes the remote branch on merge whatever this option says. Turn that setting off to
+  keep it.
 - `--auto-close`: Close linked issues (parsed from `Addresses #XX` at the start of a line in the PR body) after a successful merge (default: `false`)
 
 ### `adr_create`

@@ -3807,3 +3807,46 @@ class TestPrintTemplate:
             params = {p["name"]: p for p in task()["params"]}
             assert params["print_template"]["long"] == "print-template"
             assert params["print_template"]["default"] is False
+
+
+class TestPrMergeKeepBranchOption:
+    """`doit pr_merge --keep-branch` is the working way to keep the branch (#1451)."""
+
+    @staticmethod
+    def _parse(args: list[str]) -> dict[str, object]:
+        from doit.cmdparse import CmdOption, TaskParse
+
+        options = [CmdOption(p) for p in task_pr_merge()["params"]]
+        values, _rest = TaskParse(options).parse(args)
+        return dict(values)
+
+    def test_default_deletes_the_branch(self) -> None:
+        assert self._parse([])["delete_branch"] is True
+
+    def test_keep_branch_keeps_it(self) -> None:
+        assert self._parse(["--keep-branch"])["delete_branch"] is False
+
+    def test_the_old_documented_form_is_rejected(self) -> None:
+        from doit.cmdparse import CmdParseError
+
+        with pytest.raises(CmdParseError):
+            self._parse(["--delete-branch=false"])
+
+    def test_the_output_says_what_is_kept(self, capsys: pytest.CaptureFixture[str]) -> None:
+        pr = {
+            "number": 42,
+            "title": "feat: add a thing",
+            "body": "Addresses #7",
+            "state": "OPEN",
+            "headRefName": "feat/1-x",
+            "isCrossRepository": False,
+        }
+        with (
+            patch("tools.doit.github._get_pr_info", return_value=pr),
+            patch("tools.doit.github._run_gh_with_retry"),
+        ):
+            _merge_action()(pr="42", delete_branch=False)
+
+        out = " ".join(_plain(capsys.readouterr().out).split())
+        assert "Kept the branch 'feat/1-x' and any worktree that has it" in out
+        assert "GitHub has deleted the remote branch anyway" in out
