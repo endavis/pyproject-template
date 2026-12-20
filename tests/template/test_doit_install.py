@@ -102,7 +102,10 @@ class TestTaskInstallGh:
             version_cmd=["gh", "--version"],
             post_install_message=None,
             extract_binaries=["gh"],
-            url_template="https://github.com/cli/cli/releases/download/v{version}/gh_{version}_{os}_{arch}.tar.gz",
+            url_template={
+                "linux": "https://github.com/cli/cli/releases/download/v{version}/gh_{version}_linux_{arch}.tar.gz",
+                "darwin": "https://github.com/cli/cli/releases/download/v{version}/gh_{version}_macOS_{arch}.zip",
+            },
             prefer_brew=False,
             sha256=None,
         )
@@ -115,9 +118,10 @@ class TestTaskInstallGh:
 
         kwargs = mock_install.call_args.kwargs
         assert kwargs["asset_patterns"] == {}
-        assert "{version}" in kwargs["url_template"]
-        assert "{os}" in kwargs["url_template"]
-        assert "{arch}" in kwargs["url_template"]
+        assert set(kwargs["url_template"]) == {"linux", "darwin"}
+        for template in kwargs["url_template"].values():
+            assert "{version}" in template
+            assert "{arch}" in template
 
     @patch("tools.doit.install_tools.install_tool")
     def test_prefer_brew_is_false(self, mock_install: MagicMock) -> None:

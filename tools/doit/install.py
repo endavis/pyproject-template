@@ -57,7 +57,12 @@ def task_install_gh() -> dict[str, Any]:
         name="gh",
         repo="cli/cli",
         asset_patterns={},
-        url_template="https://github.com/cli/cli/releases/download/v{version}/gh_{version}_{os}_{arch}.tar.gz",
+        # Asset names as published: gh_<version>_linux_{amd64,arm64}.tar.gz and
+        # gh_<version>_macOS_{amd64,arm64}.zip (note the capital "macOS").
+        url_template={
+            "linux": "https://github.com/cli/cli/releases/download/v{version}/gh_{version}_linux_{arch}.tar.gz",
+            "darwin": "https://github.com/cli/cli/releases/download/v{version}/gh_{version}_macOS_{arch}.zip",
+        },
         extract_binaries=["gh"],
         version_cmd=["gh", "--version"],
         prefer_brew=False,
