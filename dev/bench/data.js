@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797800627481,
+  "lastUpdate": 1797801859313,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31624,6 +31624,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 4.573395404139932e-7",
             "extra": "mean: 1.2924497719939714 usec\nrounds: 82454"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a5099af856b7fd855a17a5a66c80db152ab609d8",
+          "message": "fix: read patch files in binary mode in the command hook on Windows (merges PR #1504, addresses #1502)\n\nThe hook opened a patch file with os.open, which on Windows opens in\ntext mode unless O_BINARY is passed. CRLF line endings came back as LF,\nso the read limit counted fewer bytes than the file holds. The file is\nnow read byte for byte on every platform, as git reads it.\n\nAddresses #1502\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T21:23:19Z",
+          "tree_id": "6062d9d94ceba9ecf1a5bc34a24271289bcd1cef",
+          "url": "https://github.com/endavis/pyproject-template/commit/a5099af856b7fd855a17a5a66c80db152ab609d8"
+        },
+        "date": 1797801857430,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9133037.93664405,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0978658710967886e-8",
+            "extra": "mean: 109.49259238130917 nsec\nrounds: 94608"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9433798.312935185,
+            "unit": "iter/sec",
+            "range": "stddev: 9.579244438867064e-9",
+            "extra": "mean: 106.00184218787533 nsec\nrounds: 98155"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6390228.263211754,
+            "unit": "iter/sec",
+            "range": "stddev: 1.511862412712521e-8",
+            "extra": "mean: 156.48893260307358 nsec\nrounds: 66086"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2576523.3249986763,
+            "unit": "iter/sec",
+            "range": "stddev: 5.796107541375327e-8",
+            "extra": "mean: 388.11990960746056 nsec\nrounds: 194705"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 588478.2405676533,
+            "unit": "iter/sec",
+            "range": "stddev: 1.664860102768056e-7",
+            "extra": "mean: 1.6992981746196556 usec\nrounds: 61905"
           }
         ]
       }
