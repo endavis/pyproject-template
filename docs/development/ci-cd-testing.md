@@ -451,7 +451,7 @@ uv run pre-commit autoupdate
 | `detect-private-key` | Prevent private keys from being committed |
 | `ruff` | Lint and auto-fix Python code |
 | `ruff-format` | Format Python code |
-| `mypy` | Type checking (strict mode, `src/` only) |
+| `mypy` | Type checking (`doit code_type_check`: `src/`, `tools/`, `tests/`; options in `[tool.mypy]`) |
 | `bandit` | Security scanning (skipped if not installed) |
 | `codespell` | Spell checking |
 | `actionlint` | Lint GitHub Actions workflow files (extra runner labels in `.github/actionlint.yaml`) |
@@ -657,7 +657,7 @@ jobs:
 
 ### The `ready-to-merge` Label
 
-This label is a **pure merge gate** - it signals that a PR is approved for merge but does not trigger additional CI runs. The default CI matrix (6 jobs) provides sufficient coverage.
+This label is a **pure merge gate** - it signals that a PR is approved for merge but does not trigger additional CI runs. The default CI matrix provides sufficient coverage.
 
 **When to add the label:**
 - All CI checks have passed
@@ -690,7 +690,7 @@ Adding the label triggers the dedicated `.github/workflows/ci-full-matrix.yml`
 workflow. That workflow is a thin dispatcher: it fires only on the `labeled`
 event, confirms the label name is `full-matrix`, and then calls `ci.yml` via
 `workflow_call` with `full_matrix: true` and `all_os: true`. The main `ci.yml` no longer fires on
-label events itself, which keeps the per-push `CI` check from being duplicated
+label events itself, which keeps the per-PR `CI` check from being duplicated
 every time a label is added to a PR.
 
 ### Branch Protection Integration
@@ -716,19 +716,19 @@ The merge gate works alongside GitHub's approval requirement:
 | Check | Type | Purpose |
 |-------|------|---------|
 | Approvals | GitHub built-in | Ensures code review is complete |
-| CI checks | GitHub Actions | Tests code on bookend Python versions × all OSes |
+| CI checks | GitHub Actions | Tests the oldest and newest Python versions (Linux on both, Windows on the newest) |
 | Merge gate | Custom workflow | Explicit "ready" signal via label |
 
 **Recommended merge flow:**
 
 ```
-PR opened → CI runs (6 jobs) → Review/Approval → Add ready-to-merge label → Merge
+PR opened → CI runs → Review/Approval → Add ready-to-merge label → Merge
 ```
 
 **Optional full compatibility check:**
 
 ```
-PR opened → CI runs → Add full-matrix label → Full CI runs (3 jobs per supported version) → Review → Add ready-to-merge → Merge
+PR opened → CI runs → Add full-matrix label → Full CI runs (every supported version) → Review → Add ready-to-merge → Merge
 ```
 
 ## Property-Based Testing

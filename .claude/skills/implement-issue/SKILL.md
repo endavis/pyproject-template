@@ -313,7 +313,7 @@ name, the worktree root as an absolute path, and any issue-specific notes:
    unreadable, print `DELEGATION-ERROR:` and stop.
 3. Implement the plan (or the issue): create and edit files, follow existing patterns, and write
    tests — this is mandatory whenever there is code to test, with no exceptions for "small" changes.
-   All new code is type-annotated for mypy strict mode. Start from the plan's locations: read the
+   All new code is fully type-annotated, as `[tool.mypy]` requires. Start from the plan's locations: read the
    named symbols and ranges, not whole files. If the plan's base commit differs from `HEAD`, treat
    the ranges as hints only. Explore beyond the plan's pointers only when one is wrong or missing.
    Before writing an exact-value assertion, check it against the `portable-tests` rule.

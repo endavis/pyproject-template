@@ -156,7 +156,7 @@ See [Template Management](manage.md) for full documentation on the management sc
 
 ### 8) Tasks and CI
 - Local tasks: `doit code_check` runs format (ruff), lint, mypy, tests.
-- Workflows: `ci.yml` runs checks; `release.yml` triggers on stable `v*` tags; `testpypi.yml` triggers on prerelease `v*-<pre>` tags.
+- Workflows: `ci.yml` runs checks; `release.yml` triggers on stable `vX.Y.Z` tags; `testpypi.yml` triggers on PEP 440 prerelease tags such as `v0.1.0a0`, `v0.1.0b1`, `v0.1.0rc0` and `v0.1.0.dev2`.
 
 ### 9) Docs & Badges
 - Check `README.md`: Restore your project description, but keep the new badges (links were updated by `configure.py`).

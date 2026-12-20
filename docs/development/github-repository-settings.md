@@ -192,7 +192,7 @@ each workflow, its trigger, and required permissions.
 
 | Workflow | File | Trigger | Permissions |
 | :--- | :--- | :--- | :--- |
-| **CI** | `ci.yml` | PR to `main` (opened, synchronize, reopened), `workflow_dispatch`, `workflow_call` | `contents: read`, `id-token: write` |
+| **CI** | `ci.yml` | PR to `main` (opened, synchronize, reopened), `workflow_dispatch`, `workflow_call` | `contents: read` (per job: `id-token: write` on the coverage job) |
 | **CI (full matrix)** | `ci-full-matrix.yml` | PR to `main` (labeled with `full-matrix`) -- dispatches `ci.yml` with `full_matrix: true` | `contents: read`, `id-token: write` |
 | **CodeQL** | `codeql.yml` | Push to `main`, PR to `main`, Scheduled (Monday 04:27 UTC) | `contents: read`, `security-events: write`, `actions: read` |
 | **Merge Gate** | `merge-gate.yml` | PR to `main` (opened, labeled, unlabeled, synchronize, reopened) | `contents: read` |
@@ -200,14 +200,14 @@ each workflow, its trigger, and required permissions.
 | **Breaking Change Detection** | `breaking-change-detection.yml` | PR (opened, synchronize, edited) | `contents: read`, `issues: write`, `pull-requests: write` |
 | **Benchmark** | `benchmark.yml` | Push to `main`, PR to `main`, `workflow_dispatch` | `contents: read` (per job: `contents: write` on `store`) |
 | **Mutation Testing** | `mutation.yml` | Scheduled (Sunday midnight UTC), `workflow_dispatch` | `contents: read` (per job: `issues: write` on `report`) |
-| **Release** | `release.yml` | Tag push (`v*.*.*`), `workflow_dispatch` (fails unless run for a `vX.Y.Z` tag) | `contents: read`, `id-token: write` (per job: `contents: write`) |
-| **TestPyPI** | `testpypi.yml` | Tag push (`v*-*`), `workflow_dispatch` | `contents: read`, `id-token: write` |
+| **Release** | `release.yml` | Tag push (`vX.Y.Z`), `workflow_dispatch` (fails unless run for a `vX.Y.Z` tag) | `contents: read`, `id-token: write` (per job: `contents: write`) |
+| **TestPyPI** | `testpypi.yml` | Tag push (PEP 440 prerelease tags: `v*a[0-9]*`, `v*b[0-9]*`, `v*rc[0-9]*`, `v*.dev[0-9]*`), `workflow_dispatch` | `contents: read`, `id-token: write` |
 
 ### Key workflow details
 
 - **CI** uses a matrix strategy with Python versions from
-  `.github/python-versions.json`; only the bookend versions are tested on
-  every push. Adding the `full-matrix` label to a PR triggers the dedicated
+  `.github/python-versions.json`; only the oldest and newest versions are tested on
+  every PR (Linux for both, plus Windows on the newest). Adding the `full-matrix` label to a PR triggers the dedicated
   `CI (full matrix)` workflow, which calls `ci.yml` with
   `full_matrix: true` and `all_os: true` to test every supported version on every OS.
 - **Merge Gate** requires the `ready-to-merge` label on a PR before the
@@ -235,7 +235,7 @@ each `(workflow, env)` pair the publish flow uses:
 
 | # | Host | Workflow | Environment | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | TestPyPI | `testpypi.yml` | `testpypi` | Pre-release uploads (`v*-*` tags) |
+| 1 | TestPyPI | `testpypi.yml` | `testpypi` | Pre-release uploads (PEP 440 prerelease tags such as `v0.1.0a0`) |
 | 2 | TestPyPI | `release.yml` | `testpypi` | Production-release canary (before PyPI) |
 | 3 | PyPI | `release.yml` | `pypi` | Production-release publish |
 

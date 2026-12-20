@@ -325,7 +325,8 @@ succeed:
 
 The environments are created empty — no protection rules, reviewers, or
 tag patterns are applied. The release workflows already restrict
-publishing on the Git-tag level (only `v*` tags trigger them), so layered
+publishing on the Git-tag level (`release.yml` runs for `vX.Y.Z` tags, `testpypi.yml` for PEP 440
+prerelease tags), so layered
 tag-pattern protection on the environment itself is a reasonable future
 enhancement but not a blocker for publishing.
 
@@ -814,9 +815,8 @@ The template includes pre-commit hooks that run on every commit:
 # .pre-commit-config.yaml
 hooks:
   - ruff-format: Auto-format Python code
-  - ruff-check: Lint and auto-fix issues
-  - mypy: Type checking (strict mode)
-  - tests: Run test suite
+  - ruff: Lint and auto-fix issues
+  - mypy: Type checking (runs `doit code_type_check`)
   - check-branch-name: Enforce branch naming convention
 ```
 

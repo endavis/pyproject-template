@@ -122,7 +122,7 @@ Settings-based enforcement in agent config files:
 - Works across AI tools that support the setting format
 - Requires no custom code
 
-**Example**: Codex CLI approval policy (`.codex/config.toml`):
+**Example**: Codex CLI environment policy (`.codex/config.toml`):
 
 ```toml
 approval_policy = "on-request"
@@ -139,8 +139,9 @@ include_only = [
 ]
 ```
 
-`approval_policy` gates untrusted commands, and `include_only` implicitly withholds any
-environment variable not on the list — including secrets the agent has no reason to read.
+`include_only` implicitly withholds any environment variable not on the list — including secrets
+the agent has no reason to read. `approval_policy = "on-request"` (also in that file) lets the model
+decide when to ask for approval; it is not a deny list and blocks nothing by pattern.
 
 ### 5. Agent-Specific Configuration (Last Resort)
 
@@ -149,15 +150,16 @@ When hooks aren't available for a particular agent, fall back to agent-specific 
 - Patterns may need different syntax per agent
 - Changes must be replicated across all agent configs
 
-**Example**: Codex CLI deny rules (`.codex/config.toml`):
+**Example**: Codex CLI command rules (`.codex/rules/gh.rules`):
 
-```toml
-[[approval_policy]]
-type = "command"
-pattern = "gh\\s+pr\\s+create"
-action = "deny"
-reason = "BLOCKED: Use 'doit pr_create' instead of 'gh pr create'. See AGENTS.md."
+```text
+prefix_rule(pattern=["gh", "pr", ["view", "diff", "checks", "list"]], decision="allow")
+prefix_rule(pattern=["gh", "issue", ["view", "list"]], decision="allow")
 ```
+
+These rules only **allow** read-only `gh` commands to run outside Codex's network-less sandbox. The
+repository has no Codex deny rules; Codex blocks dangerous commands through the shared hook wired in
+`.codex/config.toml` (see [AI Command Blocking](command-blocking.md)).
 
 ## Currently Enforced Processes
 
@@ -175,29 +177,29 @@ reason = "BLOCKED: Use 'doit pr_create' instead of 'gh pr create'. See AGENTS.md
 
 ### By AI Agent Enforcement (Claude, Copilot, Codex, Antigravity)
 
-These patterns are blocked across all AI agents. Claude and Copilot both use the shared hook at `tools/hooks/ai/block-dangerous-commands.py` (wired via `.claude/settings.json` and `.github/hooks/copilot-hooks.json` respectively). Codex uses the shared hook through `.codex/config.toml`, and the approval policies in that same file remain a secondary defense layer. Antigravity uses the shared hook through `.agents/hooks.json`, blocking via a stdout `{"decision":"deny"}` contract that holds even under `--dangerously-skip-permissions`.
+These patterns are blocked across all AI agents. Claude and Copilot both use the shared hook at `tools/hooks/ai/block-dangerous-commands.py` (wired via `.claude/settings.json` and `.github/hooks/copilot-hooks.json` respectively). Codex uses the shared hook through `.codex/config.toml`; that file has no deny rules, so the hook is the only Codex block. Antigravity uses the shared hook through `.agents/hooks.json`, blocking via a stdout `{"decision":"deny"}` contract that holds even under `--dangerously-skip-permissions`.
 
 | Pattern | Command | Claude | Copilot | Codex | Antigravity |
 |---------|---------|--------|---------|-------|-------------|
-| `--admin` flag | `gh pr merge --admin` | Hook | Hook | Hook + Config | Hook |
-| `--no-verify` flag | `git commit --no-verify`, `git push --no-verify` | Hook | Hook | Hook + Config | Hook |
-| `--hard` flag | `git reset --hard` | Hook | Hook | Hook + Config | Hook |
-| `rm -rf /` or `rm -rf ~` | Any shell | Hook | Hook | Hook + Config | Hook |
+| `--admin` flag | `gh pr merge --admin` | Hook | Hook | Hook | Hook |
+| `--no-verify` flag | `git commit --no-verify`, `git push --no-verify` | Hook | Hook | Hook | Hook |
+| `--hard` flag | `git reset --hard` | Hook | Hook | Hook | Hook |
+| `rm -rf /` or `rm -rf ~` | Any shell | Hook | Hook | Hook | Hook |
 | Recursive forced `rm` of `/`, the home directory or `.git` | Any shell | Hook | Hook | Hook | Hook |
 | `git clean -f`, `git stash clear` | Any shell | Hook | Hook | Hook | Hook |
 | `git commit -n`, `SKIP=<hook>` before `git commit` or `git push` | Any shell | Hook | Hook | Hook | Hook |
 | `gh api -X PUT .../pulls/<n>/merge` | Any shell | Hook | Hook | Hook | Hook |
-| `sudo rm` | Any shell | Hook | Hook | Hook + Config | Hook |
-| Force push to protected branch | `git push --force origin main` | Hook | Hook | Hook + Config | Hook |
+| `sudo rm` | Any shell | Hook | Hook | Hook | Hook |
+| Force push to protected branch | `git push --force origin main` | Hook | Hook | Hook | Hook |
 | Delete protected branch | `git push origin --delete main`, `git branch -D main` | Hook | Hook | Hook | Hook |
 | Merge commit on protected branch | `git merge` (without `--ff-only`) on `main` | Hook | Hook | Hook | Hook |
-| `gh pr create` | Use `doit pr_create` instead | Hook | Hook | Hook + Config | Hook |
-| `gh issue create` | Use `doit issue_create` instead | Hook | Hook | Hook + Config | Hook |
-| `uv add` | User runs manually | Hook | Hook | Hook + Config | Hook |
-| `doit release_create*` | User runs manually | Hook | Hook | Hook + Config | Hook |
+| `gh pr create` | Use `doit pr_create` instead | Hook | Hook | Hook | Hook |
+| `gh issue create` | Use `doit issue_create` instead | Hook | Hook | Hook | Hook |
+| `uv add` | User runs manually | Hook | Hook | Hook | Hook |
+| `doit release_create*` | User runs manually | Hook | Hook | Hook | Hook |
 | Release publishing: version-tag push, `gh release create`, release workflow run, `cz bump`, `uv publish`, `twine upload`, `doit package_publish`, `doit release_bump` | User runs manually | Hook | Hook | Hook | Hook |
 
-> **Note**: "Hook" = `block-dangerous-commands.py` through each agent's hook wiring. For Codex, "Config" refers to the additional approval-policy rules in `.codex/config.toml`.
+> **Note**: "Hook" = `block-dangerous-commands.py` through each agent's hook wiring.
 
 ### By Pre-commit Hooks (All Developers and Agents)
 
@@ -230,8 +232,7 @@ These patterns are blocked across all AI agents. Claude and Copilot both use the
 
 | Rule | Setting | Agent |
 |------|---------|-------|
-| Deny dangerous patterns | `.codex/config.toml` approval_policy | Codex |
-| Block dangerous env vars | `.codex/config.toml` shell_env_policy | Codex |
+| Withhold environment variables not on the allow list | `.codex/config.toml` `[shell_environment_policy]` | Codex |
 
 ## Selecting an Enforcement Method
 

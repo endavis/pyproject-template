@@ -28,7 +28,7 @@ __PROJECT_NAME__ is a modern Python project template with comprehensive tooling 
 
 - ✅ **Modern Build System**: Uses `uv` for fast dependency management
 - ✅ **Comprehensive Testing**: pytest with parallel execution (pytest-xdist)
-- ✅ **Type Safety**: mypy with strict type checking in pre-commit hooks
+- ✅ **Type Safety**: mypy in the pre-commit hooks, requiring annotations on every function (see `[tool.mypy]` in `pyproject.toml`)
 - ✅ **Code Quality**: ruff for linting and formatting
 - ✅ **Security Scanning**: bandit for security analysis
 - ✅ **Spell Checking**: codespell for typo prevention

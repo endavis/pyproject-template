@@ -175,7 +175,7 @@ Features:
 The project includes pre-commit hooks that run automatically before each commit:
 
 - **ruff** - Code formatting and linting (auto-fixes issues)
-- **mypy** - Type checking (strict mode)
+- **mypy** - Type checking (options in `[tool.mypy]`)
 - **bandit** - Security vulnerability scanning
 - **codespell** - Spell checking
 - **trailing-whitespace** - Remove trailing whitespace
@@ -506,7 +506,7 @@ def task_generate_client():
 
 ### Example: Complete Custom Task
 
-Here's a complete example combining several patterns:
+Here's a complete example combining several patterns. It is a sample task named `run_app`; the template's own `benchmark_run` takes no options:
 
 ```python
 import os
@@ -518,8 +518,8 @@ from doit.tools import title_with_actions
 
 console = Console()
 
-def task_benchmark_run():
-    """Run performance benchmarks and generate report."""
+def task_run_app():
+    """Run one benchmark suite and generate a report."""
 
     def run_benchmarks(suite="all"):
         console.print(f"[cyan]Running benchmark suite: {suite}[/cyan]")
@@ -569,8 +569,8 @@ def task_benchmark_run():
 
 Usage:
 ```bash
-doit benchmark_run                  # Run all benchmarks
-doit benchmark_run --suite api      # Run API benchmarks only
+doit run_app                # Run the default suite ("all")
+doit run_app --suite api    # Run the "api" suite only
 doit list                       # See the task description
 ```
 
