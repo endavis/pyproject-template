@@ -143,6 +143,8 @@ python tools/pyproject_template/manage.py check
    - **Modified**: Files that exist in both but differ
    - **Missing**: Files in template but not in your project
    - **Extra**: Files in your project but not in template
+   - **Removed upstream**: Files the template deleted or renamed since your last sync that your
+     project still has (reported only; nothing is deleted)
 4. **Generates a diff** for each modified file
 5. **Cleans up** temporary files
 
@@ -195,6 +197,9 @@ Your project-specific files (not in template):
   - src/mypackage/custom_module.py
   - tests/test_custom.py
 
+Removed or renamed in the template since your last sync (1 files):
+  - old/helper.py (removed; same as the template's old version)
+
 Would you like to see diffs for modified files? [y/N]
 ```
 
@@ -207,6 +212,7 @@ Would you like to see diffs for modified files? [y/N]
 | **Modified** | File exists in both but content differs | Review diff, merge selectively |
 | **Missing** | New file in template you don't have | Consider adding if useful |
 | **Extra** | Your project-specific files | Keep as-is (expected) |
+| **Removed upstream** | The template deleted or renamed it since your last sync | List under the plan for the repo admin to decide; never delete on your own |
 
 ### Files to Usually Update
 

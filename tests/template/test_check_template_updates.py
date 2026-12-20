@@ -1110,3 +1110,400 @@ class TestSetupExclusions:
 
         assert diff == []
         assert sorted(excluded) == sorted(self.ALL_FOUR)
+
+
+OLD_SHA = "a" * 40
+NEW_SHA = "b" * 40
+
+
+def _blob_sha(content: bytes) -> str:
+    """Git blob sha of *content*, computed independently of the code under test."""
+    import hashlib
+
+    return hashlib.sha1(b"blob %d\0" % len(content) + content, usedforsecurity=False).hexdigest()
+
+
+def _api_response(files: object, status: str = "ahead") -> mock.MagicMock:
+    import json
+
+    response = mock.MagicMock()
+    response.read.return_value = json.dumps({"status": status, "files": files}).encode()
+    response.__enter__.return_value = response
+    return response
+
+
+def _write(root: Path, rel: str, content: str) -> None:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+class TestFindRemovedFiles:
+    """Files the template deleted or renamed since the recorded sync (#1453)."""
+
+    @pytest.fixture(autouse=True)
+    def _no_token(self) -> Iterator[None]:
+        with mock.patch.object(SCRIPT_UTILS, "github_token", return_value=None):
+            yield
+
+    @pytest.fixture
+    def project(self, tmp_path: Path) -> Path:
+        p = tmp_path / "project"
+        (p / "tmp").mkdir(parents=True)
+        return p
+
+    @pytest.fixture
+    def template_dir(self, tmp_path: Path) -> Path:
+        t = tmp_path / "new-template"
+        t.mkdir()
+        return t
+
+    def _find(
+        self,
+        project: Path,
+        template_dir: Path,
+        api: object,
+        excludes: list[str] | None = None,
+    ) -> tuple[list[ctu.RemovedFile], str | None]:
+        with mock.patch.object(ctu.urllib.request, "urlopen", return_value=api):
+            return ctu.find_removed_files(
+                project, OLD_SHA, NEW_SHA, template_dir, project / "tmp", excludes or []
+            )
+
+    def test_unmodified_and_modified_removed_files(self, project: Path, template_dir: Path) -> None:
+        _write(project, "old/same.txt", "same")
+        _write(project, "old/edited.txt", "edited locally")
+        api = _api_response(
+            [
+                {"status": "removed", "filename": "old/same.txt", "sha": _blob_sha(b"same")},
+                {"status": "removed", "filename": "old/edited.txt", "sha": _blob_sha(b"orig")},
+            ]
+        )
+        removed, note = self._find(project, template_dir, api)
+
+        assert note is None
+        assert {(r.old_path, r.state) for r in removed} == {
+            ("old/edited.txt", "modified"),
+            ("old/same.txt", "unmodified"),
+        }
+
+    def test_renamed_entries(self, project: Path, template_dir: Path) -> None:
+        _write(project, "old/a.txt", "aaa")
+        _write(project, "old/b.txt", "bbb")
+        api = _api_response(
+            [
+                {
+                    "status": "renamed",
+                    "previous_filename": "old/a.txt",
+                    "filename": "new/a.txt",
+                    "changes": 0,
+                    "sha": _blob_sha(b"aaa"),
+                },
+                {
+                    "status": "renamed",
+                    "previous_filename": "old/b.txt",
+                    "filename": "new/b.txt",
+                    "changes": 4,
+                    "sha": _blob_sha(b"bbb-edited"),
+                },
+            ]
+        )
+        removed, _ = self._find(project, template_dir, api)
+
+        by_old = {r.old_path: r for r in removed}
+        assert by_old["old/a.txt"].new_path == "new/a.txt"
+        assert by_old["old/a.txt"].state == "unmodified"
+        assert by_old["old/b.txt"].new_path == "new/b.txt"
+        assert by_old["old/b.txt"].state == "unknown"
+
+    def test_files_the_project_lacks_or_excludes_are_not_reported(
+        self, project: Path, template_dir: Path
+    ) -> None:
+        _write(project, "kept/excluded.txt", "x")
+        _write(project, "tmp/cache.txt", "x")
+        api = _api_response(
+            [
+                {"status": "removed", "filename": "never/had.txt", "sha": "1" * 40},
+                {"status": "removed", "filename": "kept/excluded.txt", "sha": "2" * 40},
+                {"status": "removed", "filename": "tmp/cache.txt", "sha": "3" * 40},
+                {"status": "added", "filename": "only/added.txt", "sha": "4" * 40},
+            ]
+        )
+        removed, _ = self._find(project, template_dir, api, excludes=["kept/*"])
+
+        assert removed == []
+
+    def test_a_suite_only_exclude_does_not_hide_a_file_the_project_has(
+        self, project: Path, template_dir: Path
+    ) -> None:
+        rel = "tools/pyproject_template/setup_repo.py"
+        _write(project, rel, "stale")
+        api = _api_response([{"status": "removed", "filename": rel, "sha": "1" * 40}])
+
+        removed, _ = self._find(project, template_dir, api, excludes=[rel])
+
+        assert [r.old_path for r in removed] == [rel]
+
+    def test_template_owned_test_the_project_lacks_is_not_reported(
+        self, project: Path, template_dir: Path
+    ) -> None:
+        rel = TEMPLATE_OWNED_TEST_FILES[0]
+        api = _api_response([{"status": "removed", "filename": rel, "sha": "1" * 40}])
+
+        assert self._find(project, template_dir, api)[0] == []
+
+    def test_package_name_maps_to_the_project_package(
+        self, project: Path, template_dir: Path
+    ) -> None:
+        _write(project, "src/mypkg/x.py", "x")
+        api = _api_response(
+            [{"status": "removed", "filename": "src/package_name/x.py", "sha": _blob_sha(b"x")}]
+        )
+        removed, _ = self._find(project, template_dir, api)
+
+        assert len(removed) == 1
+        assert removed[0].project_path == "src/mypkg/x.py"
+        assert removed[0].old_path == "src/package_name/x.py"
+        assert removed[0].state == "unmodified"
+
+    @pytest.mark.parametrize("status", ["behind", "diverged"])
+    def test_api_status_other_than_ahead_is_not_trusted(self, status: str) -> None:
+        with (
+            mock.patch.object(
+                ctu.urllib.request, "urlopen", return_value=_api_response([], status)
+            ),
+            pytest.raises(ctu.RemovedFilesUnavailableError) as raised,
+        ):
+            ctu.removed_from_compare_api(OLD_SHA, NEW_SHA)
+        assert raised.value.older is (status == "behind")
+
+    def test_behind_prints_a_note_and_no_section(self, project: Path, template_dir: Path) -> None:
+        _write(project, "old/x.txt", "x")
+        removed, note = self._find(project, template_dir, _api_response([], "behind"))
+
+        assert removed == []
+        assert note is not None
+        assert "behind" in note
+
+    def test_300_files_is_rejected_and_the_archive_is_used(
+        self, project: Path, template_dir: Path, tmp_path: Path
+    ) -> None:
+        old_root = tmp_path / "old-template"
+        _write(old_root, "gone.txt", "gone")
+        _write(old_root, "moved/old.txt", "moved content")
+        _write(old_root, "kept.txt", "kept")
+        _write(template_dir, "kept.txt", "kept")
+        _write(template_dir, "moved/new.txt", "moved content")
+        _write(project, "gone.txt", "gone")
+        _write(project, "moved/old.txt", "moved content edited")
+        files = [{"status": "added", "filename": f"f{i}.txt", "sha": "0" * 40} for i in range(300)]
+
+        with (
+            mock.patch.object(ctu.urllib.request, "urlopen", return_value=_api_response(files)),
+            mock.patch.object(ctu, "download_template", return_value=old_root) as download,
+        ):
+            removed, note = ctu.find_removed_files(
+                project, OLD_SHA, NEW_SHA, template_dir, project / "tmp", []
+            )
+
+        assert note is None
+        download.assert_called_once()
+        by_old = {r.old_path: r for r in removed}
+        assert by_old["gone.txt"].state == "unmodified"
+        assert by_old["gone.txt"].new_path is None
+        assert by_old["moved/old.txt"].new_path == "moved/new.txt"
+        assert by_old["moved/old.txt"].state == "modified"
+        assert not (project / "tmp" / f"removed-check-{OLD_SHA[:7]}").exists()
+
+    def test_archive_and_api_agree_on_the_same_trees(
+        self, project: Path, template_dir: Path, tmp_path: Path
+    ) -> None:
+        old_root = tmp_path / "old-template"
+        _write(old_root, "gone.txt", "gone")
+        _write(old_root, "moved/old.txt", "moved content")
+        _write(template_dir, "moved/new.txt", "moved content")
+        _write(project, "gone.txt", "gone")
+        _write(project, "moved/old.txt", "moved content")
+        api = _api_response(
+            [
+                {"status": "removed", "filename": "gone.txt", "sha": _blob_sha(b"gone")},
+                {
+                    "status": "renamed",
+                    "previous_filename": "moved/old.txt",
+                    "filename": "moved/new.txt",
+                    "changes": 0,
+                    "sha": _blob_sha(b"moved content"),
+                },
+            ]
+        )
+        via_api, _ = self._find(project, template_dir, api)
+        via_archive = ctu.removed_from_archives(old_root, template_dir)
+
+        assert {(c.old_path, c.new_path, c.old_blob) for c in via_archive} == {
+            (r.old_path, r.new_path, _blob_sha((project / r.project_path).read_bytes()))
+            for r in via_api
+        }
+
+    def test_ambiguous_or_empty_renames_are_reported_as_removed(self, tmp_path: Path) -> None:
+        old_root, new_root = tmp_path / "o", tmp_path / "n"
+        _write(old_root, "a.txt", "same")
+        _write(old_root, "b.txt", "same")
+        _write(old_root, "empty1", "")
+        _write(new_root, "c.txt", "same")
+        _write(new_root, "empty2", "")
+
+        found = {c.old_path: c.new_path for c in ctu.removed_from_archives(old_root, new_root)}
+
+        assert found == {"a.txt": None, "b.txt": None, "empty1": None}
+
+    def test_api_error_and_failed_download_gives_a_note(
+        self, project: Path, template_dir: Path
+    ) -> None:
+        with (
+            mock.patch.object(ctu.urllib.request, "urlopen", side_effect=OSError("offline")),
+            mock.patch.object(ctu, "download_template", side_effect=SystemExit(1)),
+        ):
+            removed, note = ctu.find_removed_files(
+                project, OLD_SHA, NEW_SHA, template_dir, project / "tmp", []
+            )
+
+        assert removed == []
+        assert note is not None
+        assert "drift check itself completed" in note
+        assert not (project / "tmp" / f"removed-check-{OLD_SHA[:7]}").exists()
+
+    @pytest.mark.parametrize(
+        ("since", "new", "expect_note"),
+        [
+            (None, NEW_SHA, True),
+            ("not-a-sha", NEW_SHA, True),
+            (OLD_SHA, None, True),
+            (OLD_SHA, "main", True),
+            (OLD_SHA, OLD_SHA.upper(), False),
+        ],
+    )
+    def test_unusable_commits_never_touch_the_network(
+        self,
+        project: Path,
+        template_dir: Path,
+        since: str | None,
+        new: str | None,
+        expect_note: bool,
+    ) -> None:
+        with mock.patch.object(ctu.urllib.request, "urlopen") as opener:
+            removed, note = ctu.find_removed_files(
+                project, since, new, template_dir, project / "tmp", []
+            )
+
+        opener.assert_not_called()
+        assert removed == []
+        assert (note is not None) is expect_note
+
+
+class TestRemovedFilesInRunCheckUpdates:
+    @pytest.fixture(autouse=True)
+    def _no_token(self) -> Iterator[None]:
+        with mock.patch.object(SCRIPT_UTILS, "github_token", return_value=None):
+            yield
+
+    @pytest.fixture
+    def project(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        p = tmp_path / "project"
+        p.mkdir()
+        monkeypatch.chdir(p)
+        return p
+
+    @staticmethod
+    def _template(project: Path) -> Path:
+        t = project / "tmp" / "extracted" / f"pyproject-template-{NEW_SHA}"
+        t.mkdir(parents=True)
+        return t
+
+    def test_section_prints_and_no_perfect_match_claim(
+        self, project: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        template_root = self._template(project)
+        _write(project, "old/x.txt", "x")
+        api = _api_response([{"status": "removed", "filename": "old/x.txt", "sha": "1" * 40}])
+
+        with (
+            mock.patch.object(ctu, "download_template", lambda _t, _r: template_root),
+            mock.patch.object(ctu.urllib.request, "urlopen", return_value=api),
+        ):
+            code = ctu.run_check_updates(
+                skip_changelog=True, keep_template=True, since_commit=OLD_SHA
+            )
+
+        out = capsys.readouterr().out
+        assert code == 0
+        assert "Removed or renamed in the template" in out
+        assert "old/x.txt" in out
+        assert "matches the template perfectly" not in out
+        assert template_root.is_dir()
+
+    def test_without_a_recorded_commit_a_note_is_printed(
+        self, project: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        template_root = self._template(project)
+        with (
+            mock.patch.object(ctu, "download_template", lambda _t, _r: template_root),
+            mock.patch.object(ctu.urllib.request, "urlopen") as opener,
+        ):
+            assert ctu.run_check_updates(skip_changelog=True, keep_template=True) == 0
+
+        opener.assert_not_called()
+        out = capsys.readouterr().out
+        assert "No recorded sync commit" in out
+        assert "matches the template perfectly" in out
+
+    def test_the_archive_fallback_leaves_the_reviewed_extract_alone(
+        self, project: Path, tmp_path: Path
+    ) -> None:
+        template_root = self._template(project)
+        marker = template_root / "marker.txt"
+        marker.write_text("reviewed", encoding="utf-8")
+        old_root = tmp_path / "old"
+        _write(old_root, "gone.txt", "g")
+
+        with (
+            mock.patch.object(
+                ctu,
+                "download_template",
+                lambda _t, ref: old_root if ref == OLD_SHA else template_root,
+            ),
+            mock.patch.object(ctu.urllib.request, "urlopen", side_effect=OSError("down")),
+        ):
+            ctu.run_check_updates(skip_changelog=True, keep_template=True, since_commit=OLD_SHA)
+
+        assert marker.read_text(encoding="utf-8") == "reviewed"
+        assert not (project / "tmp" / f"removed-check-{OLD_SHA[:7]}").exists()
+
+    def test_action_check_updates_forwards_since_commit(self) -> None:
+        manage = importlib.import_module("tools.pyproject_template.manage")
+        seen: dict[str, object] = {}
+
+        def _capture(**kwargs: object) -> int:
+            seen.update(kwargs)
+            return 0
+
+        manager = mock.MagicMock()
+        manager.template_state.commit = OLD_SHA
+        with (
+            mock.patch.object(manage, "run_check_updates", _capture),
+            mock.patch.object(manage, "get_template_commit", lambda _ref: None),
+        ):
+            manage.action_check_updates(manager, dry_run=True)
+        assert seen.get("since_commit") == OLD_SHA
+
+
+class TestCompareFilesShapeUnchanged:
+    def test_returns_two_sorted_path_lists(self, tmp_path: Path) -> None:
+        project, template = tmp_path / "p", tmp_path / "t"
+        project.mkdir()
+        _write(template, "b.txt", "1")
+        _write(template, "a.txt", "1")
+
+        different, excluded = compare_files(project, template, [])
+
+        assert different == [Path("a.txt"), Path("b.txt")]
+        assert excluded == []

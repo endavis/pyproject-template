@@ -131,6 +131,7 @@ Sort every reported file into adopt / skip / merge by hand.
 | **Modified** | Exists in both, content differs | Review the diff; merge selectively |
 | **Missing** | New upstream file | Adopt if it applies to this project |
 | **Extra** | Project-specific | Keep as-is; never delete |
+| **Removed upstream** | The template deleted or renamed it since the recorded sync commit, and the project still has it | List under **Remove (admin decides)** in the Step 6 plan; never delete it yourself. Record a file you keep under **Skip** |
 
 Order the work so configuration lands before the code that depends on it: `pyproject.toml` tool
 sections and dev-dependencies, then `.github/workflows/`, then `tools/doit/` and `tools/hooks/`,
@@ -207,6 +208,8 @@ Include, in this order:
   `https://github.com/endavis/pyproject-template/compare/<old>...<new>`.
 - **Adopt** — every file, grouped by area, one line each on what the change does and why it applies
   here.
+- **Remove (admin decides)** — each file the check reported as removed or renamed upstream, with
+  whether it matches the template's old version. Never deleted before the admin approves.
 - **Skip** — every file and the reason. This list is the one that hides mistakes; make it explicit,
   not a count.
 - **Merge by hand** — files with local customizations that need line-level judgment, and what the
@@ -300,6 +303,8 @@ Syncs the following template improvements:
   `cleanup --setup` or `--all`, which adds only their missing entries and keeps every line you wrote. That
   separation is deliberate; keep it.
 - Do not delete files merely because the template lacks them. **Extra** is the expected category for
-  everything this project actually does.
+  everything this project actually does. The check does name files the template deleted or renamed
+  (**Removed upstream**), but only reports them, and only until the next sync; removal is proposed
+  in the plan, never done on your own.
 - Write scratch files to `tmp/agents/<agent>/` with the issue number in the name, and delete them
   when the task is done.

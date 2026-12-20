@@ -439,6 +439,7 @@ def action_check_updates(
         keep_template=True,  # Keep template so user can run diff commands
         dry_run=dry_run,
         show_excluded=show_excluded,
+        since_commit=manager.template_state.commit,
     )
     if result != 0:
         # Nothing was downloaded -- most often the ref could not be pinned to a
