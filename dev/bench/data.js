@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797799448563,
+  "lastUpdate": 1797800217320,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31506,6 +31506,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2450200032870001e-7",
             "extra": "mean: 1.613817849619927 usec\nrounds: 64091"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "88024e32b78beb435cdc1d00cea8ca359450edc0",
+          "message": "refactor: move the command hook's persistence guard into parts (merges PR #1500, addresses #1489)\n\n* refactor: move the command hook's persistence guard into parts\n\nThe patch-file readers, the write-target readers and the three\nenvironment-variable persistence checks move from\nblock-dangerous-commands.py into patch_files.py, write_targets.py and\npersistence.py. The code is moved, not changed. The entry file passes\nwhether the example file was modified, and its patch read limit, as\narguments, so a test that patches the entry file still reaches the rule.\n\nNew tests call the persistence checks directly, and the protected-file\ntable in command-blocking.md is checked against the code; it now names\n.gemini as a settings directory, as the code does. The per-file line\nlimit goes down from 2400 to 1000.\n\nAddresses #1489\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* test: write the patch file with LF endings in the read-limit tests\n\nOn Windows the file was written with CRLF endings and read back shorter\nthan its size on disk, so the limit the tests set did not apply.\n\nAddresses #1489\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:56:11Z",
+          "tree_id": "7832a23ab85faa46376e2bbd00fab75928150814",
+          "url": "https://github.com/endavis/pyproject-template/commit/88024e32b78beb435cdc1d00cea8ca359450edc0"
+        },
+        "date": 1797800215311,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7718080.280656032,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3837370881366495e-8",
+            "extra": "mean: 129.56589768913372 nsec\nrounds: 79599"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7455965.39930408,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3571208604604431e-8",
+            "extra": "mean: 134.12079408165403 nsec\nrounds: 78229"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4734182.847670397,
+            "unit": "iter/sec",
+            "range": "stddev: 1.968491329544429e-8",
+            "extra": "mean: 211.22969521383848 nsec\nrounds: 50232"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2045442.416491083,
+            "unit": "iter/sec",
+            "range": "stddev: 6.542287479016794e-8",
+            "extra": "mean: 488.8917878780869 nsec\nrounds: 189394"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 457909.79857918003,
+            "unit": "iter/sec",
+            "range": "stddev: 2.4311083671638047e-7",
+            "extra": "mean: 2.1838362120724173 usec\nrounds: 47081"
           }
         ]
       }
