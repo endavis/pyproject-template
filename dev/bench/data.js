@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797778894188,
+  "lastUpdate": 1797779259917,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30739,6 +30739,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2524848998937348e-7",
             "extra": "mean: 1.2069871919173463 usec\nrounds: 85852"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dc649e7afe935517c63c3ed65d3eb7d60d6d0c04",
+          "message": "fix: report skills that agent_skills_sync does not know about (merges PR #1483, addresses #1471)\n\nA skill in SHARED_SKILLS without a source file ended in a traceback. The task\nnow names it, says what to change, and writes nothing. It also notes\ndirectories in .claude/skills/ that it does not manage.\n\nAddresses #1471\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T15:06:53Z",
+          "tree_id": "4ef414d0d638b5a16891e5d81f4fb5f317754ee9",
+          "url": "https://github.com/endavis/pyproject-template/commit/dc649e7afe935517c63c3ed65d3eb7d60d6d0c04"
+        },
+        "date": 1797779258134,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10214112.071515389,
+            "unit": "iter/sec",
+            "range": "stddev: 9.984081964419852e-9",
+            "extra": "mean: 97.90376226522427 nsec\nrounds: 109147"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10277891.75374113,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2922509907972473e-8",
+            "extra": "mean: 97.29621832570889 nsec\nrounds: 110303"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7185793.795038866,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3742684398535347e-8",
+            "extra": "mean: 139.16347010825842 nsec\nrounds: 78450"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2906864.030868604,
+            "unit": "iter/sec",
+            "range": "stddev: 5.930738939035365e-8",
+            "extra": "mean: 344.01333856031397 nsec\nrounds: 198808"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 625692.1183153661,
+            "unit": "iter/sec",
+            "range": "stddev: 2.337126131728253e-7",
+            "extra": "mean: 1.598230137039975 usec\nrounds: 70196"
           }
         ]
       }
