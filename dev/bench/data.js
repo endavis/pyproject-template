@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797800217320,
+  "lastUpdate": 1797800627481,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31565,6 +31565,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.4311083671638047e-7",
             "extra": "mean: 2.1838362120724173 usec\nrounds: 47081"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1e6f6e83b8848396cbf8f19ad597067003c51fa9",
+          "message": "feat: make the three-way report the default for manage.py check (merges PR #1501, addresses #1488)\n\nmanage.py check now groups the differences by who changed them, comparing\nthe template at the recorded commit, the template being checked and the\nproject. --no-three-way gives the plain report. run_check_updates keeps\nthree_way=False for Python callers.\n\nThe template-sync skill now follows the report's groups instead of sorting\nevery file by hand. The docs, the example output in updates.md and\nADR-9035 describe the new default.\n\nBREAKING CHANGE: manage.py check prints the three-way report by default.\nScripts or habits that read the plain report (Modified, Missing, Extra)\npass --no-three-way. A project with no recorded template commit still gets\nthe plain report, with the reason.\n\nAddresses #1488\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T21:03:05Z",
+          "tree_id": "111d8fe84f29b92610037799a40f060f7ec9bc9a",
+          "url": "https://github.com/endavis/pyproject-template/commit/1e6f6e83b8848396cbf8f19ad597067003c51fa9"
+        },
+        "date": 1797800625580,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 14773301.849247012,
+            "unit": "iter/sec",
+            "range": "stddev: 8.931505611452539e-9",
+            "extra": "mean: 67.68967494229933 nsec\nrounds: 148589"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15028178.406789226,
+            "unit": "iter/sec",
+            "range": "stddev: 2.841192501114674e-8",
+            "extra": "mean: 66.54166412798463 nsec\nrounds: 156250"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11033109.887152985,
+            "unit": "iter/sec",
+            "range": "stddev: 2.807066368110881e-8",
+            "extra": "mean: 90.63627664620704 nsec\nrounds: 111695"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3848372.7664501364,
+            "unit": "iter/sec",
+            "range": "stddev: 9.648551097566238e-8",
+            "extra": "mean: 259.85008747539604 nsec\nrounds: 41726"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 773724.4585197425,
+            "unit": "iter/sec",
+            "range": "stddev: 4.573395404139932e-7",
+            "extra": "mean: 1.2924497719939714 usec\nrounds: 82454"
           }
         ]
       }
