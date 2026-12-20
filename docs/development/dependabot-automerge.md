@@ -70,6 +70,9 @@ workflow reacts to the `labeled` event:
 - Removes the `ready-to-merge` label.
 - Posts a sticky comment recording the block.
 
+Each step checks first, so "auto-merge is not enabled" and "the label is not on the PR" are not
+failures. Any other `gh` error fails the step instead of being hidden.
+
 Both workflows share the same `<!-- dependabot-automerge:status -->` sticky
 comment marker, so toggling the block updates the existing comment instead of
 producing a thread of status messages.

@@ -465,6 +465,14 @@ form commitizen uses. A PR that passed on the old wording fails when griffe repo
 commit carries the footer. Fix it by adding the footer, as its own paragraph and in exactly that case, to a
 commit message.
 
+### Small CI and release workflow fixes
+
+**Who.** Any project that syncs `breaking-change-detection.yml`, `release.yml`, `testpypi.yml`, `ci.yml` or `dependabot-blocked-label.yml`.
+
+**What changed.** Breaking-change detection installs griffe from `uv.lock` (`uv sync --frozen --extra dev`, griffe comes with `mkdocstrings[python]`; dependabot's uv updates move it), fails the job with its own message when griffe crashes instead of reporting a breaking change, and on a fork PR writes the result to the job summary when it cannot comment. The publish action is pinned to a commit. The release SBOM lists the package and its runtime dependencies only. `ci.yml` lists a single supported Python once. The blocked-label workflow fails on a real `gh` error (#1459).
+
+**What to do.** If you removed `mkdocstrings` from the dev extra, add griffe to a dependency group so the lock holds it. Nothing else.
+
 ### The uv cache is uv's default, no longer `tmp/.uv_cache`
 
 `tools/doit/base.py` no longer sets `UV_CACHE_DIR`, so uv uses `~/.cache/uv` (or
