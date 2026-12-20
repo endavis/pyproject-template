@@ -309,6 +309,9 @@ def test_tests_are_collectable(project: Path) -> None:
     assert THIS_FILE not in output, f"{THIS_FILE} was collected in {project.name}"
 
 
+# ``setup`` and ``all`` are left out: ``test_shipped_doc_tests_after_cleanup.py`` runs the
+# same scanners in both, before and after the deletions are committed.
+@pytest.mark.parametrize("project", ["configured", "tests_package"], indirect=True)
 def test_shipped_doc_tests_pass(project: Path) -> None:
     """Every shipped doc scanner passes in the project."""
     scanners = _scanner_files(project)
