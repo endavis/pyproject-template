@@ -308,6 +308,10 @@ point, missing `py.typed`) fails the build step rather than reaching PyPI. See
 
 ## GitHub Environments & Trusted Publishing
 
+`release.yml` runs only for a tag named `vX.Y.Z`: its first job, `guard`, fails any other run, so a manual
+run from a branch cannot publish (#1442). To run a release again, start the workflow by hand with the tag
+as its ref; a second run for a tag that already has a GitHub release fails at `gh release create`.
+
 The release and TestPyPI publish workflows (`.github/workflows/release.yml`
 and `.github/workflows/testpypi.yml`) authenticate to PyPI and TestPyPI via
 **OpenID Connect trusted publishing**. That flow requires two GitHub

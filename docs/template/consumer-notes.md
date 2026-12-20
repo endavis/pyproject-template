@@ -355,6 +355,18 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### `release.yml` runs only for a `vX.Y.Z` tag
+
+**Who.** Any project that syncs `.github/workflows/release.yml`.
+
+**What changed.** A new first job, `guard`, fails unless the run is for a tag named exactly
+`vX.Y.Z`. Before, a manual run from a branch built and published that commit and created a GitHub
+release named after the branch (#1442). Every other job depends on the guard.
+
+**What to do.** Nothing for a tag push. To run a release again, start the workflow by hand and choose
+the tag as its ref. A branch is refused, even one named `v1.2.3`. A second run for a tag whose GitHub
+release exists fails at `gh release create`.
+
 ### The command hook blocks more destructive and hook-skipping commands
 
 **Who.** Any project that uses the AI command hook (`tools/hooks/ai/block-dangerous-commands.py`) and
