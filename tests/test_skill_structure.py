@@ -5,7 +5,10 @@ steps and registration, not about wording:
 
 - a command that a skill tells an agent to run is one that the command hook allows;
 - a `doit` command names a real task and real options;
-- "Step N" points at a step that exists;
+- steps are numbered in order, and "Step N" points at a step that exists;
+- a quoted section heading exists in a file that the same paragraph names;
+- a `[tool.…]` table that a skill names exists in `pyproject.toml`;
+- the description names what an agent works with when it needs the skill;
 - the skill is listed in the slash command reference.
 
 Links, anchors and paths are checked for all markdown files by `test_markdown_links.py`,
@@ -15,11 +18,20 @@ Links, anchors and paths are checked for all markdown files by `test_markdown_li
 from __future__ import annotations
 
 import re
+import tomllib
 from typing import TYPE_CHECKING
 
 import pytest
 from hook_loader import DANGEROUS_HOOK_PATH, load_hook
-from skill_doc import REPO_ROOT, code_spans, frontmatter, shell_lines, skill_path, skill_text
+from skill_doc import (
+    REPO_ROOT,
+    code_spans,
+    frontmatter,
+    prose,
+    shell_lines,
+    skill_path,
+    skill_text,
+)
 
 from tools.doit import discover_tasks
 from tools.doit.skills import SHARED_SKILLS
@@ -33,6 +45,31 @@ SLASH_COMMANDS = REPO_ROOT / "docs" / "development" / "ai" / "slash-commands.md"
 # hook too. In other skills inline code also names commands that only the user may run.
 WORKFLOW_SKILLS = ("create-pr", "implement-issue", "implement-issues", "merge-pr")
 
+# Words from the request or the tool output that calls for the skill. A host picks a skill by
+# its description, so a description without them never starts it.
+TRIGGERS: dict[str, tuple[str, ...]] = {
+    "add-dependency": ("package", "dependency", "uv add"),
+    "ci-triage": ("ci run fails", "slower", "ci_timings"),
+    "create-issue": ("file", "issue", "doit issue_create"),
+    "dead-code-triage": ("vulture", "doit code_check", "doit code_deadcode"),
+    "deprecate-api": ("deprecat", "warn", "remove"),
+    "mutation-triage": ("mutmut", "mutant", "coverage"),
+    "perf-change": ("performance", "benchmark", "cprofile"),
+    "property-tests": ("hypothesis", "property", "given"),
+    "python-version-bump": ("python version", "requires-python", "floor"),
+    "report-template-bug": ("report this upstream", "template"),
+    "security-triage": ("bandit", "pip-audit", "nosec"),
+    "template-migrate": ("migrate", "existing"),
+    "template-sync": ("upgrade", "sync", "template"),
+}
+
+# Tables that a skill names although this project does not have them.
+OTHER_TOOL_TABLES = {"tool.poetry"}  # template-migrate looks for it in the project it migrates
+
+_HEADING = re.compile(r"^(#+) (.+)$", re.MULTILINE)
+_QUOTED_HEADING = re.compile(r'"(#{2,} [^"]+)"')
+_MARKDOWN_FILE = re.compile(r"[\w./-]+\.md\b")
+_TOOL_TABLE = re.compile(r"\[(tool(?:\.[\w-]+)+)\]")
 _INLINE_COMMAND = re.compile(r"(?:git|gh|uv|doit|cd) ")
 _PLACEHOLDER = re.compile(r"<([^<>\n]*)>")
 _DOIT = re.compile(r"(?<![\w-])doit ([a-z]\w*)([^|;&]*)")
@@ -95,6 +132,57 @@ def _wrong_doit_commands(text: str) -> list[str]:
     return wrong
 
 
+def _steps_out_of_order(text: str) -> list[str]:
+    """Return the step headings that do not follow the step before them.
+
+    Numbering starts at 0 or 1, and may start again under a new parent heading.
+    """
+    wrong = []
+    previous: int | None = None
+    level = 0
+    restart = True
+    for hashes, title in _HEADING.findall(prose(text)):
+        match = re.match(r"Step (\d+)", title)
+        if match:
+            number = int(match[1])
+            if number != (None if previous is None else previous + 1) and not (
+                restart and number in {0, 1}
+            ):
+                wrong.append(f"{hashes} {title}")
+            previous, level, restart = number, len(hashes), False
+        elif len(hashes) < level:
+            restart = True
+    return wrong
+
+
+def _headings_not_found(text: str) -> list[str]:
+    """Return the quoted headings that no markdown file named in the same paragraph has."""
+    missing = []
+    for paragraph in re.split(r"\n\s*\n", text):
+        joined = re.sub(r"\s+", " ", paragraph)
+        headings = {
+            line.strip()
+            for name in _MARKDOWN_FILE.findall(joined)
+            if (REPO_ROOT / name).is_file()
+            for line in (REPO_ROOT / name).read_text(encoding="utf-8").splitlines()
+        }
+        missing += [h for h in _QUOTED_HEADING.findall(joined) if h not in headings]
+    return missing
+
+
+def _unknown_tables(text: str) -> list[str]:
+    """Return the `[tool.…]` tables in *text* that `pyproject.toml` does not have."""
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    unknown = []
+    for table in sorted(set(_TOOL_TABLE.findall(text)) - OTHER_TOOL_TABLES):
+        node: object = project
+        for key in table.split("."):
+            node = node.get(key) if isinstance(node, dict) else None
+        if node is None:
+            unknown.append(table)
+    return unknown
+
+
 @pytest.mark.parametrize("name", SHARED_SKILLS)
 def test_frontmatter_names_the_skill_and_describes_it(name: str) -> None:
     """Every host finds a skill by its name and picks it by its description."""
@@ -145,6 +233,28 @@ def test_step_references_point_at_a_step(name: str) -> None:
     assert set(re.findall(r"\bSteps? (\d+)", text)) <= steps
 
 
+@pytest.mark.parametrize("name", SHARED_SKILLS)
+def test_steps_are_numbered_in_order(name: str) -> None:
+    assert _steps_out_of_order(skill_text(name)) == []
+
+
+@pytest.mark.parametrize("name", SHARED_SKILLS)
+def test_quoted_headings_exist(name: str) -> None:
+    """`test_instruction_pointers.py` reads one line, so it misses a pointer that wraps."""
+    assert _headings_not_found(skill_text(name)) == []
+
+
+@pytest.mark.parametrize("name", SHARED_SKILLS)
+def test_named_tool_tables_exist(name: str) -> None:
+    assert _unknown_tables(skill_text(name)) == []
+
+
+@pytest.mark.parametrize("name", sorted(TRIGGERS))
+def test_description_names_what_calls_for_the_skill(name: str) -> None:
+    description = " ".join(str(frontmatter(skill_text(name))["description"]).lower().split())
+    assert [word for word in TRIGGERS[name] if word not in description] == []
+
+
 def test_slash_command_reference_lists_every_shared_skill() -> None:
     text = SLASH_COMMANDS.read_text(encoding="utf-8")
     start = text.index("## Shared workflow skills")
@@ -163,3 +273,31 @@ def test_the_doit_check_sees_a_wrong_task_and_a_wrong_option() -> None:
     assert len(wrong) == 2
     assert "--no-such-option" in wrong[0]
     assert "no_such_task" in wrong[1]
+
+
+@pytest.mark.parametrize(
+    ("numbers", "wrong"),
+    [
+        (("### Step 0", "### Step 1", "#### Note", "### Step 2"), []),
+        (("### Step 1", "## Phase 2", "### Step 2"), []),
+        (("### One", "#### Step 1", "### Two", "#### Step 1"), []),
+        (("### Step 1", "### Step 3"), ["### Step 3"]),
+        (("### Step 1", "### Step 2", "### Step 1"), ["### Step 1"]),
+        (("### Step 2", "### Step 3"), ["### Step 2"]),
+    ],
+)
+def test_the_step_order_check_sees_a_wrong_number(
+    numbers: tuple[str, ...], wrong: list[str]
+) -> None:
+    assert _steps_out_of_order("\n\n".join(numbers)) == wrong
+
+
+def test_the_heading_check_sees_a_missing_heading() -> None:
+    text = 'Read the "## Breaking Changes Policy"\nsection of `AGENTS.md`.\n'
+    assert _headings_not_found(text) == []
+    assert _headings_not_found(text.replace("Policy", "Rules")) == ["## Breaking Changes Rules"]
+    assert _headings_not_found(text.replace("\n", "\n\n")) == ["## Breaking Changes Policy"]
+
+
+def test_the_table_check_sees_an_unknown_table() -> None:
+    assert _unknown_tables("`[tool.mypy]` and `[tool.no-such-tool]`") == ["tool.no-such-tool"]
