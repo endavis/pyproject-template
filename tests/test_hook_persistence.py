@@ -192,6 +192,27 @@ def test_a_patch_over_the_read_limit_is_unresolvable(tmp_path: Path) -> None:
     assert read(str(patch), base_dir=None, mbox=False, limit=size - 1) is None
 
 
+def test_a_crlf_patch_is_measured_by_its_size_on_disk(tmp_path: Path) -> None:
+    """The read limit counts the bytes on disk, CRLF endings included.
+
+    On Windows, a file opened in text mode is read back with CRLF translated to
+    LF, so it comes back shorter than its size and a limit set to that size is
+    not enforced. On Linux this passes with or without the fix; it only fails on
+    Windows, so Windows CI is what guards it.
+    """
+    lf = tmp_path / "lf.patch"
+    lf.write_bytes(_unified("src/foo.py").encode("utf-8"))
+    crlf = tmp_path / "crlf.patch"
+    crlf.write_bytes(_unified("src/foo.py").replace("\n", "\r\n").encode("utf-8"))
+    size = crlf.stat().st_size
+    assert size > lf.stat().st_size
+    read = hook.patch_files._read_patch_paths
+    expected = read(str(lf), base_dir=None, mbox=False, limit=1_000_000)
+    assert expected
+    assert read(str(crlf), base_dir=None, mbox=False, limit=size) == expected
+    assert read(str(crlf), base_dir=None, mbox=False, limit=size - 1) is None
+
+
 def test_the_entry_wrapper_passes_its_own_read_limit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
