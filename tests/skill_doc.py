@@ -9,6 +9,7 @@ meaning (#1486).
 from __future__ import annotations
 
 import re
+import textwrap
 from pathlib import Path
 
 import yaml
@@ -76,6 +77,23 @@ def shell_lines(text: str) -> list[str]:
     return lines
 
 
+def fenced_blocks(text: str, lang: str) -> list[str]:
+    """Return the fenced blocks of *text* marked *lang*, without their indentation."""
+    return [textwrap.dedent(m["body"]) for m in _FENCE.finditer(text) if m["lang"] == lang]
+
+
+def position(commands: list[str], part: str) -> int:
+    """Return the index of the first of *commands* that contains *part*."""
+    found = [i for i, command in enumerate(commands) if part in command]
+    assert found, f"no command contains {part!r}"
+    return found[0]
+
+
+def prose(text: str) -> str:
+    """Return *text* without its fenced blocks."""
+    return _FENCE.sub("", text)
+
+
 def code_spans(text: str) -> list[str]:
     """Return the inline code of *text*, outside fenced blocks."""
-    return _INLINE.findall(_FENCE.sub("", text))
+    return _INLINE.findall(prose(text))
