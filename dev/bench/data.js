@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797769191071,
+  "lastUpdate": 1797769513086,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29146,6 +29146,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.831328930301868e-7",
             "extra": "mean: 2.116418395543187 usec\nrounds: 49001"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "75e52bf41bf94e86f4031d74b27a458aa4e9ba93",
+          "message": "fix: pass generated text to gh by file in the skills (merges PR #1433, addresses #1430)\n\n* fix: pass generated skill text to gh by file\n\nSkills and commands that post a plan, review or merge note now write the text\nwith the host's file tool to tmp/agents/<host>/, pass it with --body-file and\ndelete the file, as create-pr does. A test scans every skill, command and\nprompt directory for an inline --body or -b on gh issue/pr comment. A note in\nconsumer-notes.md tells projects with their own copies to switch.\n\nAddresses #1430\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* docs: put the skills consumer note under its section (addresses #1430)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:24:13Z",
+          "tree_id": "c4982563247bc25c6026f0aa2f8c33758d40f635",
+          "url": "https://github.com/endavis/pyproject-template/commit/75e52bf41bf94e86f4031d74b27a458aa4e9ba93"
+        },
+        "date": 1797769511407,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12448199.637123061,
+            "unit": "iter/sec",
+            "range": "stddev: 8.943187363389403e-9",
+            "extra": "mean: 80.33290187745678 nsec\nrounds: 129685"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12748099.546522629,
+            "unit": "iter/sec",
+            "range": "stddev: 9.025928280327906e-9",
+            "extra": "mean: 78.443064893761 nsec\nrounds: 134990"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9286298.317721022,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0709727135854893e-8",
+            "extra": "mean: 107.68553472934445 nsec\nrounds: 96619"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3516233.818193109,
+            "unit": "iter/sec",
+            "range": "stddev: 3.75537196176498e-8",
+            "extra": "mean: 284.3951943201181 nsec\nrounds: 195466"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 778159.0473429096,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2032096537390534e-7",
+            "extra": "mean: 1.2850843325854595 usec\nrounds: 83396"
           }
         ]
       }
