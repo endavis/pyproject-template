@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797770360708,
+  "lastUpdate": 1797770644365,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29382,6 +29382,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3466118931607796e-7",
             "extra": "mean: 1.1854987059825701 usec\nrounds: 90107"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "43770bbeb118de1606830a524895d47fe64e104d",
+          "message": "fix: cover every release command in the command hook (merges PR #1437, addresses #1427)\n\nThe command hook now leaves releasing to a person: a push of a version tag,\nall-tags pushes, gh release create, gh workflow run for the release and\nTestPyPI workflows, cz bump (except --get-next, --dry-run, --help),\nuv publish, twine upload, doit package_publish and doit release_bump.\nThe block reason points to doit release_create. doit tasks run these tools\nas subprocesses, so the release flow is unchanged.\n\nAddresses #1427\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:43:10Z",
+          "tree_id": "904d7913d604f472b674439ab676ad88f00f7d95",
+          "url": "https://github.com/endavis/pyproject-template/commit/43770bbeb118de1606830a524895d47fe64e104d"
+        },
+        "date": 1797770642673,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 13271583.099273896,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0362797629488588e-8",
+            "extra": "mean: 75.34896119926427 nsec\nrounds: 139276"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 13387376.459571742,
+            "unit": "iter/sec",
+            "range": "stddev: 9.293548910061882e-9",
+            "extra": "mean: 74.69723459408789 nsec\nrounds: 137723"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 10650406.374933995,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4026988172284882e-8",
+            "extra": "mean: 93.89313090940134 nsec\nrounds: 112322"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3738904.8058988354,
+            "unit": "iter/sec",
+            "range": "stddev: 4.6175275956035605e-8",
+            "extra": "mean: 267.4579995784619 nsec\nrounds: 199323"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 719655.1432071476,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2571703444125766e-7",
+            "extra": "mean: 1.3895544406776472 usec\nrounds: 76092"
           }
         ]
       }
