@@ -367,6 +367,17 @@ release named after the branch (#1442). Every other job depends on the guard.
 the tag as its ref. A branch is refused, even one named `v1.2.3`. A second run for a tag whose GitHub
 release exists fails at `gh release create`.
 
+### Dependabot auto-merge no longer treats an unknown update type as eligible
+
+**Who.** Any project that uses `.github/workflows/dependabot-automerge.yml`.
+
+**What changed.** A dependabot PR whose update type is empty is now skipped for human review instead of
+qualifying (#1443). When auto-merge is enabled without the App token, the sticky comment now says the
+`ready-to-merge` label was added with `GITHUB_TOKEN`, so the Merge Gate does not run again by itself.
+
+**What to do.** Adopt the workflow and its docs from the sync. Without the App token, remove and re-add
+`ready-to-merge` on the PR to start the Merge Gate.
+
 ### The command hook blocks more destructive and hook-skipping commands
 
 **Who.** Any project that uses the AI command hook (`tools/hooks/ai/block-dangerous-commands.py`) and

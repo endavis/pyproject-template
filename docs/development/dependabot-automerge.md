@@ -29,6 +29,7 @@ PR open/sync, not once per auto-applied label) and lets the main workflow use
 A dependabot PR qualifies when **all** of the following are true:
 
 - The update type is `version-update:semver-patch` or `version-update:semver-minor`.
+  An unknown or empty update type does not qualify, whatever `allowed_update_types` says.
 - None of the updated dependency names match a glob in the
   `sensitive_dependencies` list.
 - The PR has no label listed in `blocking_labels`.
@@ -52,6 +53,7 @@ Qualifying PRs receive:
 A PR is skipped (no auto-merge, sticky comment posted for human review) when:
 
 - The update is a **major version bump** (`version-update:semver-major`).
+- The **update type is unknown** (empty), so the PR is held for human review.
 - A **sensitive dependency** is touched (e.g. anything matching `*ssl*`,
   `*security*`, `auth*`, `crypt*`, `*jwt*`, `*oauth*`).
 - A **blocking label** (`do-not-merge` or `automerge-blocked`) is present.
@@ -195,7 +197,7 @@ Store the credentials as:
 - **Variable:** `RELEASE_APP_ID` (the numeric App ID)
 - **Secret:** `RELEASE_APP_PRIVATE_KEY` (contents of the `.pem` file)
 
-### The three sticky-comment states
+### The sticky-comment states
 
 The sticky comment step posts different copy depending on the combination
 of `AUTOMERGE_OUTCOME` and `APP_TOKEN_CONFIGURED`:
@@ -203,6 +205,7 @@ of `AUTOMERGE_OUTCOME` and `APP_TOKEN_CONFIGURED`:
 | State | Trigger | Message |
 | :--- | :--- | :--- |
 | **Success** | Auto-merge call succeeded | Auto-merge enabled; PR will merge when CI passes. |
+| **Success, App not configured** | Auto-merge call succeeded, no App token | Auto-merge enabled, plus a note that the label was added with `GITHUB_TOKEN`, so the Merge Gate does not run again by itself. User must remove and re-add the `ready-to-merge` label. |
 | **Merge failed, App configured** | App token generated, but `gh pr merge --auto` failed | Label applied; maintainer should investigate the merge failure and merge manually. |
 | **Merge failed, App not configured** | Both App token missing and merge call failed (or skipped) | Label applied via `GITHUB_TOKEN`; Merge Gate will **not** re-run on its own. User must remove and re-add the `ready-to-merge` label manually, or configure the App. |
 
