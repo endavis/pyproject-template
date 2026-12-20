@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797773642864,
+  "lastUpdate": 1797774244760,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29854,6 +29854,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.1029589724425735e-7",
             "extra": "mean: 2.1375984956253826 usec\nrounds: 48126"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "12c7bf547aaf83abc4f1b401bcb5114480d1952c",
+          "message": "fix: keep an existing changelog when configuration runs again (merges PR #1464, addresses #1447)\n\n* fix: keep an existing changelog when configuration runs again\n\nrun_configure reset CHANGELOG.md on every run, so re-running\n`manage.py configure` to update metadata wiped a project's release history.\nIt now resets only while [project].name in pyproject.toml is still the\ntemplate placeholder `package_name`, which the first run rewrites. A missing\nor unparsable name keeps the project's text. The Next Steps list also omits\n`git init` when the directory is already a git repository.\n\nAddresses #1447\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: write LF from the configuration writers on every OS\n\nupdate_file, reset_changelog, the cleanup writers, the template sync\nrecord and the settings record used text-mode writes without `newline`,\nso on Windows they turned LF files into CRLF. .gitattributes asks for LF\n(#1288), and the Windows job failed the changelog-kept test on it. They\nnow pass newline=\"\\n\". A new test simulates CRLF text mode on any OS.\n\nAddresses #1447\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:43:17Z",
+          "tree_id": "eb5add7709435738ebbe36ec5093d0016cf2389e",
+          "url": "https://github.com/endavis/pyproject-template/commit/12c7bf547aaf83abc4f1b401bcb5114480d1952c"
+        },
+        "date": 1797774242793,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7778912.652950802,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2366806836889644e-8",
+            "extra": "mean: 128.552671126943 nsec\nrounds: 79663"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7473153.760318259,
+            "unit": "iter/sec",
+            "range": "stddev: 1.506479135716501e-8",
+            "extra": "mean: 133.81231432837708 nsec\nrounds: 77556"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4683873.5806068815,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7625547268395733e-8",
+            "extra": "mean: 213.49850349087168 nsec\nrounds: 49856"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2084898.546037853,
+            "unit": "iter/sec",
+            "range": "stddev: 6.483464369711726e-8",
+            "extra": "mean: 479.63964572779946 nsec\nrounds: 194970"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 464038.77030915214,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7913049350687744e-7",
+            "extra": "mean: 2.1549923497421983 usec\nrounds: 48103"
           }
         ]
       }
