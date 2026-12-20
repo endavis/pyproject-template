@@ -184,7 +184,8 @@ def test_a_check_only_apply_writes_nothing() -> None:
 
 def test_a_patch_over_the_read_limit_is_unresolvable(tmp_path: Path) -> None:
     patch = tmp_path / "ok.patch"
-    patch.write_text(_unified("src/foo.py"), encoding="utf-8")
+    # LF endings: on Windows a CRLF file is read back shorter than its size on disk.
+    patch.write_bytes(_unified("src/foo.py").encode("utf-8"))
     size = patch.stat().st_size
     read = hook.patch_files._read_patch_paths
     assert read(str(patch), base_dir=None, mbox=False, limit=size)
@@ -195,7 +196,8 @@ def test_the_entry_wrapper_passes_its_own_read_limit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     patch = tmp_path / "ok.patch"
-    patch.write_text(_unified("src/foo.py"), encoding="utf-8")
+    # LF endings: on Windows a CRLF file is read back shorter than its size on disk.
+    patch.write_bytes(_unified("src/foo.py").encode("utf-8"))
     size = patch.stat().st_size
     monkeypatch.setattr(hook, "_PATCH_READ_LIMIT", size - 1)
     assert hook._read_patch_paths(str(patch), base_dir=None, mbox=False) is None
