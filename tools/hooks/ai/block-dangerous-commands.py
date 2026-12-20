@@ -4270,6 +4270,53 @@ _REDIRECT_TOKEN_RE = re.compile(r"^[12]?(?:>>|>|&>)")
 
 _COPY_COMMANDS = frozenset({"cp", "mv", "scp", "rsync", "install"})
 
+# Commands whose first operand is a pattern or a program, not a file, mapped to
+# their options that take a separate value naming no file to read.
+_GREP_OPTS_WITH_VALUE = frozenset(
+    {"-A", "-B", "-C", "-m", "--include", "--exclude", "--exclude-dir", "--max-count"}
+)
+_PATTERN_FIRST_COMMANDS: dict[str, frozenset[str]] = {
+    "grep": _GREP_OPTS_WITH_VALUE,
+    "egrep": _GREP_OPTS_WITH_VALUE,
+    "fgrep": _GREP_OPTS_WITH_VALUE,
+    "rg": _GREP_OPTS_WITH_VALUE | {"-g", "--glob", "-t", "--type", "-T", "--type-not", "-r"},
+    "awk": frozenset({"-F", "-v"}),
+}
+
+
+def _non_file_arguments(command: str, tokens: list[str], index: int) -> set[int]:
+    """Return the positions of the arguments at *index* that are patterns or option values.
+
+    Searching for the text `.env` does not read a file of that name.
+    """
+    value_opts = _PATTERN_FIRST_COMMANDS.get(command)
+    if value_opts is None:
+        return set()
+    skipped: set[int] = set()
+    first_operand: int | None = None
+    pattern_given = False
+    position = index + 1
+    while position < len(tokens) and tokens[position] not in _SHELL_OPERATORS:
+        word = tokens[position]
+        if command != "awk" and word in ("-e", "--regexp"):
+            pattern_given = True
+            skipped.add(position + 1)
+            position += 1
+        elif word in ("-f", "--file"):
+            pattern_given = True
+            position += 1
+        elif word in value_opts:
+            skipped.add(position + 1)
+            position += 1
+        elif command != "awk" and word.startswith(("-e", "--regexp=")):
+            pattern_given = True
+        elif first_operand is None and not word.startswith("-"):
+            first_operand = position
+        position += 1
+    if first_operand is not None and not pattern_given:
+        skipped.add(first_operand)
+    return skipped
+
 
 def _last_operand(tokens: list[str], index: int) -> str:
     """Return the last non-option argument of the command at *index*."""
@@ -4332,9 +4379,12 @@ def check_credential_file_read(tokens: list[str]) -> tuple[bool, str]:
         if index >= len(tokens) or words[index] not in _CREDENTIAL_READER_COMMANDS:
             continue
         skip_next = False
-        for argument in tokens[index + 1 :]:
+        non_files = _non_file_arguments(words[index], tokens, index)
+        for position, argument in enumerate(tokens[index + 1 :], start=index + 1):
             if skip_next:
                 skip_next = False
+                continue
+            if position in non_files:
                 continue
             redirect_match = _REDIRECT_TOKEN_RE.match(argument)
             if redirect_match:

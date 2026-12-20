@@ -579,6 +579,7 @@ everyone:
 | `cat ~/.copilot/config.json`, `~/.codex/auth.json`, `~/.claude/.credentials.json`, `~/.gemini/antigravity-cli/antigravity-oauth-token` | **Blocked** — AI CLI credential stores (#1043) |
 | `cat .envrc.local`, `head -5 .envrc.local`, `grep TOKEN .envrc.local`, `cat .env`, `cat .env.local`, `cat config/.env.production` | **Blocked** — the project's local environment files, where `.github/SECURITY.md` keeps secrets. The readers are `cat`, `head`, `tail`, `grep`, `rg`, `awk`, `cp` and the other file readers the check already lists; the destination of `cp`, `mv`, `install`, `scp` and `rsync` is a write, so `cp .envrc.local.example .envrc.local` still works |
 | `cat .envrc.local.example`, `.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.envrc` | Allowed — example, template and checked-in files hold no secrets |
+| `grep -rn .env docs/`, `rg .envrc.local docs/` | Allowed — the name is the text searched for, not a file that is read |
 | `gh auth token`, `gh auth status --show-token`, `gh auth status -t` | **Blocked** — prints the GitHub CLI token |
 | `gh auth status`, `gh auth login`, `gh auth logout`, `gh auth setup-git` | Allowed — none prints the token |
 | `echo hi; cat ~/.netrc`, `echo hi` *(newline)* `cat ~/.netrc`, `true` *(newline)* `printenv` | **Blocked** — a command position after a glued `;` or an unquoted newline counts (#1011) |
