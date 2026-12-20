@@ -716,6 +716,131 @@ class TestValidateMergeCommits:
         assert windows in output
 
 
+class TestValidateCommitSubjects:
+    """``validate_merge_commits`` checks every first-parent subject in a real repository (#1441)."""
+
+    @staticmethod
+    def _git(repo: Path, *args: str) -> None:
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True)
+
+    @classmethod
+    def _make_repo(cls, repo: Path, subjects: list[str]) -> None:
+        cls._git(repo, "init", "-q")
+        cls._git(repo, "config", "user.name", "Test")
+        cls._git(repo, "config", "user.email", "test@example.com")
+        cls._git(repo, "config", "commit.gpgsign", "false")
+        for subject in subjects:
+            cls._git(repo, "commit", "-q", "--allow-empty", "-m", subject)
+
+    @staticmethod
+    def _run(
+        monkeypatch: MonkeyPatch, repo: Path, accept_subjects: bool = False
+    ) -> tuple[bool, str]:
+        monkeypatch.chdir(repo)
+        console = Console(file=io.StringIO(), force_terminal=False, width=200)
+        ok = validate_merge_commits(console, accept_subjects=accept_subjects)
+        return ok, console.file.getvalue()  # type: ignore[attr-defined]
+
+    BAD = "totally unformatted squash subject with no PR number"
+
+    def test_untyped_subject_fails_and_is_listed(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        self._make_repo(tmp_path, ["fix: ok (#1)", self.BAD])
+        ok, out = self._run(monkeypatch, tmp_path)
+        assert ok is False
+        assert self.BAD in out
+
+    def test_accept_subjects_passes_and_still_lists(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        self._make_repo(tmp_path, ["fix: ok (#1)", self.BAD])
+        ok, out = self._run(monkeypatch, tmp_path, accept_subjects=True)
+        assert ok is True
+        assert self.BAD in out
+
+    @pytest.mark.parametrize(
+        "subject",
+        [
+            "chore(deps): bump x from 1 to 2 (#12)",
+            "fix(api): x (#3)",
+            "feat!: x (#4)",
+            "release: v1.0.0 (merges PR #5)",
+        ],
+    )
+    def test_conventional_subjects_pass(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch, subject: str
+    ) -> None:
+        self._make_repo(tmp_path, [subject])
+        ok, out = self._run(monkeypatch, tmp_path)
+        assert ok is True
+        assert "no PR reference" not in out
+
+    def test_conventional_without_pr_reference_warns(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        self._make_repo(tmp_path, ["fix: direct commit"])
+        ok, out = self._run(monkeypatch, tmp_path)
+        assert ok is True
+        assert "no PR reference" in out
+        assert "fix: direct commit" in out
+
+    def test_merge_commit_from_fork_passes_with_warning(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        self._make_repo(tmp_path, ["Merge commit from fork"])
+        ok, out = self._run(monkeypatch, tmp_path)
+        assert ok is True
+        assert "not in the changelog" in out
+
+    def test_short_history_without_tag_is_still_checked(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        self._make_repo(tmp_path, [self.BAD])
+        ok, _ = self._run(monkeypatch, tmp_path)
+        assert ok is False
+
+    def test_only_commits_after_the_last_tag_are_checked(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        self._make_repo(tmp_path, [self.BAD])
+        self._git(tmp_path, "tag", "v0.1.0")
+        self._git(tmp_path, "commit", "-q", "--allow-empty", "-m", "fix: after tag (#2)")
+        ok, out = self._run(monkeypatch, tmp_path)
+        assert ok is True
+        assert self.BAD not in out
+
+    def test_blocking_list_is_not_truncated_but_warnings_are(
+        self, tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        bad = [f"unformatted number {i}" for i in range(7)]
+        self._make_repo(tmp_path, bad)
+        ok, out = self._run(monkeypatch, tmp_path)
+        assert ok is False
+        assert all(subject in out for subject in bad)
+        assert "more" not in out
+
+        warn = [f"fix: no ref {i}" for i in range(7)]
+        other = tmp_path / "warn"
+        other.mkdir()
+        self._make_repo(other, warn)
+        ok, out = self._run(monkeypatch, other)
+        assert ok is True
+        assert "...and 2 more" in out
+
+    def test_task_exposes_accept_subjects_bool_default_false(self) -> None:
+        import inspect
+
+        from tools.doit.release import task_release_create
+
+        task = task_release_create()
+        param = next(p for p in task["params"] if p["name"] == "accept_subjects")
+        assert param["type"] is bool
+        assert param["default"] is False
+        sig = inspect.signature(task["actions"][0])
+        assert sig.parameters["accept_subjects"].default is False
+
+
 class TestExtractNextVersionFromCzOutput:
     """Tests for ``_extract_next_version_from_cz_output`` (issue #641).
 

@@ -370,6 +370,17 @@ request's `/merge` endpoint, which points to `doit pr_merge`. `rm -rf` of any ot
 **What to do.** Adopt the hook and its tests from the sync. Run a blocked command yourself when you mean it,
 for example `git clean -fd` in your own terminal, or use the `doit` task the block message names.
 
+### `doit release_create` checks every commit subject since the last tag
+
+**Who.** Any project that cuts releases with `doit release_create`.
+
+**What changed.** The governance step used to check only merge commits, so squash-merged history was
+never checked. It now checks the first-parent subject of every commit since the last tag. A subject
+without a conventional type blocks the release; a conventional subject with no PR reference warns.
+
+**What to do.** Nothing for conventional history. If the check lists subjects on `main`, which cannot
+be edited, run `doit release_create --accept-subjects` to continue with a warning.
+
 ### Breaking-change detection requires a `BREAKING CHANGE:` footer in a commit
 
 The `Breaking Change Detection` workflow used to accept any mention of "breaking change" in the PR
