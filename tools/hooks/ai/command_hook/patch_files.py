@@ -145,8 +145,12 @@ def _read_patch_paths(
     """
     full = posixpath.join(base_dir, path) if base_dir else path
     try:
-        # O_NONBLOCK is POSIX only; Windows has no FIFOs to block on
-        fd = os.open(full, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+        # O_NONBLOCK is POSIX only; Windows has no FIFOs to block on.
+        # O_BINARY is Windows only: without it the file opens in text mode and
+        # CRLF line endings are translated, so the bytes read back are fewer than
+        # the size on disk and the size limit is applied to the wrong count.
+        flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+        fd = os.open(full, flags)
     except OSError:
         return None
     try:
