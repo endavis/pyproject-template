@@ -125,6 +125,17 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### A package `tests/` directory needs `tests` on pytest's path and its own mypy options
+
+**Who.** Projects whose `tests/` directory holds an `__init__.py` file.
+
+**What changed.** The shipped tests import shared helpers by bare name (`from agent_roster import ...`). With an `__init__.py` in `tests/`, pytest stopped putting `tests/` on `sys.path`, so collection failed with `ModuleNotFoundError`. `pyproject.toml` now sets `pythonpath = [".", "tests"]` under `[tool.pytest.ini_options]` (#1448). The template's `[tool.mypy]` table is unchanged: a package `tests/` sets its own mypy options (#1351).
+
+**What to do.** Keep the pytest `pythonpath` setting. For mypy, add one of these to `[tool.mypy]`; each was checked with `mypy src/ tools/ tests/` on a copy of the template with an `__init__.py` in `tests/`:
+
+- `mypy_path = ["src", "tests"]` and `explicit_package_bases = true`, which resolve the helpers.
+- `mypy_path = "src"`, `explicit_package_bases = true` and `ignore_missing_imports = true`, which treat the helpers as `Any`.
+
 ### The dangerous-command hook now starts through a launcher on Claude and Codex
 
 **What changed.** `.claude/settings.json` and `.codex/config.toml` now start the dangerous-command

@@ -147,6 +147,7 @@ See [Template Management](manage.md) for full documentation on the management sc
 - **Update `[tool.mutmut]`.** Point `pytest_add_cli_args_test_selection` in `pyproject.toml` at your own package tests; it lists the skeleton tests.
 - **Merge `tests/conftest.py` by hand.** If you have your own, `--ignore-existing` kept it. The shipped tests need the template's fixtures: `mock_subprocess` and the autouse `_no_unmocked_subprocess` and `_hermetic_path`. Copy them in from the template clone's `conftest.py`.
 - `tests/test_documented_paths.py` flags the `deprecate-api` and `property-tests` skills, which name `tests/test_core.py` and `tests/template/test_properties.py` as examples. Repoint those references at your own files.
+- **If your `tests/` directory holds an `__init__.py`,** keep `pythonpath = [".", "tests"]` in `[tool.pytest.ini_options]`: the shipped tests import their helpers by bare name (#1448). Add your own mypy options to `[tool.mypy]`, for example `mypy_path = ["src", "tests"]` with `explicit_package_bases = true`; the template does not set them. See [Consumer Notes](consumer-notes.md).
 - If moving from a flat layout to `src/`, you may need to adjust imports in your tests.
 - Ensure `dodo.py` and workflows point coverage to the correct package (handled by `configure.py`, but worth double-checking).
 

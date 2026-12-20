@@ -165,7 +165,9 @@ minversion = "8.0"
 # Disabled runs ignore them, so they apply only when a benchmark run adds --benchmark-enable.
 addopts = "--strict-config --strict-markers --benchmark-disable --benchmark-disable-gc --benchmark-warmup=on"
 testpaths = ["tests"]
-pythonpath = ["."]
+# "tests" lets the test files import the shared helpers (tests/agent_roster.py) by bare
+# name; with a tests/__init__.py, pytest's rootdir insertion no longer provides that (#1448).
+pythonpath = [".", "tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
@@ -331,8 +333,9 @@ include = [
     "tools",          # Tools directory
     ".github",        # Any Python in GitHub workflows/scripts
 ]
-# tests/ is not a package, so pytest puts it on sys.path; mirror that here so
-# shared test helpers (tests/agent_roster.py) resolve for the LSP too.
+# pytest puts tests/ on sys.path (pythonpath in [tool.pytest.ini_options], #1448),
+# with or without a tests/__init__.py; mirror that here so shared test helpers
+# (tests/agent_roster.py) resolve for the LSP too.
 extraPaths = ["tests"]
 exclude = [
     "**/__pycache__",
