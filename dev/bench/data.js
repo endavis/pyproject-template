@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797785705684,
+  "lastUpdate": 1797794260833,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31034,6 +31034,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.9541867082462038e-7",
             "extra": "mean: 2.1552915311486287 usec\nrounds: 47964"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2d7373e5271f42cab97d3f678f678cda20fab34c",
+          "message": "refactor: check names and structure in the docs and agent file tests (merges PR #1492, addresses #1486)\n\nThe tests for docs pages and agent files looked for exact sentences. They\nfailed on a rewording and missed a changed meaning.\n\nA sentence that several files share is now compared between the files, or\nwith the contract doc, so it can be reworded in all of them together. Docs\nare checked for the files, tools and skills they name. The Codex config is\nparsed instead of searched. The per-skill \"exists on every surface\" tests\nare gone: the tests that go through SHARED_SKILLS cover them.\n\nThe new name check found skills in AI_SETUP.md and slash-commands.md that\nimplement-issue replaced. Remove them.\n\nAddresses #1486\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T19:16:43Z",
+          "tree_id": "c31ffbf26d29fa87926d8cae7d640e7fb4dfe343",
+          "url": "https://github.com/endavis/pyproject-template/commit/2d7373e5271f42cab97d3f678f678cda20fab34c"
+        },
+        "date": 1797794259034,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12409065.162956538,
+            "unit": "iter/sec",
+            "range": "stddev: 9.326599459349562e-9",
+            "extra": "mean: 80.58624778482053 nsec\nrounds: 129233"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12751405.24747492,
+            "unit": "iter/sec",
+            "range": "stddev: 8.821560104518959e-9",
+            "extra": "mean: 78.42272914963813 nsec\nrounds: 133690"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9495345.386227574,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0680568507945051e-8",
+            "extra": "mean: 105.31475784445287 nsec\nrounds: 99791"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3502085.933503664,
+            "unit": "iter/sec",
+            "range": "stddev: 3.8467365734419345e-8",
+            "extra": "mean: 285.54410685164123 nsec\nrounds: 195734"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 789133.3948398095,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3420173995612773e-7",
+            "extra": "mean: 1.2672128774920184 usec\nrounds: 81988"
           }
         ]
       }
