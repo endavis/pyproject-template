@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797798795992,
+  "lastUpdate": 1797799151313,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31388,6 +31388,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.623288748288478e-7",
             "extra": "mean: 1.5215210533861148 usec\nrounds: 69813"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1260bf8ef1411b2dfa429dee8c539f955da170f4",
+          "message": "feat: configure both template trees before the three-way comparison (merges PR #1498, addresses #1488)\n\ncheck --three-way now configures copies of the old and the new template\nwith the project's own values, and gives them the edits of the cleanup the\nproject went through, before it compares. A placeholder the project\nreplaced is no longer reported as a change.\n\nThe first configuration records its values in\n.config/pyproject_template/configured.toml. A project without that file has\neach value inferred from its own files, and the check names any value it\ncannot find. settings.toml is not rewritten. The comparison stays off by\ndefault.\n\nAddresses #1488\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:38:15Z",
+          "tree_id": "78820a14394053d3b54a3b40a0bed90a544cdb63",
+          "url": "https://github.com/endavis/pyproject-template/commit/1260bf8ef1411b2dfa429dee8c539f955da170f4"
+        },
+        "date": 1797799149889,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7666546.1033413075,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2091586191893458e-8",
+            "extra": "mean: 130.43683381283918 nsec\nrounds: 79152"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7441946.241542953,
+            "unit": "iter/sec",
+            "range": "stddev: 1.365309124520668e-8",
+            "extra": "mean: 134.3734511837414 nsec\nrounds: 79593"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5253069.280351776,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5338804127066155e-8",
+            "extra": "mean: 190.36489843001544 nsec\nrounds: 54544"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2048506.2704820929,
+            "unit": "iter/sec",
+            "range": "stddev: 7.44177488913137e-8",
+            "extra": "mean: 488.160575542032 nsec\nrounds: 185529"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 459192.0943525639,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8130477339507217e-7",
+            "extra": "mean: 2.1777378406523877 usec\nrounds: 47441"
           }
         ]
       }
