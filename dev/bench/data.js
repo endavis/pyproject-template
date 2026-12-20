@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797778399687,
+  "lastUpdate": 1797778629043,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30621,6 +30621,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.698732980522153e-7",
             "extra": "mean: 1.6981883953648305 usec\nrounds: 61260"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "273a29773304d1369ebd7faf30442faf4ca2cbe4",
+          "message": "fix: correct small problems in the development tooling (merges PR #1481, addresses #1460)\n\n- code_cleanup deletes only .coverage and .coverage.<suffix> data files, so\n  a tracked .coveragerc stays.\n- install_direnv downloads the published asset for Linux and macOS, amd64\n  and arm64.\n- Remove the unused bump_pattern and bump_map from [tool.commitizen]; the\n  next version and changelog were identical without them, including for a\n  \"!\" and a BREAKING CHANGE footer.\n- command_exists uses shutil.which. The existing subprocess mocks in\n  TestCommandExists no longer have an effect; new tests control the lookup.\n- _detect_project_package prefers the recorded settings, then\n  pyproject.toml, then the first directory under src/.\n- The ruff hook runs uv run --no-sync.\n\nNot included: the macOS download for install_gh and checking the digest\nbefore a download gets its final name. Both need changes to existing tests\nand are tracked separately.\n\nAddresses #1460\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:56:25Z",
+          "tree_id": "e9fde1d57d56431ba2e96bee71f6626f9d0d0786",
+          "url": "https://github.com/endavis/pyproject-template/commit/273a29773304d1369ebd7faf30442faf4ca2cbe4"
+        },
+        "date": 1797778627407,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 11901239.737550216,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2035742343741018e-8",
+            "extra": "mean: 84.02485976690717 nsec\nrounds: 123473"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12214152.150418362,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0230208761093851e-8",
+            "extra": "mean: 81.872240306565 nsec\nrounds: 130192"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8948241.693047814,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5351977394793755e-8",
+            "extra": "mean: 111.75379860123059 nsec\nrounds: 95085"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3380853.705509829,
+            "unit": "iter/sec",
+            "range": "stddev: 5.1389496479221665e-8",
+            "extra": "mean: 295.7832805277214 nsec\nrounds: 192530"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 766878.24274436,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5985641043066049e-7",
+            "extra": "mean: 1.3039879660966616 usec\nrounds: 86007"
           }
         ]
       }
