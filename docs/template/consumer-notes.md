@@ -384,8 +384,6 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 **What to do.** Nothing at a terminal. In CI or a container without one, download the script and run it: `curl -sSLo bootstrap.py https://raw.githubusercontent.com/endavis/pyproject-template/main/bootstrap.py && python3 bootstrap.py`.
 
-### The Claude status line caches the GitHub login in `tmp/`
-
 ### The status lines cache the GitHub login in `tmp/`
 
 **Who.** Any project that syncs `.claude/statusline-command.sh`, `tools/statusline/agy-statusline.sh`

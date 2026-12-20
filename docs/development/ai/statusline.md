@@ -112,6 +112,7 @@ hours, and a refresh with a fresh file makes no network request. Both scripts us
 - **After a failure** the script writes `tmp/.statusline-gh-login.fail` and does not try again for
   5 minutes. The login segment is left out meanwhile.
 - **Concurrent sessions** write to a per-process file and rename it, so no one reads a half-written
+  login.
 - **A missing `tmp/`** is created only when git ignores it in that repository (checked with
   `git check-ignore -q` on a file inside `tmp/`, so both a `tmp/` and a `tmp/*` rule count), as in a
   fresh clone that does not track `tmp/`. Otherwise nothing is cached: when `tmp/` is missing and not
@@ -122,7 +123,6 @@ hours, and a refresh with a fresh file makes no network request. Both scripts us
   left out and the status line prints no error.
 
 To force a lookup, delete `tmp/.statusline-gh-login*`.
-To force a lookup, delete `tmp/.statusline-gh-login*`. The `agy` statusline is unchanged.
 
 ## Opt-In: Claude Max Usage Display
 
