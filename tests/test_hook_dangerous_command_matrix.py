@@ -1000,6 +1000,118 @@ BASH_CASES = [
     ("true;git status", "ALLOW", "safe command glued to ;"),
 ]
 
+# --- Destructive commands (#1426) ---
+DESTRUCTIVE_CASES: list[tuple[str, str, str]] = [
+    ("rm -rf /", "BLOCK", "rm -rf root"),
+    ("rm -rf //", "BLOCK", "rm -rf double-slash root"),
+    ("rm -rf /*", "BLOCK", "rm -rf root glob"),
+    ("rm -fr /", "BLOCK", "rm -fr root"),
+    ("rm -Rf /", "BLOCK", "rm -Rf root"),
+    ("rm -r -f /", "BLOCK", "rm split flags root"),
+    ("rm --recursive --force /", "BLOCK", "rm long flags root"),
+    ("rm -rf ~", "BLOCK", "rm -rf tilde"),
+    ("rm -rf ~/", "BLOCK", "rm -rf tilde slash"),
+    ("rm -rf ~/*", "BLOCK", "rm -rf tilde glob"),
+    ("rm -rf $HOME", "BLOCK", "rm -rf $HOME"),
+    ("rm -rf ${HOME}", "BLOCK", "rm -rf ${HOME}"),
+    ("rm -rf $HOME/*", "BLOCK", "rm -rf $HOME glob"),
+    ("rm -rf ${HOME}/*", "BLOCK", "rm -rf ${HOME} glob"),
+    ('rm -rf "$HOME"', "BLOCK", "rm -rf quoted $HOME"),
+    ("rm -rf .git", "BLOCK", "rm -rf .git"),
+    ("rm -rf ./.git", "BLOCK", "rm -rf ./.git"),
+    ("rm -rf .git/", "BLOCK", "rm -rf .git slash"),
+    ("rm -rf /some/repo/.git", "BLOCK", "rm -rf absolute .git"),
+    ("rm -rf build /", "BLOCK", "rm -rf root among targets"),
+    ("rm -f -r -- /", "BLOCK", "rm options then double dash root"),
+    ("bash -c 'rm -rf ~'", "BLOCK", "wrapped rm -rf home"),
+    ("true; rm -fr $HOME", "BLOCK", "chained rm -fr $HOME"),
+    ("env -u FOO rm -rf /", "BLOCK", "env wrapped rm -rf root"),
+    ("rm -rf ~/foo", "ALLOW", "rm -rf below tilde"),
+    ("rm -rf $HOME/foo", "ALLOW", "rm -rf below $HOME"),
+    ("rm -rf /home/u/foo", "ALLOW", "rm -rf below absolute home"),
+    ("rm -rf worktrees/x", "ALLOW", "rm -rf worktree"),
+    ("rm -rf tmp/agents", "ALLOW", "rm -rf tmp agents"),
+    ("rm -rf site", "ALLOW", "rm -rf site"),
+    ("rm -rf .github", "ALLOW", "rm -rf .github"),
+    ("rm -rf .gitignore", "ALLOW", "rm -rf .gitignore"),
+    ("rm -rf .gitattributes", "ALLOW", "rm -rf .gitattributes"),
+    ("rm -rf build dist .venv .pytest_cache tmp/", "ALLOW", "rm -rf build artifacts"),
+    ("rm -r ~", "ALLOW", "rm -r home without force"),
+    ("rm -f file", "ALLOW", "rm -f file"),
+    ("rm -f -- -rf /", "ALLOW", "rm -f with no recursive option"),
+    ("git clean -f", "BLOCK", "git clean -f"),
+    ("git clean -fd", "BLOCK", "git clean -fd"),
+    ("git clean -fdx", "BLOCK", "git clean -fdx"),
+    ("git clean -xdf", "BLOCK", "git clean -xdf"),
+    ("git clean --force", "BLOCK", "git clean --force"),
+    ("git -C d clean -fd", "BLOCK", "git -C clean -fd"),
+    ("cd x && git clean -fdx", "BLOCK", "chained git clean -fdx"),
+    ('bash -c "git clean -fd"', "BLOCK", "wrapped git clean -fd"),
+    ("git clean -n", "ALLOW", "git clean -n"),
+    ("git clean -nfd", "ALLOW", "git clean -nfd"),
+    ("git clean --dry-run -f", "ALLOW", "git clean --dry-run -f"),
+    ("git clean -d", "ALLOW", "git clean without force"),
+    ("git stash clear", "BLOCK", "git stash clear"),
+    ("git stash pop", "ALLOW", "git stash pop"),
+    ("git stash drop", "ALLOW", "git stash drop"),
+    ("git stash list", "ALLOW", "git stash list"),
+    ("git stash apply", "ALLOW", "git stash apply"),
+    ("git stash push -m x", "ALLOW", "git stash push"),
+    ("git stash show", "ALLOW", "git stash show"),
+    ("git commit -n -m x", "BLOCK", "git commit -n"),
+    ("git commit -nm msg", "BLOCK", "git commit -nm"),
+    ("git commit -anm msg", "BLOCK", "git commit -anm"),
+    ("git commit -m x -n", "BLOCK", "git commit -m then -n"),
+    ("git -c k=v commit -n", "BLOCK", "git -c commit -n"),
+    ('git commit -m "-n"', "ALLOW", "git commit -m value -n"),
+    ('git commit -am "-n"', "ALLOW", "git commit -am value -n"),
+    ("git commit -F -n", "ALLOW", "git commit -F value -n"),
+    ("git commit --message -n", "ALLOW", "git commit --message value -n"),
+    ("git commit --message=-n", "ALLOW", "git commit --message=-n"),
+    ("git commit -m x -- -n", "ALLOW", "git commit -n after double dash"),
+    ("git commit -m x", "ALLOW", "plain git commit"),
+    ("git log -n 5", "ALLOW", "git log -n"),
+    ("git push -n", "ALLOW", "git push -n"),
+    ("git merge -n origin/feature", "ALLOW", "git merge -n"),
+    ("SKIP=mypy git commit -m x", "BLOCK", "SKIP before git commit"),
+    ("SKIP=mypy git push origin feature/test", "BLOCK", "SKIP before git push"),
+    ("env SKIP=mypy git push origin feature/test", "BLOCK", "env SKIP before git push"),
+    ("A=1 SKIP=mypy B=2 git commit -m x", "BLOCK", "SKIP among assignments"),
+    ("env A=1 SKIP=mypy git commit -m x", "BLOCK", "env SKIP among assignments"),
+    ("SKIP=x echo hi", "ALLOW", "SKIP before echo"),
+    ("SKIP=x pre-commit run", "ALLOW", "SKIP before pre-commit run"),
+    ("SKIP= git commit -m x", "ALLOW", "empty SKIP before git commit"),
+    ("gh api -X PUT repos/o/r/pulls/12/merge", "BLOCK", "gh api -X PUT merge"),
+    ("gh api -XPUT repos/o/r/pulls/12/merge", "BLOCK", "gh api -XPUT merge"),
+    ("gh api --method PUT repos/o/r/pulls/12/merge", "BLOCK", "gh api --method PUT merge"),
+    ("gh api --method=PUT repos/o/r/pulls/12/merge", "BLOCK", "gh api --method=PUT merge"),
+    ("gh api -X put repos/o/r/pulls/12/merge", "BLOCK", "gh api lowercase put merge"),
+    ("gh api -X PUT /repos/{owner}/{repo}/pulls/12/merge", "BLOCK", "gh api placeholder merge"),
+    (
+        "gh api -X PUT https://api.github.com/repos/o/r/pulls/12/merge",
+        "BLOCK",
+        "gh api full url merge",
+    ),
+    ("gh api repos/o/r/pulls/12/merge -X PUT -f merge_method=squash", "BLOCK", "gh api path first"),
+    ("gh api repos/o/r/pulls/12/merge", "ALLOW", "gh api GET merge status"),
+    ("gh api -X GET repos/o/r/pulls/12/merge", "ALLOW", "gh api -X GET merge status"),
+    (
+        "gh api -X PUT repos/o/r/pulls/12/requested_reviewers",
+        "ALLOW",
+        "gh api PUT other endpoint",
+    ),
+    (
+        "git commit -F - <<'EOF'\nnotes\ngit clean -fd\nEOF",
+        "BLOCK",
+        "git clean line inside a commit message heredoc is scanned as a command",
+    ),
+    ('echo "git clean -fd"', "ALLOW", "git clean named inside an echo argument"),
+    ('git commit -m "run git clean -fd later"', "ALLOW", "git clean named in a commit message"),
+    ("git checkout -- .", "ALLOW", "git checkout -- ."),
+    ("git restore .", "ALLOW", "git restore ."),
+    ("git status", "ALLOW", "git status"),
+]
+
 # --- Governance label bypass cases (ALLOW_AI_READY_TO_MERGE=1 injected) ---
 BYPASS_CASES = [
     (
@@ -1471,6 +1583,40 @@ def test_head_refspec_push_is_judged_on_the_current_branch(
     """A push of HEAD or @ is judged on the branch checked out where it runs."""
     payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
     assert _outcome_exit_code(hook, monkeypatch, payload, branch) == expected, description
+
+
+@pytest.mark.parametrize(
+    ("command", "expected", "description"),
+    DESTRUCTIVE_CASES,
+    ids=_ids(DESTRUCTIVE_CASES, 2),
+)
+def test_destructive_command(
+    hook: types.ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+    expected: str,
+    description: str,
+) -> None:
+    """Destructive commands block; their ordinary safe forms stay allowed."""
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    assert _outcome_exit_code(hook, monkeypatch, payload) == expected, description
+
+
+@pytest.mark.parametrize("suffix", ["", "/", "/*"])
+def test_destructive_literal_home_path(
+    hook: types.ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    suffix: str,
+) -> None:
+    """rm -rf of the literal home path blocks; a path below it stays allowed."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    home = Path.home().as_posix()
+    blocked = json.dumps({"tool_name": "Bash", "tool_input": {"command": f"rm -rf {home}{suffix}"}})
+    allowed = json.dumps({"tool_name": "Bash", "tool_input": {"command": f"rm -rf {home}/sub"}})
+    assert _outcome_exit_code(hook, monkeypatch, blocked) == "BLOCK"
+    assert _outcome_exit_code(hook, monkeypatch, allowed) == "ALLOW"
 
 
 @pytest.mark.parametrize(

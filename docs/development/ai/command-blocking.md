@@ -24,6 +24,9 @@ AI agents can sometimes attempt dangerous operations like:
 - `--no-verify` - skips pre-commit hooks
 - `git reset --hard` - loses uncommitted changes
 - `rm -rf /` or `rm -rf ~` - destructive deletions
+- `git clean -f` and `git stash clear` - discard untracked files or every stash
+- `git commit -n` and `SKIP=<hook>` before `git commit` or `git push` - skip the commit hooks
+- `gh api -X PUT .../pulls/<n>/merge` - merges a pull request around `doit pr_merge`
 - Force push to `main`/`master` - overwrites shared history
 - Deleting protected branches
 - Merge commits on protected branches - violates linear history
@@ -678,6 +681,31 @@ Results: 134 passed, 0 failed
 | `rm -rf /` | Destructive: removes root filesystem |
 | `rm -rf ~` | Destructive: removes home directory |
 | `sudo rm` | Privileged deletion |
+
+#### Destructive and Hook-Skipping Commands
+
+These are judged by what they do, whichever way the options are spelled. The check reads the command at the
+start of a command line (after `;`, `&&`, a pipe, `env`, `command`, `nice`, `sudo` or a `NAME=value` prefix),
+and inside `bash -c` and other wrapped payloads.
+
+| Command | Result |
+|---------|--------|
+| `rm -rf /`, `rm -fr /*`, `rm -r -f /` | BLOCKED (recursive and forced, any flag order or `--recursive --force`) |
+| `rm -rf ~`, `~/`, `~/*`, `$HOME`, `"${HOME}"`, the literal home path | BLOCKED (the home directory) |
+| `rm -rf .git`, `./.git`, `.git/`, `/path/to/repo/.git` | BLOCKED (the repository's history) |
+| `rm -rf ~/project`, `worktrees/x`, `tmp/agents`, `site`, `.github`, `.gitignore` | ALLOWED (anything else) |
+| `git clean -f`, `-fd`, `-fdx`, `--force` | BLOCKED (deletes untracked files for good) |
+| `git clean -n`, `-nfd`, `--dry-run` | ALLOWED (a dry run) |
+| `git stash clear` | BLOCKED (drops every stash) |
+| `git stash pop`, `drop`, `list`, `apply` | ALLOWED |
+| `git commit -n`, `-nm msg`, `-anm msg` | BLOCKED (`-n` is `--no-verify`) |
+| `git commit -m "-n"` | ALLOWED (the `-n` is the message) |
+| `git log -n 5`, `git push -n`, `git merge -n` | ALLOWED (`-n` means something else there) |
+| `SKIP=mypy git commit -m x`, `env SKIP=mypy git push` | BLOCKED (`SKIP` skips the named pre-commit hook) |
+| `SKIP=mypy echo hi` | ALLOWED (not a commit or push) |
+| `gh api -X PUT repos/o/r/pulls/12/merge` | BLOCKED (use `doit pr_merge`) |
+| `gh api repos/o/r/pulls/12/merge` | ALLOWED (a read) |
+| `git checkout -- .`, `git restore .` | ALLOWED |
 
 #### Protected Branch Operations
 
