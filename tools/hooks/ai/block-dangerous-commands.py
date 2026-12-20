@@ -2112,13 +2112,16 @@ def _labels_added(tokens: list[str]) -> set[str]:
         if token.lower() != "gh":
             continue
         args = _command_args(tokens, index + 1)
-        if not args:
+        # Options such as `-R owner/repo` can stand before the command group.
+        position = next(
+            (i for i, arg in enumerate(args) if arg.lower() in {"api", "pr", "issue"}), None
+        )
+        if position is None:
             continue
-        group = args[0].lower()
-        if group == "api":
-            labels |= _gh_api_labels(args[1:])
-        elif group in {"pr", "issue"}:
-            rest = args[1:]
+        rest = args[position + 1 :]
+        if args[position].lower() == "api":
+            labels |= _gh_api_labels(rest)
+        else:
             verbs = {arg.lower() for arg in rest}
             if "edit" in verbs:
                 values = _flag_values(rest, frozenset({"--add-label"}), frozenset())

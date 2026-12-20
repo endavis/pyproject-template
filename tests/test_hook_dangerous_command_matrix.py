@@ -2361,6 +2361,8 @@ def test_unterminated_heredoc_payload_runs_to_the_end(hook: types.ModuleType) ->
     [
         ('gh pr edit 1 --add-label="Bug, Ready-To-Merge"', {"bug", "ready-to-merge"}),
         ("gh pr edit 1 --add-label a --add-label b,c", {"a", "b", "c"}),
+        ("gh -R o/r pr edit 1 --add-label bug", {"bug"}),
+        ("gh pr -R o/r edit 1 --add-label=bug", {"bug"}),
         ("gh pr create --label bug", {"bug"}),
         ("gh pr create --label=bug,ready-to-merge", {"bug", "ready-to-merge"}),
         ("gh pr create -l bug", {"bug"}),
