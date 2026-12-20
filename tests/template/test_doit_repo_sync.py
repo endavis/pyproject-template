@@ -1,10 +1,10 @@
-"""Tests for the read-only settings check in tools/doit/repo_sync.py (#1487)."""
+"""Tests for the settings check and the settings sync in tools/doit/repo_sync.py (#1487)."""
 
 import io
 import json
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 from unittest.mock import MagicMock
 
 import pytest
@@ -18,6 +18,7 @@ from tools.doit.repo_sync import (
     UNKNOWN,
     check_repo_settings,
     compare,
+    sync_repo_settings,
 )
 
 
@@ -257,3 +258,330 @@ def test_task_is_discovered_and_read_only() -> None:
     task = discover_tasks()["task_repo_settings_check"]()
     assert task["verbosity"] == 2
     assert [p["name"] for p in task["params"]] == ["file"]
+
+
+# ---------------------------------------------------------------------------
+# The write side: sync_repo_settings
+# ---------------------------------------------------------------------------
+
+R = "repos/{owner}/{repo}"
+ORG_REPLY: dict[str, Any] = {**REPO_REPLY, "owner": {"type": "Organization"}}
+SYNC_SETTINGS = RepoSettings(
+    repository={"has_issues": True, "has_wiki": False, "allow_forking": True},
+    security={
+        "secret_scanning": "enabled",
+        "secret_scanning_push_protection": "enabled",
+        "dependabot_security_updates": "disabled",
+    },
+    code_scanning={"default_setup": "not-configured"},
+    pages={"branch": "gh-pages", "path": "/"},
+    rulesets=(
+        {
+            "name": "main",
+            "target": "branch",
+            "enforcement": "active",
+            "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+            "rules": [{"type": "deletion"}],
+        },
+    ),
+)
+Write = tuple[str, str, Any]
+
+
+def _wire_sync(mock: MagicMock, overrides: dict[tuple[str, ...], Any] | None = None) -> None:
+    """Reads reply as for a user-owned repository with CodeQL configured and no Pages site."""
+    routes: dict[tuple[str, ...], Any] = {
+        ("gh", "api", R): _reply(REPO_REPLY),
+        ("gh", "api", f"{R}/code-scanning/default-setup"): _reply({"state": "configured"}),
+        ("gh", "api", f"{R}/pages"): {"returncode": 1, "stderr": "gh: Not Found (HTTP 404)"},
+        ("gh", "api", f"{R}/branches/gh-pages"): _reply({"name": "gh-pages"}),
+        ("gh", "api", f"{R}/rulesets?includes_parents=false"): _reply([]),
+        ("gh", "api", "--method"): {"returncode": 0},
+    }
+    # The first matching prefix wins, so an override goes before the general routes.
+    first = overrides or {}
+    mock.register({**first, **{k: v for k, v in routes.items() if k not in first}})
+
+
+def _writes(mock: MagicMock) -> list[Write]:
+    """Every write call: (method, endpoint, parsed body or None), in order."""
+    found: list[Write] = []
+    for call in mock.call_args_list:
+        cmd = call.args[0]
+        if "--method" in cmd:
+            at = cmd.index("--method")
+            raw = call.kwargs.get("input")
+            found.append((cmd[at + 1], cmd[at + 2], json.loads(raw) if raw else None))
+    return found
+
+
+def _sync(settings: RepoSettings = SYNC_SETTINGS, *, dry_run: bool = False) -> tuple[int, str]:
+    buf = io.StringIO()
+    code = sync_repo_settings(settings, dry_run=dry_run, console=Console(file=buf, width=300))
+    return code, buf.getvalue()
+
+
+class TestSyncOrderAndBodies:
+    def test_sends_every_step_in_order_with_rulesets_last(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        code, _ = _sync()
+        assert code == 0
+        writes = _writes(mock_subprocess)
+        assert [(m, e) for m, e, _ in writes] == [
+            ("PATCH", R),
+            ("PATCH", R),
+            ("DELETE", f"{R}/automated-security-fixes"),
+            ("PATCH", f"{R}/code-scanning/default-setup"),
+            ("POST", f"{R}/pages"),
+            ("POST", f"{R}/rulesets"),
+        ]
+        assert writes[0][2] == {"has_issues": True, "has_wiki": False}
+        assert writes[1][2] == {
+            "security_and_analysis": {
+                "secret_scanning": {"status": "enabled"},
+                "secret_scanning_push_protection": {"status": "enabled"},
+            }
+        }
+        assert writes[3][2] == {"state": "not-configured"}
+        assert writes[4][2] == {"source": {"branch": "gh-pages", "path": "/"}}
+
+    def test_dependabot_enabled_sends_put(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        settings = RepoSettings(security={"dependabot_security_updates": "enabled"})
+        assert _sync(settings)[0] == 0
+        assert _writes(mock_subprocess) == [("PUT", f"{R}/automated-security-fixes", None)]
+
+    def test_no_repository_level_body_names_a_never_managed_key(
+        self, mock_subprocess: MagicMock
+    ) -> None:
+        _wire_sync(mock_subprocess)
+        _sync()
+        for method, endpoint, body in _writes(mock_subprocess):
+            if endpoint == R and method == "PATCH":
+                assert body is not None
+                assert not {"visibility", "private", "name", "description", "homepage"} & set(body)
+
+    def test_allow_forking_only_for_an_organization(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess, {("gh", "api", R): _reply(ORG_REPLY)})
+        _sync()
+        assert _writes(mock_subprocess)[0][2] == {
+            "has_issues": True,
+            "has_wiki": False,
+            "allow_forking": True,
+        }
+
+    def test_reads_only_the_target_repository(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        _sync()
+        for call in mock_subprocess.call_args_list:
+            assert all("endavis" not in part for part in call.args[0])
+            assert any(part.startswith(R) for part in call.args[0])
+
+
+class TestSyncDryRun:
+    def test_makes_no_write_call_and_prints_each_request(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        code, out = _sync(dry_run=True)
+        assert code == 0
+        assert _writes(mock_subprocess) == []
+        assert out.count("would send:") == 6
+
+    def test_printed_requests_equal_the_real_requests(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        _, dry_out = _sync(dry_run=True)
+        printed = [
+            line.removeprefix("would send: ")
+            for line in dry_out.splitlines()
+            if line.startswith("would send: ")
+        ]
+        mock_subprocess.reset_mock()
+        _sync()
+        real = [
+            f"{m} {e}" + (f" {json.dumps(b)}" if b is not None else "")
+            for m, e, b in _writes(mock_subprocess)
+        ]
+        assert printed == real
+
+
+class TestSyncRulesets:
+    LIVE_OTHER: ClassVar[dict[str, Any]] = {**RULESET_LIVE, "name": "protect-main"}
+
+    def _only_rulesets(self) -> RepoSettings:
+        return RepoSettings(rulesets=SYNC_SETTINGS.rulesets)
+
+    def test_updates_by_name(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {
+                ("gh", "api", f"{R}/rulesets?includes_parents=false"): _reply(
+                    [{"id": 1, "name": "main", "target": "branch"}]
+                ),
+                ("gh", "api", f"{R}/rulesets/1"): _reply(RULESET_LIVE),
+            },
+        )
+        assert _sync(self._only_rulesets())[0] == 0
+        method, endpoint, body = _writes(mock_subprocess)[0]
+        assert (method, endpoint, body["name"]) == ("PUT", f"{R}/rulesets/1", "main")
+
+    def test_updates_by_condition_and_keeps_the_live_name(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {
+                ("gh", "api", f"{R}/rulesets?includes_parents=false"): _reply(
+                    [{"id": 7, "name": "protect-main", "target": "branch"}]
+                ),
+                ("gh", "api", f"{R}/rulesets/7"): _reply({**self.LIVE_OTHER, "id": 7}),
+            },
+        )
+        assert _sync(self._only_rulesets())[0] == 0
+        method, endpoint, body = _writes(mock_subprocess)[0]
+        assert (method, endpoint, body["name"]) == ("PUT", f"{R}/rulesets/7", "protect-main")
+
+    def test_creates_when_none_matches(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        assert _sync(self._only_rulesets())[0] == 0
+        method, endpoint, body = _writes(mock_subprocess)[0]
+        assert (method, endpoint, body["name"]) == ("POST", f"{R}/rulesets", "main")
+
+    def test_a_failed_listing_fails_the_run(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {
+                ("gh", "api", f"{R}/rulesets?includes_parents=false"): {
+                    "returncode": 1,
+                    "stderr": "HTTP 403",
+                }
+            },
+        )
+        assert _sync(self._only_rulesets())[0] == 1
+
+
+class TestSyncSideEffects:
+    def test_codeql_not_configured_sends_no_patch(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {
+                ("gh", "api", f"{R}/code-scanning/default-setup"): _reply(
+                    {"state": "not-configured"}
+                )
+            },
+        )
+        assert _sync()[0] == 0
+        assert f"{R}/code-scanning/default-setup" not in [e for _, e, _ in _writes(mock_subprocess)]
+
+    def test_codeql_403_warns_with_the_causes_and_does_not_fail(
+        self, mock_subprocess: MagicMock
+    ) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {
+                ("gh", "api", f"{R}/code-scanning/default-setup"): {
+                    "returncode": 1,
+                    "stderr": "HTTP 403",
+                }
+            },
+        )
+        code, out = _sync()
+        assert code == 0
+        assert "GitHub Advanced Security is not enabled" in out
+
+    def test_existing_pages_site_is_left_alone(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {("gh", "api", f"{R}/pages"): _reply({"source": {"branch": "other", "path": "/docs"}})},
+        )
+        assert _sync()[0] == 0
+        assert f"{R}/pages" not in [e for _, e, _ in _writes(mock_subprocess)]
+
+    def test_pages_refused_by_the_plan_warns_and_does_not_fail(
+        self, mock_subprocess: MagicMock
+    ) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {
+                ("gh", "api", "--method", "POST", f"{R}/pages"): {
+                    "returncode": 1,
+                    "stderr": "gh: plan does not support Pages (HTTP 422)",
+                }
+            },
+        )
+        code, out = _sync()
+        assert code == 0
+        assert "HTTP 422" in out
+
+    def test_failed_branch_lookup_is_not_read_as_a_missing_branch(
+        self, mock_subprocess: MagicMock
+    ) -> None:
+        failed = {"returncode": 1, "stderr": "gh: Server Error (HTTP 500)"}
+        _wire_sync(mock_subprocess, {("gh", "api", f"{R}/branches/gh-pages"): failed})
+        code, out = _sync()
+        assert code == 1
+        assert "HTTP 500" in out
+        assert f"{R}/pages" not in [e for _, e, _ in _writes(mock_subprocess)]
+
+    def test_missing_pages_branch_warns_and_does_not_fail(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {("gh", "api", f"{R}/branches/gh-pages"): {"returncode": 1, "stderr": "HTTP 404"}},
+        )
+        code, out = _sync()
+        assert code == 0
+        assert "does not exist yet" in out
+        assert f"{R}/pages" not in [e for _, e, _ in _writes(mock_subprocess)]
+
+    def test_security_422_warns_and_does_not_fail(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        calls: list[int] = []
+
+        def patch_route(cmd: list[str]) -> MagicMock:
+            calls.append(1)
+            # The first PATCH is the repository, the second the security settings.
+            failing = len(calls) == 2
+            return MagicMock(returncode=1 if failing else 0, stdout="", stderr="HTTP 422")
+
+        mock_subprocess.register({("gh", "api", "--method"): patch_route})
+        code, out = _sync()
+        assert code == 0
+        assert "not available for this repository" in out
+
+    def test_failed_repository_patch_exits_one_after_later_steps_ran(
+        self, mock_subprocess: MagicMock
+    ) -> None:
+        _wire_sync(
+            mock_subprocess,
+            {("gh", "api", "--method"): {"returncode": 1, "stderr": "HTTP 500"}},
+        )
+        code, out = _sync()
+        assert code == 1
+        assert "PATCH repository settings failed" in out
+        endpoints = [e for _, e, _ in _writes(mock_subprocess)]
+        assert f"{R}/rulesets" in endpoints
+        assert f"{R}/pages" in endpoints
+
+    def test_a_key_left_out_sends_nothing(self, mock_subprocess: MagicMock) -> None:
+        _wire_sync(mock_subprocess)
+        assert _sync(RepoSettings())[0] == 0
+        assert _writes(mock_subprocess) == []
+
+
+def test_sync_task_is_discovered() -> None:
+    task = discover_tasks()["task_repo_settings_sync"]()
+    assert task["verbosity"] == 2
+    assert [p["name"] for p in task["params"]] == ["dry_run", "file"]
+
+
+def test_send_is_the_only_writer() -> None:
+    """Only ``_send`` builds a ``--method`` command."""
+    import ast
+
+    from tools.doit import repo_sync
+
+    tree = ast.parse(Path(repo_sync.__file__).read_text(encoding="utf-8"))
+    owners = {
+        func.name
+        for func in ast.walk(tree)
+        if isinstance(func, ast.FunctionDef)
+        for node in ast.walk(func)
+        if isinstance(node, ast.Constant) and node.value == "--method"
+    }
+    assert owners == {"_send"}

@@ -173,7 +173,7 @@ repository has no Codex deny rules; Codex blocks dangerous commands through the 
 | Linear history | Branch ruleset | Merge commits rejected |
 
 > **Note**: GitHub settings require repository admin access to configure. See Settings → Rules → Rulesets.
-> New projects get this ruleset from `MAIN_RULESET` (see [GitHub Repository Settings](../github-repository-settings.md#branch-protection-rulesets)); this repository's own live settings are separate.
+> New projects get this ruleset from `.github/repo-settings.toml` (see [GitHub Repository Settings](../github-repository-settings.md#branch-protection-rulesets)); this repository's own live settings are separate.
 
 ### By AI Agent Enforcement (Claude, Copilot, Codex, Antigravity)
 

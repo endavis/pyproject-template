@@ -191,15 +191,11 @@ def _clone_tree(source: Path, dest: Path) -> None:
 STEPS = (
     "print_banner",
     "check_requirements",
-    "configure_repository_settings",
-    "replicate_labels",
-    "enable_github_pages",
     "clone_repository",
     "configure_placeholders",
     "setup_development_environment",
-    "configure_actions_event_policy",
     "cleanup_template_suite",
-    "configure_branch_protection",
+    "apply_repository_settings",
     "verify_post_cleanup",
     "print_manual_steps",
 )
@@ -295,7 +291,7 @@ def test_sync_record_is_in_the_single_cleanup_commit(
 
     with contextlib.ExitStack() as stack:
         _patch_steps(
-            stack, module, events, skip={"cleanup_template_suite", "configure_branch_protection"}
+            stack, module, events, skip={"cleanup_template_suite", "apply_repository_settings"}
         )
         stack.enter_context(patch.object(module, "get_template_latest_commit", fake_lookup))
         stack.enter_context(patch.object(module.GitHubCLI, "api", fake_api))
@@ -303,7 +299,7 @@ def test_sync_record_is_in_the_single_cleanup_commit(
         stack.enter_context(
             patch.object(
                 module.RepositorySetup,
-                "configure_branch_protection",
+                "apply_repository_settings",
                 side_effect=lambda *a, **k: events.append(
                     f"rules:{_git(remote, 'rev-parse', 'main')}"
                 ),
@@ -380,9 +376,8 @@ def test_failed_configuration_stops_provisioning(
 
     for later in (
         "setup_development_environment",
-        "configure_actions_event_policy",
         "cleanup_template_suite",
-        "configure_branch_protection",
+        "apply_repository_settings",
         "verify_post_cleanup",
         "print_manual_steps",
     ):
@@ -511,12 +506,10 @@ def test_manage_create_runs_the_steps_in_order() -> None:
     environment = calls.index("setup_development_environment")
     assert (
         environment
-        < calls.index("configure_actions_event_policy")
         < calls.index("cleanup_template_suite")
-        < calls.index("configure_branch_protection")
+        < calls.index("apply_repository_settings")
         < calls.index("verify_post_cleanup")
     )
-    assert calls.index("configure_branch_protection") > calls.index("cleanup_template_suite")
 
 
 @pytest.mark.parametrize(

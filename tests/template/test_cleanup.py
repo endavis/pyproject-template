@@ -771,31 +771,6 @@ git push origin v0.0.0
         assert "This page documents what each setting is" in new
         assert github_settings in changed
 
-    def test_scrubs_github_settings_security_paragraph(self, tmp_path: Path) -> None:
-        """Security Settings intro paragraph + trailing blank line gone (#474).
-
-        The ``## Security Settings`` heading and the table that follows must
-        both survive — the table sits directly under the heading once the
-        prose is removed.
-        """
-        from tools.pyproject_template.cleanup import scrub_template_references
-
-        github_settings = tmp_path / "docs" / "development" / "github-repository-settings.md"
-        github_settings.parent.mkdir(parents=True)
-        github_settings.write_text(self._GITHUB_SETTINGS_WITH_TEMPLATE_REFS, encoding="utf-8")
-
-        scrub_template_references(tmp_path)
-
-        new = github_settings.read_text(encoding="utf-8")
-        # The introductory paragraph is gone.
-        assert "_configure_security_settings()" not in new
-        assert "Security features are configured by" not in new
-        # The heading and the table survive.
-        assert "## Security Settings" in new
-        assert "**Secret scanning**" in new
-        # And the table sits right under the heading (no double blank line).
-        assert "## Security Settings\n\n| Setting" in new
-
     def test_scrubs_release_automation_new_projects_paragraph(self, tmp_path: Path) -> None:
         """release-and-automation.md: paragraph rewritten, surroundings intact (#474).
 

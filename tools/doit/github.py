@@ -15,6 +15,7 @@ import json
 import os
 import random
 import re
+import shlex
 import subprocess  # nosec B404  # subprocess is required for doit tasks
 import sys
 import tempfile
@@ -1968,6 +1969,11 @@ def _fetch_github_labels(console: Console) -> dict[str, dict[str, str]]:
     return labels
 
 
+def _print_would_run(cmd: list[str], console: Console) -> None:
+    """Print the command a dry run would run, as ``would run: <command>``."""
+    console.print(verbatim(f"would run: {shlex.join(cmd)}", "dim"))
+
+
 def _reconcile_labels(
     desired: list[dict[str, str]],
     current: dict[str, dict[str, str]],
@@ -2008,20 +2014,20 @@ def _reconcile_labels(
                 )
             )
             counters["created"] += 1
-            if not dry_run:
-                _run_label_cmd(
-                    [
-                        "gh",
-                        "label",
-                        "create",
-                        name,
-                        "--color",
-                        color,
-                        "--description",
-                        description,
-                    ],
-                    console,
-                )
+            create_cmd = [
+                "gh",
+                "label",
+                "create",
+                name,
+                "--color",
+                color,
+                "--description",
+                description,
+            ]
+            if dry_run:
+                _print_would_run(create_cmd, console)
+            else:
+                _run_label_cmd(create_cmd, console)
             continue
 
         if existing["color"] == color and existing["description"] == description:
@@ -2043,20 +2049,20 @@ def _reconcile_labels(
             Text.assemble(verbatim(f"~ {prefix}", "yellow"), verbatim(f" {name} ({detail})"))
         )
         counters["updated"] += 1
-        if not dry_run:
-            _run_label_cmd(
-                [
-                    "gh",
-                    "label",
-                    "edit",
-                    name,
-                    "--color",
-                    color,
-                    "--description",
-                    description,
-                ],
-                console,
-            )
+        edit_cmd = [
+            "gh",
+            "label",
+            "edit",
+            name,
+            "--color",
+            color,
+            "--description",
+            description,
+        ]
+        if dry_run:
+            _print_would_run(edit_cmd, console)
+        else:
+            _run_label_cmd(edit_cmd, console)
 
     extras = sorted(set(current) - desired_names)
     for name in extras:
@@ -2064,8 +2070,11 @@ def _reconcile_labels(
             prefix = "would delete" if dry_run else "deleted"
             console.print(Text.assemble(verbatim(f"- {prefix}", "red"), verbatim(f" {name}")))
             counters["deleted"] += 1
-            if not dry_run:
-                _run_label_cmd(["gh", "label", "delete", name, "--yes"], console)
+            delete_cmd = ["gh", "label", "delete", name, "--yes"]
+            if dry_run:
+                _print_would_run(delete_cmd, console)
+            else:
+                _run_label_cmd(delete_cmd, console)
         else:
             console.print(
                 Text.assemble(
@@ -2636,6 +2645,11 @@ def _fail_actions_policy(err: subprocess.CalledProcessError, console: Console) -
     sys.exit(1)
 
 
+def _print_would_send(method: str, endpoint: str, body: dict[str, Any], console: Console) -> None:
+    """Print the request a dry run would send, as ``would send: <METHOD> <endpoint> <json>``."""
+    console.print(verbatim(f"would send: {method} {endpoint} {json.dumps(body)}", "dim"))
+
+
 def sync_actions_policy(
     *,
     dry_run: bool = False,
@@ -2670,6 +2684,7 @@ def sync_actions_policy(
         if existing is None:
             if dry_run:
                 console.print(verbatim(f"+ would create policy '{ACTIONS_POLICY_NAME}'", "green"))
+                _print_would_send("POST", _ACTIONS_POLICIES_ENDPOINT, desired, console)
             else:
                 _create_actions_policy(desired)
                 console.print(verbatim(f"+ created policy '{ACTIONS_POLICY_NAME}'", "green"))
@@ -2679,6 +2694,9 @@ def sync_actions_policy(
             return "unchanged"
         if dry_run:
             console.print(verbatim(f"~ would update policy '{ACTIONS_POLICY_NAME}'", "yellow"))
+            _print_would_send(
+                "PUT", f"{_ACTIONS_POLICIES_ENDPOINT}/{existing['id']}", desired, console
+            )
         else:
             _update_actions_policy(existing["id"], desired)
             console.print(verbatim(f"~ updated policy '{ACTIONS_POLICY_NAME}'", "yellow"))

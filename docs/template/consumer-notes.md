@@ -19,6 +19,29 @@ Read it after `bootstrap.py --sync` and before adopting drift. It is also linked
 
 ## Breaking
 
+### `manage.py repo` and the wizard apply the committed settings file
+
+**What changed.** Repository settings, security features, branch rules, CodeQL default setup and
+the Pages source are in `.github/repo-settings.toml`. `manage.py repo` and the setup wizard apply
+that file and no longer read the template repository's live settings or labels (#1487, ADR-9034).
+`doit repo_settings_sync` applies it on its own; `doit repo_settings_check` compares it with the
+live repository and changes nothing.
+
+**Who breaks.** A project that syncs `tools/pyproject_template/` without the new files:
+`manage.py repo` now returns 1 before sending anything when `.github/repo-settings.toml`,
+`.github/labels.yml` or `uv` is missing. It no longer changes the repository description, and the
+label step no longer falls back to the template's labels.
+
+**What to do.**
+
+1. Adopt `.github/repo-settings.toml`, `.github/labels.yml`, `tools/doit/repo_settings_file.py`,
+   `tools/doit/repo_sync.py` and `tools/doit/github.py` together.
+2. Run `doit repo_settings_check` and edit the file to keep your own values. A key you leave out is
+   not managed.
+3. Preview with `doit repo_settings_sync --dry-run`, then apply it with `doit repo_settings_sync`.
+4. Know that the wizard now applies the settings, labels and branch rules after its last push to
+   `main`, so an aborted run leaves all three unapplied until `manage.py repo` is run.
+
 ### Every doit task was renamed to `<target>_<action>`, with no aliases
 
 **What changed.** Every doit task except `default` is now named for the target it acts on, then

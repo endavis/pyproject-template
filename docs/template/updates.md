@@ -246,6 +246,9 @@ These may have project-specific customizations:
 - `mkdocs.yml` - Your navigation differs
 - `README.md` - Your content differs
 - `.github/CONTRIBUTING.md` - May have project-specific rules
+- `.github/repo-settings.toml` - Holds your repository's own settings values and branch rules; merge by
+  hand or list it in `sync-exclude.toml`; see
+  [Consumer Notes](consumer-notes.md#managepy-repo-and-the-wizard-apply-the-committed-settings-file)
 - `tools/doit/install_tools.py` - Adopting this requires `sha256=` for any non-GitHub
   download; see [Consumer Notes](consumer-notes.md#install_tools-requires-sha256-for-untrusted-hosts)
 

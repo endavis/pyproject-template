@@ -29,7 +29,7 @@ The managed settings of a repository were spread over several places: the names 
 7. **The file, its reader and its tasks ship** (`.github/` and `tools/doit/`). The reader is pure and makes no `gh` call.
 8. **The tasks that read the file do not fall back to live values.** A missing or invalid file is an error that names the file and each key path.
 
-This change adds the file, the reader and a read-only comparison task. Applying the file comes in a later change.
+The file is applied by `doit repo_settings_sync`, which `manage.py repo` and the setup wizard run through `update_all_repo_settings`. Nothing is read from the template repository's live settings or labels (ADR-9020).
 
 ## Rationale
 
@@ -37,8 +37,8 @@ TOML is in the standard library, allows comments and writes booleans unambiguous
 
 ## Consequences
 
-- `doit repo_settings_check` compares the live repository with the file and changes nothing.
+- `doit repo_settings_check` compares the live repository with the file and changes nothing. `doit repo_settings_sync` applies it, rulesets last.
 - A project edits the values it wants to differ and may list the file in `sync-exclude.toml`.
 - Tests that pin the template's own values are template-owned, so a project may change its values.
 
-See [GitHub Repository Settings](../development/github-repository-settings.md#the-settings-file) and the [Doit Tasks Reference](../development/doit-tasks-reference.md#repo_settings_check). Issue: #1487.
+See [GitHub Repository Settings](../development/github-repository-settings.md#the-settings-file) and the [Doit Tasks Reference](../development/doit-tasks-reference.md#repo_settings_sync). Issue: #1487.

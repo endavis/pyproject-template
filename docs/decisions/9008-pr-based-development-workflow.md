@@ -19,7 +19,7 @@ Accepted
 
 Adopt a PR-based workflow: Issue → Branch → Commit → PR → Merge. Never commit directly to main. Branch names must follow `<type>/<issue>-<description>` convention. Merge commits must include PR and issue references.
 
-New projects enforce this on GitHub with a `main` ruleset (`MAIN_RULESET`) that requires a pull request, squash merges, signed commits and the `require-label` and `ci-complete` checks. Repository admins may bypass the ruleset on pull requests only, so even they cannot push directly to `main`. The setup wizard applies the ruleset after its last push to `main`; an aborted run leaves `main` unprotected until `manage.py repo` is run (Issue #1403). See [GitHub Repository Settings](../development/github-repository-settings.md#branch-protection-rulesets).
+New projects enforce this on GitHub with a `main` ruleset (in `.github/repo-settings.toml`) that requires a pull request, squash merges, signed commits and the `require-label` and `ci-complete` checks. Repository admins may bypass the ruleset on pull requests only, so even they cannot push directly to `main`. The setup wizard applies the ruleset after its last push to `main`; an aborted run leaves `main` unprotected until `manage.py repo` is run (Issue #1403). See [GitHub Repository Settings](../development/github-repository-settings.md#branch-protection-rulesets).
 
 ## Rationale
 

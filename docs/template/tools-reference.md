@@ -59,15 +59,12 @@ python tools/pyproject_template/manage.py repo
 Automates the complete process of creating a new GitHub repository from this template:
 
 1. Creates repository from template on GitHub
-2. Configures repository settings
-3. Sets up branch protection rules (applied after the last push to `main`; requires `require-label` and `ci-complete`)
-4. Replicates labels from the live template repository
-5. Clones repository locally
-6. Configures the clone by calling `configure.py`'s `run_configure` (no replacement logic of its own); a failure stops the run and prints the commands to finish by hand
-7. Installs dependencies and pre-commit hooks, then creates the Actions event policy
-8. Removes the template suite, then commits `.config/pyproject_template/settings.toml` (the template commit the project was made from) and `sync-exclude.toml` (the removed paths) in the same commit
-9. Applies the branch rules after the last push to `main`
-10. Displays post-setup checklist
+2. Clones repository locally
+3. Configures the clone by calling `configure.py`'s `run_configure` (no replacement logic of its own); a failure stops the run and prints the commands to finish by hand
+4. Installs dependencies and pre-commit hooks
+5. Removes the template suite, then commits `.config/pyproject_template/settings.toml` (the template commit the project was made from) and `sync-exclude.toml` (the removed paths) in the same commit
+6. After the last push to `main`, applies the clone's committed `.github/repo-settings.toml` (settings, security features, branch rules requiring `require-label` and `ci-complete`), `.github/labels.yml` and the Actions event policy; the rules go last, and nothing is read from the live template repository
+7. Displays post-setup checklist
 
 `manage.py create` runs the same sequence (`RepositorySetup.provision()`).
 
@@ -302,21 +299,21 @@ entries, so the sync check and the shipped doc tests agree the project does not 
 
 ## repo_settings.py
 
-GitHub repository settings configuration functions.
+Applies a project's committed GitHub repository settings.
 
 ### Description
 
-Internal module providing functions to configure GitHub repository settings. Used by both `setup_repo.py` (initial setup) and `manage.py` (updating existing repositories).
+Internal module that starts `uv run doit repo_labels_sync`, `repo_actions_policy` and `repo_settings_sync` as subprocesses, so it stays standard-library-only. Used by both `setup_repo.py` (initial setup) and `manage.py` (updating existing repositories). Every value comes from `.github/repo-settings.toml`, `.github/labels.yml` and the dependabot workflows; nothing is read from the live template repository.
 
 ### Functions
 
 | Function | Description |
 |----------|-------------|
-| `configure_repository_settings()` | Configure repo description, features, security settings |
-| `configure_branch_protection()` | Apply the `MAIN_RULESET` branch rules (label check and CI) |
-| `replicate_labels()` | Create missing labels from the live template repository (create-only) |
-| `enable_github_pages()` | Enable GitHub Pages for documentation |
-| `update_all_repo_settings()` | Convenience function to run all configuration steps |
+| `check_admin_access()` | Check that the token has Administration access |
+| `sync_labels_from_file()` | Reconcile labels with `.github/labels.yml` |
+| `configure_actions_event_policy()` | Create or update the Actions event policy |
+| `sync_settings_from_file()` | Apply `.github/repo-settings.toml`, branch rules last |
+| `update_all_repo_settings()` | Run all of the above; returns `False` before anything is sent when `uv` or a file is missing |
 
 !!! note "CodeQL scanning is workflow-driven"
     CodeQL code scanning is configured via the committed
@@ -333,10 +330,7 @@ This module is not meant to be run directly. It's imported by other template too
 ```python
 from tools.pyproject_template.repo_settings import update_all_repo_settings
 
-update_all_repo_settings(
-    repo_full="user/repo",
-    description="My project description",
-)
+update_all_repo_settings(repo_full="user/repo", dry_run=True)
 ```
 
 ---

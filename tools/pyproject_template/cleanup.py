@@ -484,16 +484,6 @@ SCRUB_REWRITES: tuple[ScrubRewrite, ...] = (
             r"`update_all_repo_settings\(\)`\. ",
         ),
     ),
-    # Security Settings paragraph naming ``_configure_security_settings()``, plus
-    # its trailing blank line.
-    ScrubRewrite(
-        name="github-settings-security",
-        target=_GITHUB_SETTINGS,
-        pattern=re.compile(
-            r"Security features are configured by `_configure_security_settings\(\)` in\n"
-            r"`repo_settings\.py`\.\n\n",
-        ),
-    ),
     # --- release-and-automation.md -------------------------------------------
     # "New projects (bootstrap flow)" paragraph. REWRITES the first two lines
     # (the ``configure.py`` link goes); the rest of the paragraph and the

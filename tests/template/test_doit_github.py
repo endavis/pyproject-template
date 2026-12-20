@@ -812,6 +812,24 @@ class TestLabelsSync:
         assert f"? skipped extra {name} (not in file; use --prune to delete)" in lines
         assert f"- would delete extra {name}" in lines
 
+    def test_dry_run_prints_the_gh_command_for_each_write(self) -> None:
+        """A dry run prints the ``gh label`` commands a real run would run (#1487)."""
+        desired = [
+            {"name": "new", "color": "aaa111", "description": "d n"},
+            {"name": "changed", "color": "ccc333", "description": ""},
+        ]
+        current = {
+            "changed": {"name": "changed", "color": "999999", "description": ""},
+            "extra": {"name": "extra", "color": "111111", "description": ""},
+        }
+        console = self._make_console()
+        _reconcile_labels(desired, current, prune=True, dry_run=True, console=console)
+        lines = _plain(console.file.getvalue()).splitlines()  # type: ignore[attr-defined]
+
+        assert "would run: gh label create new --color aaa111 --description 'd n'" in lines
+        assert "would run: gh label edit changed --color ccc333 --description ''" in lines
+        assert "would run: gh label delete extra --yes" in lines
+
     @pytest.mark.parametrize("name", ["[x]", "[/x]", r"x\[1]", ":memo:"])
     def test_labels_file_errors_print_the_entry_verbatim(self, tmp_path: Path, name: str) -> None:
         """Each error that quotes a labels-file entry prints it as text (#920)."""

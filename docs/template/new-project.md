@@ -34,35 +34,34 @@ It asks its questions on the terminal. With no terminal (CI, some containers, Wi
 The bootstrap script (`setup_repo.py`) automates the entire setup:
 
 1. **Creates GitHub repository** from the template
-2. **Configures repository settings**:
-   - Disables wiki and projects (optional features)
-   - Enables issues and discussions
-   - Sets merge options (squash, delete branch on merge); the setting values and the security settings are read from the live template repository, not from the pinned commit
-3. **Sets up branch protection** for `main`:
-   - Requires a pull request, squash merges only
-   - Requires the `require-label` and `ci-complete` status checks to pass
-   - Prevents force pushes; admins may bypass on pull requests only, not push directly
-   - Applied last, after the wizard's final push to `main`; if the run aborts, `main`
-     stays unprotected until you run `python tools/pyproject_template/manage.py repo`
-4. **Replicates labels** from the template repository as it is when the wizard runs (create-only)
-5. **Clones the repository** locally
-6. **Runs placeholder replacement** by calling `configure.py`'s `run_configure`, the
+2. **Clones the repository** locally
+3. **Runs placeholder replacement** by calling `configure.py`'s `run_configure`, the
    same code `manage.py configure` runs. The wizard has no replacement logic of its own.
    If configuration fails, provisioning stops: nothing is committed, the suite stays, no
-   branch rules are applied, and the wizard prints the clone's path and the commands
-   to finish by hand
-7. **Installs dependencies and the pre-commit hooks**, then creates the Actions event
-   policy the dependabot workflows need
-8. **Removes the template management suite** (`tools/pyproject_template/`,
+   settings, labels or branch rules are applied, and the wizard prints the clone's path
+   and the commands to finish by hand
+4. **Installs dependencies and the pre-commit hooks**
+5. **Removes the template management suite** (`tools/pyproject_template/`,
    `docs/template/`, `bootstrap.py`) so your consumer project owns a clean
    tree, and keeps `.config/pyproject_template/settings.toml`: the template commit and
    date the project was made from, written into the same commit as the removal, together
    with `sync-exclude.toml`, which lists the removed paths. If you
    later want ongoing template sync, reinstall the suite with
    `bootstrap.py --sync` (see [Keeping Up to Date](updates.md)).
-9. **Applies the branch rules**, after the last push to `main`
-10. **Prints next steps** checklist, including `uv run doit repo_publish_setup`
-    (publishing uses OIDC trusted publishers, so no token secret is needed)
+6. **Applies the project's committed settings**, after the last push to `main`. Every value
+   comes from the clone's own files, never from the live template repository:
+   - The repository settings and security features (`.github/repo-settings.toml`): which
+     features are on (issues, wiki, projects, discussions) and the merge options (squash,
+     delete branch on merge)
+   - The labels (`.github/labels.yml`)
+   - The Actions event policy the dependabot workflows need
+   - The branch protection for `main`, last: a pull request and squash merges only, the
+     `require-label` and `ci-complete` status checks, no force pushes; admins may bypass on
+     pull requests only, not push directly. If the run aborts before this step, the settings,
+     labels and rules stay unapplied and `main` stays unprotected until you run
+     `python tools/pyproject_template/manage.py repo`
+7. **Prints next steps** checklist, including `uv run doit repo_publish_setup`
+   (publishing uses OIDC trusted publishers, so no token secret is needed)
 
 `python tools/pyproject_template/manage.py create` runs the same sequence.
 

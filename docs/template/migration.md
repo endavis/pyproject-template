@@ -195,11 +195,11 @@ This applies:
 
 | Applied | Covers |
 | :--- | :--- |
-| Repository settings | Description, features (issues, discussions, wiki), merge options |
-| Security settings | Secret scanning, push protection, Dependabot security updates |
-| Branch protection | Ruleset on `main` — pull requests, the `require-label` and `ci-complete` status checks, no force pushes |
-| Labels | Reconciled from the project's own `.github/labels.yml`; falls back to the live template repository's labels when `uv` or that file is missing |
-| GitHub Pages | Enabled for the documentation site |
+| Repository settings | Features (issues, discussions, wiki), merge options, from `.github/repo-settings.toml`; the description is left alone |
+| Security settings | Secret scanning, push protection, Dependabot security updates, from the same file |
+| Branch protection | Ruleset on `main` from the same file — pull requests, the `require-label` and `ci-complete` status checks, no force pushes |
+| Labels | Reconciled from the project's own `.github/labels.yml`; `manage.py repo` fails when `uv` or that file is missing |
+| GitHub Pages | Created from the `[pages]` table when no site exists and its branch does |
 
 It reads your GitHub user and repository from `.config/pyproject_template/settings.toml`,
 which step 3 wrote. Some settings are unavailable on private repositories without GitHub
