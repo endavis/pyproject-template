@@ -1019,6 +1019,11 @@ doit agent_context --kind=pr --n=42 --out=tmp/agents/claude/multi-review-42
 skill that creates the directory deletes it once every delegated agent has returned — this task
 does not clean up after itself.
 
+**Options:**
+- `--kind` (required): `issue` or `pr`.
+- `--n` (required): Issue or PR number.
+- `--out` (required): Output directory, created if missing.
+
 ### `ci_timings`
 
 Print how long each job and step of a CI run took, optionally against a baseline run and per test.
@@ -1068,9 +1073,10 @@ doit agent_cmd --check
 - Config errors and bad arguments go to stderr with exit code 1.
 
 **Options:**
-- `--kind` (required): `issue` or `pr`.
-- `--n` (required): Issue or PR number.
-- `--out` (required): Output directory, created if missing.
+- `--role`: the role to resolve (see above). Required unless `--check`.
+- `--host`: the CLI the caller runs in. Required unless `--check`.
+- `--cli`: fix the target CLI.
+- `--check`: validate the configured models.
 
 See [Cross-Agent Delegation Matrix](ai/cross-agent-delegation.md) for the skills that call this
 task before delegating, and `docs/decisions/` for the ADR that introduced it.

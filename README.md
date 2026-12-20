@@ -55,8 +55,8 @@ project's `README.md`. Run `uv run doit template_clean --all` afterwards to remo
 | | |
 | :--- | :--- |
 | **Dependencies** | `uv` — lockfile-based, fast, reproducible |
-| **Tasks** | `doit` — 50 tasks covering test, lint, type-check, docs, release, issues and PRs |
-| **Quality** | `ruff` (format + lint), `mypy` (strict), `bandit`, `pip-audit`, `vulture`, `codespell` |
+| **Tasks** | `doit` — tasks covering test, lint, type-check, docs, release, issues and PRs |
+| **Quality** | `ruff` (format + lint), `mypy`, `bandit`, `pip-audit`, `vulture`, `codespell` |
 | **Testing** | `pytest` with `xdist`, coverage gating, benchmarks, Hypothesis property tests |
 | **CI/CD** | GitHub Actions across Linux/macOS/Windows and Python 3.12–3.14, with a merge gate |
 | **Releases** | `hatch-vcs` versioning plus commitizen-driven tagging and changelog |

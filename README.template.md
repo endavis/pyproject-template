@@ -9,7 +9,7 @@ __DESCRIPTION__
 
 ## Features
 
-- Modern tooling: `uv` for deps, `ruff` for format/lint, `mypy` in strict mode
+- Modern tooling: `uv` for deps, `ruff` for format/lint, `mypy` with annotations required on every function
 - CI/CD ready: GitHub Actions for checks, coverage upload, and releases
 - Release automation: hatch-vcs + commitizen-driven tagging and changelog
 
@@ -220,7 +220,7 @@ This project includes comprehensive tooling:
 ### Core Tools
 - **uv** - Fast Python package installer and dependency manager
 - **ruff** - Extremely fast Python linter and formatter
-- **mypy** - Static type checker with strict mode
+- **mypy** - Static type checker; `[tool.mypy]` in `pyproject.toml` requires annotations on every function and flags unused ignores and unreachable code
 - **pytest** - Testing framework with parallel execution (pytest-xdist)
 
 ### Quality & Security
