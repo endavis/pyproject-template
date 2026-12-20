@@ -853,3 +853,26 @@ class TestUpdateAllRepoSettings:
         mock_codeql.assert_called_once()
         mock_labels.assert_called_once()
         mock_pages.assert_called_once()
+
+
+class TestSettingsFileMatchesCode:
+    """The committed settings file carries the values the code holds today (#1487).
+
+    Temporary: removed together with the constants once the file is what is applied.
+    """
+
+    def test_ruleset_equals_main_ruleset(self) -> None:
+        from tools.doit.repo_settings_file import DEFAULT_SETTINGS_FILE, load_repo_settings
+        from tools.pyproject_template.repo_settings import MAIN_RULESET
+
+        root = Path(__file__).resolve().parents[2]
+        settings = load_repo_settings(root / DEFAULT_SETTINGS_FILE)
+        assert list(settings.rulesets) == [MAIN_RULESET]
+
+    def test_repository_keys_equal_managed_settings(self) -> None:
+        from tools.doit.repo_settings_file import DEFAULT_SETTINGS_FILE, load_repo_settings
+        from tools.pyproject_template.repo_settings import MANAGED_REPOSITORY_SETTINGS
+
+        root = Path(__file__).resolve().parents[2]
+        settings = load_repo_settings(root / DEFAULT_SETTINGS_FILE)
+        assert set(settings.repository) == {*MANAGED_REPOSITORY_SETTINGS, "allow_forking"}
