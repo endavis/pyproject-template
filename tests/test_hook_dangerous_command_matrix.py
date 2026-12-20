@@ -2211,6 +2211,95 @@ def test_process_kill(
     assert _outcome_exit_code(hook, monkeypatch, payload) == expected, description
 
 
+RELEASE_COMMAND_CASES = [
+    ("git push origin v1.2.3", "BLOCK", "push a version tag"),
+    ("git push origin refs/tags/v1.2.3", "BLOCK", "push a version tag by full ref"),
+    ("git push origin tag v1.2.3", "BLOCK", "push with the tag keyword"),
+    ("git push origin +v1.2.3", "BLOCK", "push a version tag with a leading plus"),
+    ("git push origin HEAD:refs/tags/v1.2.3", "BLOCK", "push to a version tag destination"),
+    ("git -C . push origin v0.1.0rc1", "BLOCK", "push a pre-release tag with git -C"),
+    ("git push --tags", "BLOCK", "push all tags"),
+    ("git push --follow-tags origin feature/x", "BLOCK", "push with follow-tags"),
+    ("git push --mirror", "BLOCK", "push with mirror"),
+    ("git tag v1.2.3 && git push origin v1.2.3", "BLOCK", "tag then push the tag"),
+    ("bash -c 'git push origin v1.2.3'", "BLOCK", "wrapped tag push"),
+    ("gh release create v1.2.3 --generate-notes", "BLOCK", "gh release create"),
+    ("gh release new v1.2.3", "BLOCK", "gh release new"),
+    ("gh workflow run release.yml", "BLOCK", "run the release workflow by file"),
+    ("gh workflow run .github/workflows/release.yml", "BLOCK", "release workflow by path"),
+    ("gh workflow run testpypi.yml --ref main", "BLOCK", "run the TestPyPI workflow"),
+    ("gh workflow run 'Publish to TestPyPI'", "BLOCK", "TestPyPI workflow by name"),
+    ("gh workflow run Release", "BLOCK", "release workflow by name"),
+    ("gh workflow run --ref main release.yml", "BLOCK", "release workflow after an option"),
+    ("uv run cz bump", "BLOCK", "cz bump through uv"),
+    ("cz bump --yes", "BLOCK", "cz bump"),
+    ("python -m commitizen bump", "BLOCK", "commitizen bump through python -m"),
+    ("uv publish", "BLOCK", "uv publish"),
+    ("twine upload dist/*", "BLOCK", "twine upload"),
+    ("doit package_publish", "BLOCK", "doit package_publish"),
+    ("uv run doit package_publish", "BLOCK", "uv run doit package_publish"),
+    ("doit release_bump", "BLOCK", "doit release_bump"),
+    ("cd /path && uv run doit release_bump", "BLOCK", "chained doit release_bump"),
+    ("git tag v1.2.3", "ALLOW", "create a local tag"),
+    ("git tag -l", "ALLOW", "list local tags"),
+    ("git push origin feature/x", "ALLOW", "push a branch"),
+    ("git push origin version-notes", "ALLOW", "push a branch that starts with v"),
+    ("git push -u origin fix/1427-x", "ALLOW", "push with upstream"),
+    ("uv run cz bump --get-next", "ALLOW", "cz bump get-next"),
+    ("cz bump --dry-run", "ALLOW", "cz bump dry run"),
+    ("cz bump --help", "ALLOW", "cz bump help"),
+    ("uv publish --dry-run", "ALLOW", "uv publish dry run"),
+    ("uv publish --help", "ALLOW", "uv publish help"),
+    ("gh release list", "ALLOW", "gh release list"),
+    ("gh release view v1.2.3", "ALLOW", "gh release view"),
+    ("gh release download v1.2.3", "ALLOW", "gh release download"),
+    ("gh workflow list", "ALLOW", "gh workflow list"),
+    ("gh workflow view release.yml", "ALLOW", "gh workflow view"),
+    ("gh workflow run ci.yml", "ALLOW", "run another workflow"),
+    ("gh workflow run ci.yml --ref release", "ALLOW", "other workflow on a branch named release"),
+    ("doit release_changelog", "ALLOW", "doit release_changelog"),
+    ("doit docs_deploy", "ALLOW", "doit docs_deploy"),
+    ("doit package_build", "ALLOW", "doit package_build"),
+]
+
+
+@pytest.mark.parametrize(
+    ("command", "expected", "description"),
+    RELEASE_COMMAND_CASES,
+    ids=_ids(RELEASE_COMMAND_CASES, 2),
+)
+def test_release_commands(
+    hook: types.ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+    expected: str,
+    description: str,
+) -> None:
+    """Commands that publish or start a release are blocked; reading and preparing are not."""
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    assert _outcome_exit_code(hook, monkeypatch, payload) == expected, description
+
+
+def test_release_command_reason_points_to_release_create(hook: types.ModuleType) -> None:
+    """The block reason says releasing is for a person and names the task to ask for."""
+    dangerous, reason = hook.check_command("uv publish")
+    assert dangerous
+    assert "for a person" in reason
+    assert "doit release_create" in reason
+
+
+def test_release_workflow_names_match_the_workflow_files(hook: types.ModuleType) -> None:
+    """The workflow names the hook blocks are the `name:` of the release workflows."""
+    for filename in ("release.yml", "testpypi.yml"):
+        path = REPO_ROOT / ".github" / "workflows" / filename
+        if not path.exists():
+            continue
+        match = re.search(r"^name:\s*(.+?)\s*$", path.read_text(encoding="utf-8"), re.MULTILINE)
+        assert match is not None
+        assert filename in hook._RELEASE_WORKFLOWS
+        assert match.group(1).strip("\"'").lower() in hook._RELEASE_WORKFLOWS
+
+
 def test_process_kill_reason_carries_advice(hook: types.ModuleType) -> None:
     """The block reason tells the agent what to do instead."""
     dangerous, reason = hook.check_command("pkill -f x")

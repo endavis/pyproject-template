@@ -1987,6 +1987,96 @@ def get_current_branch(directory: str | None = None) -> str | None:
     return None
 
 
+# Releasing is for a person. The commands below publish a package or start a release workflow.
+_RELEASE_ADVICE = (
+    "Releasing is for a person, not an AI agent. Ask the user to run 'doit release_create'."
+)
+
+# Release and TestPyPI workflows, by file name and by workflow name (the `name:` key).
+_RELEASE_WORKFLOWS = frozenset({"release.yml", "testpypi.yml", "release", "publish to testpypi"})
+
+# `gh workflow run` options that take a separate value.
+_GH_WORKFLOW_RUN_VALUE_OPTS = frozenset(
+    {"-r", "--ref", "-f", "--raw-field", "-F", "--field", "-R", "--repo", "--json"}
+)
+
+# `uv publish` and `cz bump` forms that publish or change nothing.
+_RELEASE_READ_ONLY_FLAGS = frozenset({"--dry-run", "--help", "-h", "--get-next"})
+
+_VERSION_TAG = re.compile(r"v\d")
+
+
+def _release_command_args(tokens: list[str], start: int) -> list[str]:
+    """Return the tokens from *start* up to the next shell operator."""
+    end = len(tokens)
+    for j in range(start, len(tokens)):
+        if tokens[j] in _SHELL_OPERATORS:
+            end = j
+            break
+    return tokens[start:end]
+
+
+def _pushes_version_tag(args: list[str]) -> bool:
+    """Return True when the arguments of a ``git push`` publish a version tag or all tags."""
+    for arg in args:
+        if arg in ("--tags", "--mirror", "--follow-tags") or arg.startswith("--follow-tags="):
+            return True
+    for arg in args:
+        if arg.startswith("-"):
+            continue
+        destination = arg.removeprefix("+").split(":")[-1].removeprefix("refs/tags/")
+        if _VERSION_TAG.match(destination):
+            return True
+    return False
+
+
+def check_release_commands(tokens: list[str]) -> tuple[bool, str]:
+    """
+    Check if command publishes a package or starts a release.
+
+    Covers a push of a version tag or of all tags, ``gh release create``,
+    ``gh workflow run`` of the release and TestPyPI workflows, ``cz bump``,
+    ``uv publish``, ``twine upload``, ``doit package_publish`` and
+    ``doit release_bump``. The forms that only report or preview stay allowed.
+    Scans all positions to catch commands chained with && or ;.
+    """
+    lower = [t.lower() for t in tokens]
+    for i, word in enumerate(lower):
+        rest = lower[i + 1 :]
+        args = _release_command_args(lower, i + 1)
+        blocked = False
+        if word == "git":
+            sub = _git_subcommand_index(tokens, i)
+            if sub is not None and lower[sub] == "push":
+                blocked = _pushes_version_tag(_release_command_args(tokens, sub + 1))
+        elif word == "gh" and rest[:2] in (["release", "create"], ["release", "new"]):
+            blocked = True
+        elif word == "gh" and rest[:2] == ["workflow", "run"]:
+            positional = None
+            skip = False
+            for arg in args[2:]:
+                if skip:
+                    skip = False
+                elif arg in _GH_WORKFLOW_RUN_VALUE_OPTS:
+                    skip = True
+                elif not arg.startswith("-"):
+                    positional = arg
+                    break
+            if positional is not None:
+                blocked = positional.rsplit("/", 1)[-1] in _RELEASE_WORKFLOWS
+        elif (word in ("cz", "commitizen") and rest[:1] == ["bump"]) or (
+            word == "uv" and rest[:1] == ["publish"]
+        ):
+            blocked = not _RELEASE_READ_ONLY_FLAGS.intersection(args)
+        elif (word == "twine" and rest[:1] == ["upload"]) or (
+            word == "doit" and rest[:1] in (["package_publish"], ["release_bump"])
+        ):
+            blocked = True
+        if blocked:
+            return True, _RELEASE_ADVICE
+    return False, ""
+
+
 def check_blocked_workflow_commands(tokens: list[str]) -> tuple[bool, str]:
     """
     Check if command uses blocked workflow commands.
@@ -4382,6 +4472,7 @@ def check_command(command: str, _depth: int = 0, _expanded: bool = False) -> tup
         check_push_to_protected,
         check_delete_protected_branch,
         check_blocked_workflow_commands,
+        check_release_commands,
         check_governance_labels,
     ):
         for check_tokens in (tokens, command_structural):

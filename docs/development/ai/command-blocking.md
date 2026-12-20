@@ -718,6 +718,13 @@ These commands should use `doit` wrappers or require user approval:
 | `gh pr merge` | `doit pr_merge` | Enforces merge commit format: `<type>: <subject> (merges PR #XX, addresses #YY)` |
 | `uv add` | User runs manually | Dependencies require human approval - suggest package, let user run command |
 | `doit release_create*` | User runs manually | Releases require human approval - AI can help prepare but not execute |
+| `git push` of a version tag (`v<digit>...`, also `refs/tags/v...`, `tag v...`), `git push --tags`, `--follow-tags`, `--mirror` | User runs manually | Releasing is for a person; ask the user to run `doit release_create` |
+| `gh release create` (alias `gh release new`) | User runs manually | Same |
+| `gh workflow run` for the release or TestPyPI workflow (file name, path or workflow name) | User runs manually | Same |
+| `cz bump` (also `uv run cz`, `python -m commitizen`), except `--get-next`, `--dry-run`, `--help` | User runs manually | Same |
+| `uv publish` (except `--dry-run`, `--help`), `twine upload`, `doit package_publish`, `doit release_bump` | User runs manually | Same |
+
+`git tag`, `git push origin <branch>`, `gh release list|view|download`, `gh workflow list|view`, `gh workflow run` of other workflows, `doit release_changelog`, `doit docs_deploy` and `doit package_build` are allowed. `doit` tasks run these tools as subprocesses, which the hook does not see, so `doit release_create` and `doit release_tag` are unaffected by the extra rules.
 
 #### Governance Labels
 
