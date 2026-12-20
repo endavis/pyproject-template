@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797781001059,
+  "lastUpdate": 1797785705684,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30975,6 +30975,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.409929763565e-7",
             "extra": "mean: 1.1746180858238504 usec\nrounds: 90441"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2a41b0eff13a4270d99ce5dece3dc6862aeaba24",
+          "message": "refactor: check commands and structure in the other skill tests (merges PR #1491, addresses #1486)\n\n* refactor: check commands and structure in the other skill tests\n\nThe tests for 13 skills looked for exact sentences, so a reworded rule\nfailed a test and a changed command often did not. They now check command\norder, forbidden commands, names shared with other files, and the rules that\nnothing else enforces. Checks that apply to every skill move to\ntest_skill_structure.py. A `# nosec` without a test ID now fails the\nrepository scan, which replaces a check of the sentence that forbids it.\n\nAddresses #1486\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* refactor: compare the whole fetch command in the migrate skill test\n\nThe test looked for the host name anywhere in the command. It now compares\nthe full command, so a changed repository or commit also fails it.\n\nAddresses #1486\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T16:54:13Z",
+          "tree_id": "d88de9172994a10d929c9161e266e5986ca802b0",
+          "url": "https://github.com/endavis/pyproject-template/commit/2a41b0eff13a4270d99ce5dece3dc6862aeaba24"
+        },
+        "date": 1797785703743,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7989785.349782204,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7267296917235448e-8",
+            "extra": "mean: 125.15980795745148 nsec\nrounds: 80555"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7313761.567950093,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3050467412953486e-8",
+            "extra": "mean: 136.7285480541418 nsec\nrounds: 77496"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4689205.689836615,
+            "unit": "iter/sec",
+            "range": "stddev: 1.622277397909303e-8",
+            "extra": "mean: 213.2557337306402 nsec\nrounds: 49003"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2057994.8541284767,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0795012294769743e-7",
+            "extra": "mean: 485.9098641543891 nsec\nrounds: 198808"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 463974.35592718434,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9541867082462038e-7",
+            "extra": "mean: 2.1552915311486287 usec\nrounds: 47964"
           }
         ]
       }
