@@ -24,6 +24,8 @@ from __future__ import annotations
 import argparse
 import filecmp
 import fnmatch
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -31,6 +33,7 @@ import subprocess  # nosec B404  # subprocess is required to run git and gh
 import sys
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 
 try:
@@ -54,6 +57,7 @@ from utils import (  # noqa: E402  # sys.path is set up above
     Colors,
     Logger,
     download_and_extract_archive,
+    extracted_template_commit,
     github_api_request,
 )
 
@@ -205,6 +209,50 @@ def open_changelog(template_dir: Path) -> None:
         Logger.warning(f"Editor '{editor}' not found, skipping changelog view")
 
 
+# Files/directories to skip (build artifacts, never user-configurable).
+_SKIP_PATTERNS: frozenset[str] = frozenset(
+    {
+        ".git",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "tmp",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        "*.pyc",
+        "*.pyo",
+        "uv.lock",
+        ".envrc.local",
+        "site",  # mkdocs build output
+    }
+)
+
+
+def _detect_project_package(project_root: Path) -> str | None:
+    """Return the project's package under ``src/`` (the one that is not ``package_name``)."""
+    src_dir = project_root / "src"
+    if src_dir.exists():
+        for item in src_dir.iterdir():
+            if item.is_dir() and item.name != "package_name" and not item.name.startswith("."):
+                return item.name
+    return None
+
+
+def _is_skipped(rel_path: Path) -> bool:
+    """Whether *rel_path* matches a hardcoded build-artifact skip pattern."""
+    if any(part in _SKIP_PATTERNS for part in rel_path.parts):
+        return True
+    return any(rel_path.match(pattern) for pattern in _SKIP_PATTERNS)
+
+
+def _map_to_project(rel_path: Path, package: str | None) -> Path:
+    """Map ``src/package_name/*`` to ``src/<package>/*``; other paths are unchanged."""
+    if package and len(rel_path.parts) >= 2 and rel_path.parts[:2] == ("src", "package_name"):
+        return Path("src", package, *rel_path.parts[2:])
+    return rel_path
+
+
 def compare_files(
     project_root: Path,
     template_root: Path,
@@ -230,31 +278,7 @@ def compare_files(
     if excludes is None:
         excludes = load_sync_excludes(project_root)
 
-    # Files/directories to skip (build artifacts, never user-configurable).
-    skip_patterns = {
-        ".git",
-        ".venv",
-        "venv",
-        "__pycache__",
-        "tmp",
-        ".pytest_cache",
-        ".mypy_cache",
-        ".ruff_cache",
-        "*.pyc",
-        "*.pyo",
-        "uv.lock",
-        ".envrc.local",
-        "site",  # mkdocs build output
-    }
-
-    # Detect user's actual package name (directory under src/ that isn't package_name)
-    actual_package_name: str | None = None
-    src_dir = project_root / "src"
-    if src_dir.exists():
-        for item in src_dir.iterdir():
-            if item.is_dir() and item.name != "package_name" and not item.name.startswith("."):
-                actual_package_name = item.name
-                break
+    actual_package_name = _detect_project_package(project_root)
 
     different_files: list[Path] = []
     excluded_files: list[Path] = []
@@ -266,20 +290,11 @@ def compare_files(
 
         # Skip hardcoded build-artifact patterns.
         rel_path = template_file.relative_to(template_root)
-        if any(part in skip_patterns for part in rel_path.parts):
-            continue
-        if any(rel_path.match(pattern) for pattern in skip_patterns):
+        if _is_skipped(rel_path):
             continue
 
         # Map src/package_name/* to src/{actual_package_name}/*
-        mapped_path = rel_path
-        if (
-            actual_package_name
-            and len(rel_path.parts) >= 2
-            and rel_path.parts[0] == "src"
-            and rel_path.parts[1] == "package_name"
-        ):
-            mapped_path = Path("src", actual_package_name, *rel_path.parts[2:])
+        mapped_path = _map_to_project(rel_path, actual_package_name)
 
         # Compare with project file
         project_file = project_root / mapped_path
@@ -311,6 +326,238 @@ def compare_files(
             different_files.append(rel_path)
 
     return sorted(different_files), sorted(excluded_files)
+
+
+@dataclass(frozen=True)
+class RemovedFile:
+    """A file the template removed or renamed that the project still has.
+
+    ``state`` compares the project's file with the template's old version:
+    ``unmodified`` (identical blob), ``modified`` (differs) or ``unknown`` (the
+    old content was not available, as for an edited rename seen through the API).
+    """
+
+    old_path: str
+    new_path: str | None
+    project_path: str
+    state: str
+
+
+class RemovedFilesUnavailableError(Exception):
+    """The compare API could not give a trustworthy list of removed files."""
+
+    def __init__(self, reason: str, *, older: bool = False) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.older = older  # the checked ref is behind the recorded commit
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    """A removed (or renamed) template path, before it is matched to the project."""
+
+    old_path: str
+    new_path: str | None
+    old_blob: str | None  # git blob sha of the template's old version, if known
+
+
+# The compare API lists at most this many files and never says it cut the list short.
+COMPARE_API_FILE_LIMIT = 300
+
+
+def _git_blob_sha(path: Path) -> str:
+    """Return the git blob sha of the file at *path* (what ``git hash-object`` prints)."""
+    data = path.read_bytes()
+    # A git object id, not a security use: `usedforsecurity=False` says so.
+    digest = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False)
+    return digest.hexdigest()
+
+
+def removed_from_compare_api(old: str, new: str) -> list[_Candidate]:
+    """List files removed or renamed between commits *old* and *new* via the compare API.
+
+    Raises:
+        RemovedFilesUnavailableError: the request or parse failed, *new* is not ahead of
+            *old*, or the list may be truncated (300 files or more).
+    """
+    url = f"https://api.github.com/repos/{TEMPLATE_REPO}/compare/{old}...{new}?per_page=100"
+    request = github_api_request(url)
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:  # nosec B310  # fixed GitHub https URL
+            data = json.loads(response.read().decode("utf-8"))
+        status = data["status"]
+        files = data["files"]
+    except Exception as e:
+        raise RemovedFilesUnavailableError(f"compare API unavailable ({e})") from e
+
+    if status not in ("ahead", "identical"):
+        raise RemovedFilesUnavailableError(
+            f"the checked ref is '{status}' relative to the recorded commit",
+            older=status == "behind",
+        )
+    if not isinstance(files, list) or len(files) >= COMPARE_API_FILE_LIMIT:
+        raise RemovedFilesUnavailableError("compare API file list is missing or may be truncated")
+
+    candidates: list[_Candidate] = []
+    try:
+        for entry in files:
+            if entry["status"] == "removed":
+                candidates.append(_Candidate(entry["filename"], None, entry["sha"]))
+            elif entry["status"] == "renamed":
+                # Without edits the blob is unchanged, so the new sha is also the old one.
+                old_blob = entry["sha"] if entry.get("changes") == 0 else None
+                candidates.append(
+                    _Candidate(entry["previous_filename"], entry["filename"], old_blob)
+                )
+    except (KeyError, TypeError) as e:
+        raise RemovedFilesUnavailableError(f"unexpected compare API entry ({e})") from e
+    return candidates
+
+
+def _template_files(root: Path) -> set[str]:
+    return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+
+
+def removed_from_archives(old_dir: Path, new_dir: Path) -> list[_Candidate]:
+    """List files in *old_dir* but not *new_dir*; identical content at a new path is a rename.
+
+    A rename is matched only between a path absent from the new tree and one absent
+    from the old tree, for non-empty files with exactly one match on both sides.
+    """
+    old_files = _template_files(old_dir)
+    new_files = _template_files(new_dir)
+    gone = sorted(old_files - new_files)
+    added = sorted(new_files - old_files)
+
+    def _blob(root: Path, rel: str) -> str:
+        return _git_blob_sha(root / rel)
+
+    gone_by_blob: dict[str, list[str]] = {}
+    for rel in gone:
+        if (old_dir / rel).stat().st_size:
+            gone_by_blob.setdefault(_blob(old_dir, rel), []).append(rel)
+    added_by_blob: dict[str, list[str]] = {}
+    for rel in added:
+        if (new_dir / rel).stat().st_size:
+            added_by_blob.setdefault(_blob(new_dir, rel), []).append(rel)
+
+    candidates: list[_Candidate] = []
+    for rel in gone:
+        blob = _blob(old_dir, rel)
+        sources = gone_by_blob.get(blob, [])
+        targets = added_by_blob.get(blob, [])
+        new_path = targets[0] if len(sources) == 1 and len(targets) == 1 else None
+        candidates.append(_Candidate(rel, new_path, blob))
+    return candidates
+
+
+def find_removed_files(
+    project_root: Path,
+    since_commit: str | None,
+    new_commit: str | None,
+    template_dir: Path,
+    tmp_dir: Path,
+    excludes: list[str] | None = None,
+) -> tuple[list[RemovedFile], str | None]:
+    """Find files the template removed or renamed since *since_commit* that the project has.
+
+    The compare API is asked first; when it cannot be trusted the old commit's
+    archive is downloaded to ``tmp_dir/removed-check-<sha7>/`` and compared with
+    *template_dir* (the extract of *new_commit*). Nothing is ever deleted.
+
+    Returns:
+        ``(removed, note)``. ``note`` explains why the check could not run, or None.
+    """
+    if not isinstance(since_commit, str) or not SHA_RE.match(since_commit):
+        return [], "No recorded sync commit: files the template removed could not be checked."
+    if not isinstance(new_commit, str) or not SHA_RE.match(new_commit):
+        return [], (
+            "The checked ref is not a pinned commit: files the template removed "
+            "could not be checked."
+        )
+    if since_commit.lower() == new_commit.lower():
+        return [], None
+
+    if excludes is None:
+        excludes = load_sync_excludes(project_root)
+
+    note: str | None = None
+    try:
+        candidates = removed_from_compare_api(since_commit, new_commit)
+    except RemovedFilesUnavailableError as exc:
+        if exc.older:
+            return [], (
+                f"{exc.reason}: files the template removed could not be checked "
+                "against an older ref."
+            )
+        candidates_or_none, note = _removed_from_old_archive(
+            since_commit, template_dir, tmp_dir, exc.reason
+        )
+        if candidates_or_none is None:
+            return [], note
+        candidates = candidates_or_none
+
+    package = _detect_project_package(project_root)
+    removed: list[RemovedFile] = []
+    for cand in sorted(candidates, key=lambda c: c.old_path):
+        rel = Path(cand.old_path)
+        if _is_skipped(rel):
+            continue
+        project_rel = _map_to_project(rel, package)
+        project_file = project_root / project_rel
+        if not project_file.is_file():
+            continue  # The project does not have it (never had it, or it was shed).
+        # The project has the file, so the suite-only entries must not hide it.
+        active = [pat for pat in excludes if pat not in SUITE_ONLY_EXCLUDES]
+        if any(fnmatch.fnmatch(cand.old_path, pat) for pat in active):
+            continue
+        if cand.old_blob is None:
+            state = "unknown"
+        elif _git_blob_sha(project_file) == cand.old_blob:
+            state = "unmodified"
+        else:
+            state = "modified"
+        removed.append(RemovedFile(cand.old_path, cand.new_path, project_rel.as_posix(), state))
+    return removed, note
+
+
+def _removed_from_old_archive(
+    since_commit: str, template_dir: Path, tmp_dir: Path, reason: str
+) -> tuple[list[_Candidate] | None, str | None]:
+    """Fallback: diff the recorded commit's archive against *template_dir*."""
+    work_dir = tmp_dir / f"removed-check-{since_commit[:7]}"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        old_dir = download_template(work_dir, since_commit)
+        return removed_from_archives(old_dir, template_dir), None
+    except (SystemExit, TemplateRefError, OSError) as e:
+        return None, (
+            f"Files the template removed could not be checked ({reason}; the recorded "
+            f"commit could not be downloaded: {e}). The drift check itself completed."
+        )
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def print_removed_files(removed: list[RemovedFile]) -> None:
+    """Print the removed-or-renamed section. Report only: nothing is deleted."""
+    print(
+        f"\n{Colors.YELLOW}Removed or renamed in the template since your last sync "
+        f"({len(removed)} files):{Colors.NC}"
+    )
+    print("━" * 60)
+    wording = {
+        "unmodified": "same as the template's old version",
+        "modified": "differs from the template's old version",
+        "unknown": "renamed upstream with edits; compare by hand",
+    }
+    for item in removed:
+        what = f"renamed to {item.new_path}" if item.new_path else "removed"
+        print(f"  {item.project_path} {Colors.CYAN}({what}; {wording[item.state]}){Colors.NC}")
+    print(
+        "\nThe check only reports these. They are listed until your next sync; "
+        "the repo admin decides whether to remove them."
+    )
 
 
 def _imports_pyproject_tooling(content: str) -> bool:
@@ -474,6 +721,7 @@ def run_check_updates(
     keep_template: bool = False,
     dry_run: bool = False,
     show_excluded: bool = False,
+    since_commit: str | None = None,
 ) -> int:
     """Check for template updates.
 
@@ -483,6 +731,8 @@ def run_check_updates(
         keep_template: Keep downloaded template after comparison.
         dry_run: Show what would be done without making changes.
         show_excluded: List paths skipped via the project's sync-exclude.toml.
+        since_commit: Commit recorded at the last sync; files the template removed
+            or renamed since then are reported (#1453). None skips that check.
 
     Returns:
         Exit code (0 for success, non-zero for error).
@@ -524,17 +774,24 @@ def run_check_updates(
     different_files, excluded_files = compare_files(project_root, template_dir)
 
     # Detect user's actual package name for display mapping
-    actual_package_name: str | None = None
-    src_dir = project_root / "src"
-    if src_dir.exists():
-        for item in src_dir.iterdir():
-            if item.is_dir() and item.name != "package_name" and not item.name.startswith("."):
-                actual_package_name = item.name
-                break
+    actual_package_name = _detect_project_package(project_root)
 
-    if not different_files:
+    # Files the template deleted or renamed since the recorded sync commit. Computed
+    # before the drift branch so "matches perfectly" is only said when nothing was
+    # removed either (#1453).
+    removed_files, removed_note = find_removed_files(
+        project_root,
+        since_commit,
+        extracted_template_commit(template_dir),
+        template_dir,
+        tmp_dir,
+    )
+
+    if not different_files and not removed_files:
         Logger.success("Your project matches the template perfectly!")
         print("\nNo differences found.")
+    elif not different_files:
+        print("\nNo files differ from the template's current version.")
     else:
         count = len(different_files)
         print(f"\n{Colors.YELLOW}Files different from template ({count} files):{Colors.NC}")
@@ -542,14 +799,7 @@ def run_check_updates(
 
         for file_path in different_files:
             # Map src/package_name/* to src/{actual_package_name}/* for checking
-            mapped_path = file_path
-            if (
-                actual_package_name
-                and len(file_path.parts) >= 2
-                and file_path.parts[0] == "src"
-                and file_path.parts[1] == "package_name"
-            ):
-                mapped_path = Path("src", actual_package_name, *file_path.parts[2:])
+            mapped_path = _map_to_project(file_path, actual_package_name)
 
             project_file = project_root / mapped_path
             if project_file.exists():
@@ -578,6 +828,11 @@ def run_check_updates(
             print(f"  ... ({len(different_files) - 3} more files)")
 
         print(f"\nOr browse all template files: {template_dir.relative_to(project_root)}/")
+
+    if removed_files:
+        print_removed_files(removed_files)
+    if removed_note:
+        Logger.warning(removed_note)
 
     if excluded_files:
         print(

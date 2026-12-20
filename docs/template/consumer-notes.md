@@ -611,6 +611,20 @@ have made it, and the task tells you to check before running it again.
 
 **What to do.** After such a message, look for the issue or PR on GitHub, then run the task again only if it is missing.
 
+### `check` lists files the template removed or renamed
+
+**Who.** Any project that runs `manage.py check` and has a recorded sync commit.
+
+**What changed.** `check` now has a section for files the template deleted or renamed since your last
+sync that your project still has, each marked as the same as or different from the template's old
+version (#1453). Before, a file the template dropped never appeared, because the check only walked the
+template's current files. It asks GitHub's compare API, and downloads the recorded commit when that
+answer cannot be trusted. When neither works, or no sync commit is recorded, it prints one note and
+carries on.
+
+**What to do.** Nothing is deleted for you. Triage each file in the sync plan; the repo admin decides
+whether to remove it. A file is listed only until your next sync.
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a
