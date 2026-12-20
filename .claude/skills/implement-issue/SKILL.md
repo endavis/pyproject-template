@@ -105,8 +105,11 @@ In every other case run the **Planner brief** below in a subagent, using the hos
 `$WORKTREE`. If you hold findings, pass them in its prompt, marked as findings. Post
 what it returns (or the reviewed host plan) with:
 
+Write the text with the host's file tool (not a heredoc) to `tmp/agents/<host>/plan-issue-<n>.md` (`<host>` is `claude`, `codex`, `copilot` or `antigravity`), post it from the file, then delete the file:
+
 ```bash
-gh issue comment <n> --body "<plan>"
+gh issue comment <n> --body-file=tmp/agents/<host>/plan-issue-<n>.md
+rm tmp/agents/<host>/plan-issue-<n>.md
 ```
 
 There is no approval wait — the plan is posted, not proposed.
