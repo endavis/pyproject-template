@@ -51,15 +51,15 @@ from utils import (  # noqa: E402  # sys.path is set up above
     validate_package_name,
 )
 
-# Whether `check` compares three versions when neither flag is given. The default
-# follows in a later change of #1488.
-THREE_WAY_DEFAULT = False
+# Whether `check` compares three versions when neither flag is given (#1488, ADR-9035).
+# `run_check_updates` itself keeps `three_way=False` for Python callers.
+THREE_WAY_DEFAULT = True
 
 THREE_WAY_HELP = (
     "group the differences by who changed them, comparing the template at the "
-    "recorded commit, the template being checked and your project. Both template "
-    "trees are first configured with your project's values. Use --no-three-way "
-    "for the plain report."
+    "recorded commit, the template being checked and your project (the default). "
+    "Both template trees are first configured with your project's values. "
+    "--no-three-way gives the plain two-way report."
 )
 
 
@@ -253,8 +253,8 @@ def print_help() -> None:
     print("      etc.) - run this after cloning the template")
     print()
     print(f"  {Colors.BOLD}[3] Check for template updates{Colors.NC}")
-    print("      Compare your project against the latest template and")
-    print("      selectively merge improvements (workflows, configs, etc.)")
+    print("      Group the differences from the latest template by who changed")
+    print("      them, to selectively merge improvements (--no-three-way: plain list)")
     print()
     print(f"  {Colors.BOLD}[4] Update repository settings{Colors.NC}")
     print("      Apply the committed .github/repo-settings.toml, labels and rules")
@@ -918,7 +918,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--show-project-changes",
         action="store_true",
         default=argparse.SUPPRESS,
-        help="With --three-way: list the files changed only in your project",
+        help="With the three-way report: list the files changed only in your project",
     )
     subparsers.add_parser("repo", help="Update repository settings")
     subparsers.add_parser("sync", help="Mark as synced to latest template")
@@ -960,7 +960,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--show-project-changes",
         action="store_true",
-        help="With 'check' and --three-way: list the files changed only in your project",
+        help="With 'check' and the three-way report: list the files changed only in your project",
     )
     parser.add_argument(
         "--template-version",

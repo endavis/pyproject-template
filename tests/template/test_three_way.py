@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
+from skill_doc import section, skill_text
 
 from tools.pyproject_template import check_template_updates as ctu
 from tools.pyproject_template import cleanup as cleanup_module
@@ -516,6 +517,13 @@ class TestRunCheckUpdatesThreeWay:
         assert "Comparing three versions" not in capsys.readouterr().out
 
 
+class TestSkillGroups:
+    def test_every_group_label_has_a_row_in_the_skills_triage_step(self) -> None:
+        triage = section(skill_text("template-sync"), "### Step 5:")
+        for group in Group:
+            assert f"**{group.value}**" in triage
+
+
 class TestFlags:
     @pytest.mark.parametrize(
         ("argv", "expected"),
@@ -537,17 +545,40 @@ class TestFlags:
         assert manage.parse_args(["--show-project-changes", "check"]).show_project_changes
         assert not manage.parse_args(["check"]).show_project_changes
 
-    def test_the_default_is_off_and_none_resolves_to_it(self) -> None:
-        assert manage.THREE_WAY_DEFAULT is False
+    def test_the_default_is_on_and_none_resolves_to_it(self) -> None:
+        assert manage.THREE_WAY_DEFAULT is True
         manager = mock.Mock()
         manager.template_state.commit = OLD_SHA
         with mock.patch.object(manage, "run_check_updates", return_value=1) as run:
             manage.action_check_updates(manager, False)
+        assert run.call_args.kwargs["three_way"] is True
+        with mock.patch.object(manage, "run_check_updates", return_value=1) as run:
+            manage.action_check_updates(manager, False, three_way=False)
         assert run.call_args.kwargs["three_way"] is False
         with mock.patch.object(manage, "run_check_updates", return_value=1) as run:
             manage.action_check_updates(manager, False, three_way=True, show_project_changes=True)
         assert run.call_args.kwargs["three_way"] is True
         assert run.call_args.kwargs["show_project_changes"] is True
+
+    def test_check_without_a_flag_reaches_the_three_way_report(self) -> None:
+        manager = mock.Mock()
+        manager.template_state.commit = OLD_SHA
+        with (
+            mock.patch.object(manage, "SettingsManager", return_value=manager),
+            mock.patch.object(manage, "run_check_updates", return_value=1) as run,
+        ):
+            manage.main(["--yes", "check"])
+        assert run.call_args.kwargs["three_way"] is True
+
+    def test_no_three_way_reaches_the_two_way_report(self) -> None:
+        manager = mock.Mock()
+        manager.template_state.commit = OLD_SHA
+        with (
+            mock.patch.object(manage, "SettingsManager", return_value=manager),
+            mock.patch.object(manage, "run_check_updates", return_value=1) as run,
+        ):
+            manage.main(["--yes", "check", "--no-three-way"])
+        assert run.call_args.kwargs["three_way"] is False
 
     def test_main_passes_the_flags_to_the_check(self) -> None:
         with (
