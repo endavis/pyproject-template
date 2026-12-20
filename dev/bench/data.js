@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797779259917,
+  "lastUpdate": 1797779601609,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30798,6 +30798,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.337126131728253e-7",
             "extra": "mean: 1.598230137039975 usec\nrounds: 70196"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b5e53667d6846d285d123cd94e8dc5f9312b1af1",
+          "message": "fix: support macOS in install_gh and check a download before replacing a tool (merges PR #1484, addresses #1468)\n\ninstall_gh asks for the file names that are published for Linux and macOS.\nA download goes to a temporary file beside its destination and replaces the\ninstalled tool only after it was checked.\n\nAddresses #1468\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T15:12:36Z",
+          "tree_id": "08ad666dd81a25dd3e09bffbac407b72eea7ab62",
+          "url": "https://github.com/endavis/pyproject-template/commit/b5e53667d6846d285d123cd94e8dc5f9312b1af1"
+        },
+        "date": 1797779599819,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9180698.606781878,
+            "unit": "iter/sec",
+            "range": "stddev: 9.425320440622312e-9",
+            "extra": "mean: 108.92417263990014 nsec\nrounds: 94868"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9456291.559773132,
+            "unit": "iter/sec",
+            "range": "stddev: 9.408574449457554e-9",
+            "extra": "mean: 105.74970046968298 nsec\nrounds: 96451"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6361795.403491107,
+            "unit": "iter/sec",
+            "range": "stddev: 2.1181400737458507e-8",
+            "extra": "mean: 157.188330742488 nsec\nrounds: 66904"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2571715.604558783,
+            "unit": "iter/sec",
+            "range": "stddev: 5.6314302858255804e-8",
+            "extra": "mean: 388.84548440245015 nsec\nrounds: 193912"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 587610.4047288634,
+            "unit": "iter/sec",
+            "range": "stddev: 2.201602715341203e-7",
+            "extra": "mean: 1.7018078508351506 usec\nrounds: 62159"
           }
         ]
       }
