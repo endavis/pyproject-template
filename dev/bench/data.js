@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797717533046,
+  "lastUpdate": 1797769191071,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29087,6 +29087,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.1288725761525318e-7",
             "extra": "mean: 2.138748344560434 usec\nrounds: 49141"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7ed6d368526c44e3ed1d9e17c89bb9d229ea7f51",
+          "message": "fix: pass request headers to curl on standard input in the usage helper (merges PR #1432, addresses #1431)\n\nThe usage helper now writes its request headers as a curl config and passes\nit with `curl --config -`, built with the printf builtin, so the headers are\nnot command-line arguments. Quote and backslash in a value are escaped for\ncurl's config syntax. The timeout, output, cache and `?` fallback are\nunchanged.\n\nTests stub curl to record its arguments and standard input. A consumer note\nis added.\n\nAddresses #1431\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:18:52Z",
+          "tree_id": "f687b0c1084558c6570207ebd8f67ad590975799",
+          "url": "https://github.com/endavis/pyproject-template/commit/7ed6d368526c44e3ed1d9e17c89bb9d229ea7f51"
+        },
+        "date": 1797769189442,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7758581.728091818,
+            "unit": "iter/sec",
+            "range": "stddev: 1.194376064204525e-8",
+            "extra": "mean: 128.8895361350978 nsec\nrounds: 78040"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7391775.005610674,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2238894219185967e-8",
+            "extra": "mean: 135.2855030410094 nsec\nrounds: 80232"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4761014.810898447,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5580780396834054e-8",
+            "extra": "mean: 210.03925417558003 nsec\nrounds: 49757"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2106496.7577712354,
+            "unit": "iter/sec",
+            "range": "stddev: 6.794097642257408e-8",
+            "extra": "mean: 474.7218320231564 nsec\nrounds: 184163"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 472496.36560796667,
+            "unit": "iter/sec",
+            "range": "stddev: 1.831328930301868e-7",
+            "extra": "mean: 2.116418395543187 usec\nrounds: 49001"
           }
         ]
       }
