@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797777198154,
+  "lastUpdate": 1797777784400,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30503,6 +30503,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.8824322383353673e-7",
             "extra": "mean: 2.0098475130715685 usec\nrounds: 54505"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "953593576d23dc762f90a68bbe56da452a09d508",
+          "message": "chore: fix small problems in the CI and release workflows (merges PR #1479, addresses #1459)\n\n* chore: fix small problems in the CI and release workflows\n\n- breaking-change-detection: install griffe from uv.lock, tell a griffe crash\n  from a breaking change, and do not fail a fork PR on a denied comment\n- release, testpypi: pin the PyPI publish action to the v1.14.3 commit\n- release: build the SBOM from the wheel and its runtime dependencies only\n- ci: list a single supported Python once in the matrix\n- dependabot-blocked-label: ask first, so only real gh errors fail\n- run the workflow scripts in tests; update docs and consumer notes\n\nAddresses #1459\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* chore: run every blocked-label step and install only the locked tools for griffe\n\n- dependabot-blocked-label: attempt all three steps whatever an earlier one\n  does, keep the job red on a failure, and word the comment from the outcomes\n- breaking-change-detection: install the locked tools with\n  --no-install-project, since griffe reads src/ and needs no installed project\n- test both in tests/test_workflow_scripts.py\n\nAddresses #1459\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* chore: read the workflow scripts' output as UTF-8 in the tests\n\nWindows decodes it with another encoding by default.\n\nAddresses #1459\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:41:54Z",
+          "tree_id": "b98e8b25448471daf15d487c863136ac4b0dab1d",
+          "url": "https://github.com/endavis/pyproject-template/commit/953593576d23dc762f90a68bbe56da452a09d508"
+        },
+        "date": 1797777782059,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12443134.164012894,
+            "unit": "iter/sec",
+            "range": "stddev: 9.056272991177392e-9",
+            "extra": "mean: 80.36560458313834 nsec\nrounds: 130040"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12789997.640610183,
+            "unit": "iter/sec",
+            "range": "stddev: 8.534224256384473e-9",
+            "extra": "mean: 78.18609730035041 nsec\nrounds: 133833"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9574342.376908083,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0697061358222614e-8",
+            "extra": "mean: 104.4458157681779 nsec\nrounds: 99961"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3468218.649506557,
+            "unit": "iter/sec",
+            "range": "stddev: 4.0972940783694556e-8",
+            "extra": "mean: 288.3324556663334 nsec\nrounds: 192716"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 786215.7086734187,
+            "unit": "iter/sec",
+            "range": "stddev: 1.27602876436763e-7",
+            "extra": "mean: 1.2719155684224366 usec\nrounds: 82905"
           }
         ]
       }
