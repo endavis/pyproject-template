@@ -44,7 +44,7 @@ single up-front check turns a missing permission into one clear message instead 
 | Table | Holds |
 | :--- | :--- |
 | `[repository]` | The general settings listed below, including `allow_forking` (compared only for an organization-owned repository) |
-| `[security]` | Secret scanning, push protection and Dependabot security updates, each `"enabled"` or `"disabled"` |
+| `[security]` | Secret scanning, push protection, Dependabot alerts (`vulnerability_alerts`) and Dependabot security updates, each `"enabled"` or `"disabled"` |
 | `[code_scanning]` | `default_setup`, which only accepts `"not-configured"` |
 | `[pages]` | The Pages source `branch` and `path` (`/` or `/docs`) |
 | `[[rulesets]]` | Branch rulesets, with the GitHub API's key names |
@@ -347,6 +347,7 @@ Security features are applied by `doit repo_settings_sync` from the `[security]`
 | :--- | :--- |
 | **Secret scanning** | Detects accidentally committed secrets |
 | **Secret scanning push protection** | Blocks pushes containing secrets |
+| **Dependabot alerts** | Alerts for vulnerable dependencies; read and set through the `vulnerability-alerts` endpoint (204 is enabled, 404 is disabled) and sent before Dependabot security updates |
 | **Dependabot security updates** | Automatic PRs for vulnerable dependencies |
 | **CodeQL analysis** | Workflow-driven: runs from `.github/workflows/codeql.yml` on every push to `main`, PR to `main`, and weekly schedule |
 

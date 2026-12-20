@@ -148,6 +148,14 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### `[security]` gains `vulnerability_alerts`
+
+`.github/repo-settings.toml` accepts `vulnerability_alerts = "enabled"` or `"disabled"` (#1505).
+`doit repo_settings_sync` turns Dependabot alerts on or off before it sets Dependabot security
+updates, and `doit repo_settings_check` compares it. A key you leave out is not managed. After
+syncing `tools/doit/repo_settings_file.py` and `tools/doit/repo_sync.py`, set the key in your own
+file or leave it out.
+
 ### The dangerous-command hook is now an entry file plus a `command_hook/` directory
 
 **Who.** Every project that copies `tools/hooks/ai/block-dangerous-commands.py`.

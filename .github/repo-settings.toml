@@ -35,6 +35,8 @@ allow_forking = true
 secret_scanning = "enabled"
 secret_scanning_push_protection = "enabled"
 dependabot_security_updates = "disabled"
+# Dependabot alerts; GitHub requires them before security updates can run.
+vulnerability_alerts = "enabled"
 
 [code_scanning]
 # The only accepted value: the default setup is off, because CodeQL runs from a workflow.

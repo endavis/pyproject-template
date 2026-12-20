@@ -77,6 +77,20 @@ def test_security_and_code_scanning_and_pages_values(tmp_path: Path) -> None:
         assert key in message
 
 
+def test_vulnerability_alerts_is_accepted_and_validated(tmp_path: Path) -> None:
+    text = '[security]\nvulnerability_alerts = "enabled"\n'
+    settings = load_repo_settings(_write(tmp_path, text))
+    assert settings.security == {"vulnerability_alerts": "enabled"}
+    assert "[security].vulnerability_alerts" in _error(
+        tmp_path, '[security]\nvulnerability_alerts = "on"\n'
+    )
+
+
+def test_committed_file_enables_vulnerability_alerts() -> None:
+    settings = load_repo_settings(REPO_ROOT / DEFAULT_SETTINGS_FILE)
+    assert settings.security["vulnerability_alerts"] == "enabled"
+
+
 @pytest.mark.parametrize("key", sorted(FORBIDDEN_KEYS))
 def test_forbidden_keys(tmp_path: Path, key: str) -> None:
     in_table = _error(tmp_path, f'[repository]\n{key} = "x"\n')

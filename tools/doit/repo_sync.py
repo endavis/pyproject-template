@@ -160,7 +160,27 @@ def _security_findings(settings: RepoSettings, repo: dict[str, Any]) -> list[Fin
         for key, value in raw.items():
             if isinstance(value, dict) and "status" in value:
                 live[key] = value["status"]
-    return compare(settings.security, live, "security")
+    wanted = {k: v for k, v in settings.security.items() if k != "vulnerability_alerts"}
+    findings = compare(wanted, live, "security")
+    if "vulnerability_alerts" in settings.security:
+        findings.append(_vulnerability_alerts_finding(settings.security["vulnerability_alerts"]))
+    return findings
+
+
+def _vulnerability_alerts_finding(wanted: str) -> Finding:
+    """GET the alerts endpoint: 204 is enabled, 404 is disabled, anything else is unknown.
+
+    Unlike the other side endpoints, a 404 here is a real value, not a refusal.
+    """
+    path = "security.vulnerability_alerts"
+    result = _run_gh_with_retry(["gh", "api", f"{_REPO}/vulnerability-alerts"], check=False)
+    if result.returncode == 0:
+        live = "enabled"
+    elif "HTTP 404" in (result.stderr or ""):
+        live = "disabled"
+    else:
+        return Finding(path, UNKNOWN, wanted, None)
+    return Finding(path, SAME if live == wanted else DIFFERENT, wanted, live)
 
 
 def _code_scanning_findings(settings: RepoSettings) -> list[Finding]:
@@ -439,7 +459,7 @@ def _warn_unavailable(
 
 
 def _sync_security(settings: RepoSettings, *, dry_run: bool, console: Console) -> bool:
-    """Step 2: the secret-scanning keys, then Dependabot security updates."""
+    """Step 2: the secret-scanning keys, vulnerability alerts, then Dependabot security updates."""
     ok = True
     scanning = {
         key: {"status": settings.security[key]}
@@ -452,6 +472,14 @@ def _sync_security(settings: RepoSettings, *, dry_run: bool, console: Console) -
         )
         if _failed(result) and not _warn_unavailable("security settings", result, console):
             _report_failure("PATCH security settings", result, console)
+            ok = False
+    if "vulnerability_alerts" in settings.security:
+        method = "PUT" if settings.security["vulnerability_alerts"] == "enabled" else "DELETE"
+        result = _send(
+            method, f"{_REPO}/vulnerability-alerts", None, dry_run=dry_run, console=console
+        )
+        if _failed(result) and not _warn_unavailable("vulnerability alerts", result, console):
+            _report_failure(f"{method} vulnerability-alerts", result, console)
             ok = False
     if "dependabot_security_updates" in settings.security:
         method = (

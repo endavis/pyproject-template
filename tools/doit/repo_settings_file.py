@@ -48,6 +48,7 @@ SECURITY_KEYS: tuple[str, ...] = (
     "secret_scanning",
     "secret_scanning_push_protection",
     "dependabot_security_updates",
+    "vulnerability_alerts",
 )
 _SECURITY_VALUES = frozenset({"enabled", "disabled"})
 _PAGES_PATHS = frozenset({"/", "/docs"})

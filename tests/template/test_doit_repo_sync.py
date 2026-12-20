@@ -177,6 +177,31 @@ class TestCheck:
         assert code == 0
         assert "3 unknown" in out
 
+    @pytest.mark.parametrize(
+        ("reply", "wanted", "code", "needle"),
+        [
+            ({"stdout": ""}, "enabled", 0, ""),
+            (_refused(404), "disabled", 0, ""),
+            ({"stdout": ""}, "disabled", 1, "security.vulnerability_alerts"),
+            (_refused(404), "enabled", 1, "security.vulnerability_alerts"),
+            (_refused(403), "enabled", 0, "1 unknown"),
+        ],
+    )
+    def test_vulnerability_alerts_204_is_enabled_404_is_disabled(
+        self,
+        mock_subprocess: MagicMock,
+        tmp_path: Path,
+        reply: Any,  # noqa: ANN401  # a mock reply of either shape
+        wanted: str,
+        code: int,
+        needle: str,
+    ) -> None:
+        _wire(mock_subprocess, {("gh", "api", f"{R}/vulnerability-alerts"): reply})
+        settings = RepoSettings(security={"vulnerability_alerts": wanted})
+        exit_code, out = _run(tmp_path, settings)
+        assert exit_code == code
+        assert needle in out
+
     def test_server_error_exits_one(self, mock_subprocess: MagicMock, tmp_path: Path) -> None:
         _wire(
             mock_subprocess,
@@ -350,6 +375,30 @@ class TestSyncOrderAndBodies:
         settings = RepoSettings(security={"dependabot_security_updates": "enabled"})
         assert _sync(settings)[0] == 0
         assert _writes(mock_subprocess) == [("PUT", f"{R}/automated-security-fixes", None)]
+
+    @pytest.mark.parametrize(("value", "method"), [("enabled", "PUT"), ("disabled", "DELETE")])
+    def test_vulnerability_alerts_sent_before_dependabot_security_updates(
+        self, mock_subprocess: MagicMock, value: str, method: str
+    ) -> None:
+        _wire_sync(mock_subprocess)
+        settings = RepoSettings(
+            security={"dependabot_security_updates": "enabled", "vulnerability_alerts": value}
+        )
+        assert _sync(settings)[0] == 0
+        assert _writes(mock_subprocess) == [
+            (method, f"{R}/vulnerability-alerts", None),
+            ("PUT", f"{R}/automated-security-fixes", None),
+        ]
+
+    def test_vulnerability_alerts_dry_run_prints_and_sends_nothing(
+        self, mock_subprocess: MagicMock
+    ) -> None:
+        _wire_sync(mock_subprocess)
+        settings = RepoSettings(security={"vulnerability_alerts": "enabled"})
+        code, out = _sync(settings, dry_run=True)
+        assert code == 0
+        assert _writes(mock_subprocess) == []
+        assert f"would send: PUT {R}/vulnerability-alerts" in out
 
     def test_no_repository_level_body_names_a_never_managed_key(
         self, mock_subprocess: MagicMock

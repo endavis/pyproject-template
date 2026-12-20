@@ -40,5 +40,6 @@ TOML is in the standard library, allows comments and writes booleans unambiguous
 - `doit repo_settings_check` compares the live repository with the file and changes nothing. `doit repo_settings_sync` applies it, rulesets last.
 - A project edits the values it wants to differ and may list the file in `sync-exclude.toml`.
 - Tests that pin the template's own values are template-owned, so a project may change its values.
+- `[security]` also holds `vulnerability_alerts` (#1505). It has its own endpoint, where a 404 means disabled rather than unknown, and it is sent before Dependabot security updates, which GitHub refuses while alerts are off.
 
-See [GitHub Repository Settings](../development/github-repository-settings.md#the-settings-file) and the [Doit Tasks Reference](../development/doit-tasks-reference.md#repo_settings_sync). Issue: #1487.
+See [GitHub Repository Settings](../development/github-repository-settings.md#the-settings-file) and the [Doit Tasks Reference](../development/doit-tasks-reference.md#repo_settings_sync). Issues: #1487, #1505.
