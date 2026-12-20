@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797779601609,
+  "lastUpdate": 1797779997928,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30857,6 +30857,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.201602715341203e-7",
             "extra": "mean: 1.7018078508351506 usec\nrounds: 62159"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8fb4f21807767bd01252571b2b675070da30b2fa",
+          "message": "chore: run the shipped checks in a project made from the template (merges PR #1485, addresses #1466)\n\n* chore: run the shipped checks in a generated project\n\nBuild a project from the committed files once per session (configured,\nafter cleanup --setup, after cleanup --all, with tests/__init__.py), also\nacross xdist workers, and run ruff, the pre-commit type check command,\ntest collection, the shipped doc tests and doit list in each. Offline,\nnothing installed. Template-owned; ADR-9017 notes it.\n\nAddresses #1466\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* chore: leave out the doc runs that another test already covers\n\ntest_shipped_doc_tests_after_cleanup.py runs the same scanners in both cleaned\nvariants.\n\nAddresses #1466\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* chore: read the output of the generated project's checks as UTF-8\n\nWindows decodes it with another encoding by default.\n\nAddresses #1466\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T15:19:01Z",
+          "tree_id": "a45d594bdbbc414fe32ae15961c2147bdf31428d",
+          "url": "https://github.com/endavis/pyproject-template/commit/8fb4f21807767bd01252571b2b675070da30b2fa"
+        },
+        "date": 1797779995568,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9154283.320901433,
+            "unit": "iter/sec",
+            "range": "stddev: 1.094983226419267e-8",
+            "extra": "mean: 109.23848049543749 nsec\nrounds: 94465"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9403107.79120194,
+            "unit": "iter/sec",
+            "range": "stddev: 1.139123406389929e-8",
+            "extra": "mean: 106.34781842399536 nsec\nrounds: 97590"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6253613.25655381,
+            "unit": "iter/sec",
+            "range": "stddev: 3.12764949457975e-8",
+            "extra": "mean: 159.9075540771563 nsec\nrounds: 66895"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2567923.3353383285,
+            "unit": "iter/sec",
+            "range": "stddev: 6.439986429858568e-8",
+            "extra": "mean: 389.41972536273096 nsec\nrounds: 193387"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 583066.1681928028,
+            "unit": "iter/sec",
+            "range": "stddev: 2.7599356198892677e-7",
+            "extra": "mean: 1.7150712124139735 usec\nrounds: 62058"
           }
         ]
       }
