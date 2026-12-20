@@ -1036,7 +1036,7 @@ DESTRUCTIVE_CASES: list[tuple[str, str, str]] = [
     ("rm -rf .gitignore", "ALLOW", "rm -rf .gitignore"),
     ("rm -rf .gitattributes", "ALLOW", "rm -rf .gitattributes"),
     ("rm -rf build dist .venv .pytest_cache tmp/", "ALLOW", "rm -rf build artifacts"),
-    ("rm -r ~", "ALLOW", "rm -r home without force is out of scope"),
+    ("rm -r ~", "ALLOW", "rm -r home without force"),
     ("rm -f file", "ALLOW", "rm -f file"),
     ("rm -f -- -rf /", "ALLOW", "rm -f with no recursive option"),
     ("git clean -f", "BLOCK", "git clean -f"),
