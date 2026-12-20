@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797776676588,
+  "lastUpdate": 1797776937446,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30385,6 +30385,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.2360284398606486e-7",
             "extra": "mean: 1.268424512358581 usec\nrounds: 84027"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e73993c2cac864ca31a9c393cd6668daad42d2f6",
+          "message": "fix: cache the GitHub login in the status line (merges PR #1477, addresses #1454)\n\n* fix: cache the GitHub login in the status line\n\nThe Claude status line ran `gh api user` on every refresh. It now keeps the\nvalidated login in the project's tmp/ for a day, stops a lookup after 3 seconds\nwithout `timeout`, waits 5 minutes after a failure, and renames a per-process\nfile into place. A missing or unwritable tmp/ leaves the status line working.\nWorktree removal treats the cache files as rebuildable.\n\nAddresses #1454\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: share the status line login cache with agy and create tmp/ when ignored\n\nMove the GitHub login lookup and cache into tools/statusline/gh-login.sh, which\nboth status line scripts source from their own location. The agy script now\ncaches the login too, and a project without the helper just leaves the login out.\nA missing tmp/ is created when git ignores a file inside it.\n\nAddresses #1454\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* docs: repair two lines about the login cache\n\nRestore the end of a sentence and remove a line that no longer holds.\n\nAddresses #1454\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:28:11Z",
+          "tree_id": "9d1131d109e33df3db5b247c3a7b4c89ab313281",
+          "url": "https://github.com/endavis/pyproject-template/commit/e73993c2cac864ca31a9c393cd6668daad42d2f6"
+        },
+        "date": 1797776935444,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 14966329.748929968,
+            "unit": "iter/sec",
+            "range": "stddev: 1.63212936984145e-8",
+            "extra": "mean: 66.81664888958471 nsec\nrounds: 157506"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15605230.187490555,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0565462961977423e-8",
+            "extra": "mean: 64.08107973963875 nsec\nrounds: 159770"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11250177.787129484,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1711783703987778e-8",
+            "extra": "mean: 88.88748417327483 nsec\nrounds: 117206"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4332964.926546111,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9445965260475763e-8",
+            "extra": "mean: 230.7888517337063 nsec\nrounds: 44528"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 826816.4446959221,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2599321868371605e-7",
+            "extra": "mean: 1.2094582859533831 usec\nrounds: 86007"
           }
         ]
       }
