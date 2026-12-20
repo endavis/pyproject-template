@@ -376,6 +376,14 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### Skill tests check commands and structure instead of wording
+
+**Who.** Any project that syncs the tests for the shared skills, or has skills of its own in `SHARED_SKILLS`.
+
+**What changed.** `tests/test_skill_structure.py` now checks every shared skill: the command hook allows each command in its code blocks, each `doit` command names a real task and real options, each step number exists, and the list in `docs/development/ai/slash-commands.md` names the same skills as `SHARED_SKILLS`. The tests for `create-pr`, `merge-pr`, `implement-issue` and `implement-issues` no longer look for exact sentences (#1486).
+
+**What to do.** Take `tests/skill_doc.py` together with the skill tests. In `slash-commands.md`, the list starts with "The workflow skills" instead of a number; keep it equal to `SHARED_SKILLS`.
+
 ### `install_gh` finds the macOS file, and a failed download keeps the installed tool
 
 **Who.** Anyone who runs `doit install_gh`, and any project that syncs `tools/doit/install_tools.py` or calls `download_github_release_binary`, `download_and_extract_archive` or `install_tool`.
