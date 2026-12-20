@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797770644365,
+  "lastUpdate": 1797770925276,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29441,6 +29441,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2571703444125766e-7",
             "extra": "mean: 1.3895544406776472 usec\nrounds: 76092"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3612044d107df5196e3703d7116339c2f4c01dd2",
+          "message": "fix: start the command hook through the launcher on every host (merges PR #1438, addresses #1429)\n\n* fix: start the command hook through the launcher on every host\n\nClaude Code and Codex now start the dangerous-command hook through\ntools/hooks/ai/block-dangerous-commands.sh, as Copilot and Antigravity\nalready do. The launcher passes the hook's exit 0 and 2 through with its\nstdout and stderr, and turns any other exit into a single deny payload on\nstdout, a message on stderr and exit 2.\n\nThe project path is quoted in every Claude Code hook command. A new test\nruns each host's configured command through a shell, in a project path\nwith a space, with an allowed and a blocked payload.\n\nAddresses #1429\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* docs: shorten the launcher section (addresses #1429)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:48:02Z",
+          "tree_id": "3008945c19b0383161751ad41332517106087998",
+          "url": "https://github.com/endavis/pyproject-template/commit/3612044d107df5196e3703d7116339c2f4c01dd2"
+        },
+        "date": 1797770923445,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 16590371.33389448,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2086701436523444e-8",
+            "extra": "mean: 60.275926311364636 nsec\nrounds: 165290"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 16614858.765505962,
+            "unit": "iter/sec",
+            "range": "stddev: 6.797745297174831e-9",
+            "extra": "mean: 60.187090008619016 nsec\nrounds: 166973"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 12893917.113007689,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7370120801298225e-8",
+            "extra": "mean: 77.55595070416393 nsec\nrounds: 131045"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4558506.406998502,
+            "unit": "iter/sec",
+            "range": "stddev: 1.896322993719526e-8",
+            "extra": "mean: 219.37009860614384 nsec\nrounds: 46549"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 843172.8479406617,
+            "unit": "iter/sec",
+            "range": "stddev: 8.127478650182868e-7",
+            "extra": "mean: 1.1859964447887144 usec\nrounds: 92456"
           }
         ]
       }
