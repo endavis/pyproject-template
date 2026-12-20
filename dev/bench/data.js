@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797776937446,
+  "lastUpdate": 1797777198154,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30444,6 +30444,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2599321868371605e-7",
             "extra": "mean: 1.2094582859533831 usec\nrounds: 86007"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d4ac0cb936f8be797525f37a2d454f1c647ae45a",
+          "message": "fix: check what the release tasks act on (merges PR #1478, addresses #1457)\n\n* fix: check what the release tasks act on\n\n- release_tag asks for up to 30 merged PRs on base main, keeps heads\n  starting with release/ and tags the one merged last.\n- release_create stops when local main differs from origin/main after\n  the pull, before anything is created.\n- package_publish stops unless the working tree is clean and HEAD has a\n  release tag in the project's tag_format, then empties dist/ and builds\n  so only that build is uploaded.\n\nAddresses #1457\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: do not suggest pushing to main before a release\n\nThe message for a main that differs from origin/main, and the consumer\nnote, now say to merge local commits through a pull request.\n\nAddresses #1457\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:32:24Z",
+          "tree_id": "9ef1a2f2a9aa6d91f8555f645add527b4c410fa9",
+          "url": "https://github.com/endavis/pyproject-template/commit/d4ac0cb936f8be797525f37a2d454f1c647ae45a"
+        },
+        "date": 1797777196278,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8312001.171568915,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1483947777581973e-8",
+            "extra": "mean: 120.30797149313287 nsec\nrounds: 85383"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8429968.384376056,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0503403101186272e-8",
+            "extra": "mean: 118.6244069258173 nsec\nrounds: 88075"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5708195.970344982,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9275280873810526e-8",
+            "extra": "mean: 175.18669737254373 nsec\nrounds: 59489"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2138498.952230488,
+            "unit": "iter/sec",
+            "range": "stddev: 5.016452797825377e-8",
+            "extra": "mean: 467.6177180058865 nsec\nrounds: 187935"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 497550.18402950413,
+            "unit": "iter/sec",
+            "range": "stddev: 2.8824322383353673e-7",
+            "extra": "mean: 2.0098475130715685 usec\nrounds: 54505"
           }
         ]
       }
