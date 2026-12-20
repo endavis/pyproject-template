@@ -1101,3 +1101,17 @@ def test_doit_upstream_repo_constant_matches_utils() -> None:
     from tools.pyproject_template.utils import TEMPLATE_REPO
 
     assert DOIT_TEMPLATE_REPO == TEMPLATE_REPO
+
+
+def test_repo_settings_check_workflow_names_the_template_repository() -> None:
+    """The weekly check runs for the template repository only; its name must not drift (#1487)."""
+    import yaml
+
+    from tools.pyproject_template.utils import TEMPLATE_REPO
+
+    path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "repo-settings-check.yml"
+    data: dict[str, object] = yaml.safe_load(path.read_text(encoding="utf-8"))
+    jobs = data["jobs"]
+    assert isinstance(jobs, dict)
+    condition: str = jobs["check"]["if"]
+    assert condition == f"github.repository == '{TEMPLATE_REPO}'"

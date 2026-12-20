@@ -227,6 +227,19 @@ each workflow, its trigger, and required permissions.
 | **Mutation Testing** | `mutation.yml` | Scheduled (Sunday midnight UTC), `workflow_dispatch` | `contents: read` (per job: `issues: write` on `report`) |
 | **Release** | `release.yml` | Tag push (`vX.Y.Z`), `workflow_dispatch` (fails unless run for a `vX.Y.Z` tag) | `contents: read`, `id-token: write` (per job: `contents: write`) |
 | **TestPyPI** | `testpypi.yml` | Tag push (PEP 440 prerelease tags: `v*a[0-9]*`, `v*b[0-9]*`, `v*rc[0-9]*`, `v*.dev[0-9]*`), `workflow_dispatch` | `contents: read`, `id-token: write` |
+| **Repository Settings Check** | `repo-settings-check.yml` | Scheduled (Monday 05:31 UTC), `workflow_dispatch` | `contents: read`, `issues: write` |
+
+### Repository settings check
+
+`repo-settings-check.yml` runs `doit repo_settings_check` against the template repository and opens
+one `automated` issue, or comments on the open one, when it exits 1: a live value differs from
+`.github/repo-settings.toml`, or the check could not run. The issue carries the end of the log. A
+check that finds only unknown values passes. The job runs only for the template repository; a
+project that wants it changes the `if:` on the job.
+
+The workflow's `GITHUB_TOKEN` has no administration scope, so GitHub does not return some settings
+to it. Those are reported as `unknown` and are neither a pass nor a difference. Which ones are
+unknown is read from the log of a run.
 
 ### Key workflow details
 
