@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797794260833,
+  "lastUpdate": 1797797167071,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31093,6 +31093,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3420173995612773e-7",
             "extra": "mean: 1.2672128774920184 usec\nrounds: 81988"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3902fefd310680e153ae3f1631103c2c9809261c",
+          "message": "feat: add a versioned repository settings file and a read-only check (merges PR #1493, addresses #1487)\n\n.github/repo-settings.toml holds the managed general settings, security\nfeatures, code scanning, Pages source and branch rules. Labels stay in\nlabels.yml, and the Actions policy stays derived from the workflows.\n\n`doit repo_settings_check` compares the live repository with the file and\nchanges nothing. A value that GitHub does not return is reported as unknown,\nnot as a difference.\n\nApplying the file comes in a later change. ADR-9034 records the decision.\n\nAddresses #1487\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T20:05:07Z",
+          "tree_id": "74837624a117fa369e93f91a52921f75602dbb7b",
+          "url": "https://github.com/endavis/pyproject-template/commit/3902fefd310680e153ae3f1631103c2c9809261c"
+        },
+        "date": 1797797165278,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15758245.015881574,
+            "unit": "iter/sec",
+            "range": "stddev: 2.5939872118257315e-8",
+            "extra": "mean: 63.45884322728665 nsec\nrounds: 167561"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15814643.119058592,
+            "unit": "iter/sec",
+            "range": "stddev: 9.275563801189644e-9",
+            "extra": "mean: 63.232536610002704 nsec\nrounds: 164231"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11223176.858080434,
+            "unit": "iter/sec",
+            "range": "stddev: 1.751758647166789e-8",
+            "extra": "mean: 89.1013313471954 nsec\nrounds: 120164"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4182027.759750205,
+            "unit": "iter/sec",
+            "range": "stddev: 2.7014209694817408e-8",
+            "extra": "mean: 239.11845101184372 nsec\nrounds: 43041"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 857272.652385578,
+            "unit": "iter/sec",
+            "range": "stddev: 2.6869035626695284e-7",
+            "extra": "mean: 1.166490027667682 usec\nrounds: 89638"
           }
         ]
       }
