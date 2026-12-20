@@ -293,7 +293,7 @@ AI coding assistants (Claude Code, Copilot, Codex, Antigravity) use hooks to blo
 
 ### 8.1 Hook Scripts
 
-- [ ] Compare `tools/hooks/ai/block-dangerous-commands.py` for new blocked patterns
+- [ ] Compare `tools/hooks/ai/block-dangerous-commands.py` and the `tools/hooks/ai/command_hook/` parts it loads for new blocked patterns
 - [ ] Compare the `tools/hooks/ai/block-dangerous-commands.sh` launcher that every host starts
 - [ ] Compare `tests/test_hook_dangerous_command_matrix.py` for new block/allow cases
 - [ ] Run `doit code_test` to verify hooks work
