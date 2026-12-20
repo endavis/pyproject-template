@@ -59,7 +59,7 @@ Automates the complete process of creating a new GitHub repository from this tem
 1. Creates repository from template on GitHub
 2. Configures repository settings
 3. Sets up branch protection rules (applied after the last push to `main`; requires `require-label` and `ci-complete`)
-4. Replicates labels from template
+4. Replicates labels from the live template repository
 5. Clones repository locally
 6. Configures the clone by calling `configure.py`'s `run_configure` (no replacement logic of its own); a failure stops the run and prints the commands to finish by hand
 7. Installs dependencies and pre-commit hooks, then creates the Actions event policy
@@ -306,7 +306,7 @@ Internal module providing functions to configure GitHub repository settings. Use
 |----------|-------------|
 | `configure_repository_settings()` | Configure repo description, features, security settings |
 | `configure_branch_protection()` | Apply the `MAIN_RULESET` branch rules (label check and CI) |
-| `replicate_labels()` | Copy labels from template repository |
+| `replicate_labels()` | Create missing labels from the live template repository (create-only) |
 | `enable_github_pages()` | Enable GitHub Pages for documentation |
 | `update_all_repo_settings()` | Convenience function to run all configuration steps |
 

@@ -133,6 +133,9 @@ TEMPLATE_OWNED_TEST_FILES: list[str] = [
     "tests/template/test_changelog_kept_on_reconfigure.py",
     # Simulates CRLF text mode against the configuration writers (#1288, #1447).
     "tests/template/test_configuration_writes_lf.py",
+    # The hook ships, but its line limit is the template maintainers' budget; a
+    # project that extends the hook must not fail CI on it (#1467, ADR-9019).
+    "tests/template/test_hook_size_limit.py",
 ]
 
 # Project-managed exclude file: paths or globs of upstream files the downstream

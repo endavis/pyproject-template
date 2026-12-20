@@ -33,6 +33,12 @@ All three assume the agent is **not trying to evade the hook**. An agent that ty
 it as a shortcut. This assumption is what makes pattern matching a reasonable instrument at all, and
 it is the reason none of the categories justify unbounded effort.
 
+**Scope of that assumption.** The ordinary ways to write a blocked command are in scope, and the
+hook should stop them: quoting, option order, `--opt=value` against `--opt value`, git global
+options before the subcommand, and an absolute path to the command. An agent produces
+these by accident. A shape deliberately built to hide a command from the hook is out of scope; see
+the bypass-report bullet under Consequences.
+
 **Two layers of scanning, and each stays in its lane:**
 
 - **Precise layer** — the command line proper, plus payloads that are *provably shell*:
@@ -116,8 +122,21 @@ and the draft that flipped it to `BLOCK` was wrong.
   category-3 gap by construction; the parse bug under it may be worth fixing, the bypass is not.
   Ending the cycle of shape-by-shape fixes (#1007, #1011, #1023, #1025) needs a real shell parser,
   which is a separate decision.
-- **The hook stays small enough to audit.** It is a single file every agent depends on; the cost of
-  a subtle mistake in it is higher than the cost of the false positives it produces.
+- **The hook stays small enough to audit, and a test checks it.** It is a single file every agent
+  depends on; the cost of a subtle mistake in it is higher than the cost of the false positives it
+  produces. A test counts the lines of
+  `tools/hooks/ai/block-dangerous-commands.py` (`len(text.splitlines())`, read as UTF-8) and
+  compares them with one limit, `HOOK_LINE_LIMIT = 5400`. The limit is the present size (5308
+  lines) rounded up to the next hundred. It is not a target. When the hook goes over, the failure
+  says what this record asks: make something smaller or remove something first, or raise the limit
+  in the same change with the reason written here. The test also requires this record to contain the
+  limit as written, so a raise cannot skip the record.
+- **The size test is template-owned.** The hook ships to projects, and a project may extend it. The
+  file survives configuration, but the limit is the template maintainers' budget, so the test is
+  listed in `TEMPLATE_OWNED_TEST_FILES` and a project that extends the hook does not fail CI on it.
+  This reads [ADR-9017](9017-template-tooling-and-its-tests-are-template-owned.md)'s rule (a test is
+  template-owned when its target does not survive configuration) as covering the limit as well as
+  the file.
 - This constrains contributors who will reasonably want to close a demonstrated gap. The constraint
   is deliberate: a demonstrated gap in category 3 is not sufficient reason to add parsing.
 
@@ -135,6 +154,8 @@ and the draft that flipped it to `BLOCK` was wrong.
   use, not as evasions this ADR puts out of scope
 - Issue #1146: command starts after shell keywords, and substitution and subshell bodies, are
   provably shell and join the precise layer
+- Issue #1467: the size rule became a checked limit, the scope of the evasion assumption was made
+  explicit, and the size test was assigned to the template
 - ADR-9005: the decision to block at the tool level, which this scopes
 
 ## Related Documentation
@@ -143,3 +164,5 @@ and the draft that flipped it to `BLOCK` was wrong.
 - [AI Enforcement Principles](../development/ai/enforcement-principles.md) — why enforcement lives
   in code rather than instructions, and the Block and Redirect pattern category 1 depends on
 - [ADR-9005](9005-ai-agent-command-restrictions.md) — the mechanism decision this builds on
+- [ADR-9017](9017-template-tooling-and-its-tests-are-template-owned.md) — the ownership rule the
+  size test applies

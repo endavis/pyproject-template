@@ -929,5 +929,6 @@ marker; none of the probe config was kept in tracked files.
 ## Related
 
 - [AI Enforcement Principles](enforcement-principles.md) - Why and how we enforce rules in code
+- [ADR-9019](../../decisions/9019-the-dangerous-command-hook-is-a-guardrail-not-a-security-boundary.md) - The hook's scope and its size limit (`HOOK_LINE_LIMIT`, which a test in the template repository checks)
 - [AGENTS.md — When Blocked Protocol](../../../AGENTS.md#4-when-blocked-protocol) - AI agent rules for a blocked command
 - [AI Agent Setup](../AI_SETUP.md) - Setting up AI coding assistants
