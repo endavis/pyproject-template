@@ -2,8 +2,8 @@
 
 Text an agent generates (a plan, a review, a note) is written with the host's file
 tool to `tmp/agents/<host>/`, then passed with `gh ... comment --body-file=<path>`.
-An inline `--body "<text>"` puts the generated text on the command line, where the
-shell parses it. This test scans every skill, command and prompt file for the inline form.
+The file form keeps the text exactly as written. This test scans every skill, command and
+prompt file for the inline form.
 """
 
 from __future__ import annotations
