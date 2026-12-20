@@ -6,7 +6,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "bash $CLAUDE_PROJECT_DIR/.claude/statusline-command.sh"
+    "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/statusline-command.sh\""
   },
   "hooks": {
     "SessionStart": [
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 $CLAUDE_PROJECT_DIR/tools/hooks/ai/template-update-check.py --host=claude",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/ai/template-update-check.py\" --host=claude",
             "timeout": 5
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 $CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.py"
+            "command": "sh \"$CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.sh\" || exit 2"
           }
         ]
       },
@@ -36,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 $CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.py"
+            "command": "sh \"$CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.sh\" || exit 2"
           }
         ]
       }
@@ -47,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 $CLAUDE_PROJECT_DIR/tools/hooks/ai/ruff-fix-on-edit.py"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/ai/ruff-fix-on-edit.py\""
           }
         ]
       }

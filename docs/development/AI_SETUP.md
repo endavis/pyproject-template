@@ -188,7 +188,7 @@ The dangerous-command hook is wired in `.github/hooks/copilot-hooks.json`:
     "preToolUse": [
       {
         "type": "command",
-        "bash": "python3 ../../tools/hooks/ai/block-dangerous-commands.py",
+        "bash": "sh ../../tools/hooks/ai/block-dangerous-commands.sh",
         "cwd": ".github/hooks",
         "timeoutSec": 10
       }
@@ -277,7 +277,7 @@ This project ships several files that influence agent behavior. They fall into t
 - **`.codex/config.toml`** — Codex approval policy file (TOML), with the template-update `SessionStart` hook (new and resumed sessions). Not a context file; configures permissions only. Codex reads `AGENTS.md` directly for instructions.
 - **`.claude/settings.json`** — Claude PreToolUse hooks, the `SessionStart` template-update notice (`tools/hooks/ai/template-update-check.py`; Copilot CLI runs it too) and statusline configuration. Committed.
 - **`.claude/settings.local.json`** — local Claude permissions overlay. Not committed.
-- **`.github/hooks/copilot-hooks.json`** — Copilot CLI `preToolUse` hook wiring that routes shell commands through `tools/hooks/ai/block-dangerous-commands.py`.
+- **`.github/hooks/copilot-hooks.json`** — Copilot CLI `preToolUse` hook wiring that routes shell commands through the `tools/hooks/ai/block-dangerous-commands.sh` launcher.
 
 **Precedence rules:**
 
@@ -312,7 +312,7 @@ matcher = "^Bash$"
 
 [[hooks.PreToolUse.hooks]]
 type = "command"
-command = 'python3 "$(git rev-parse --show-toplevel)/tools/hooks/ai/block-dangerous-commands.py"'
+command = 'sh "$(git rev-parse --show-toplevel)/tools/hooks/ai/block-dangerous-commands.sh" || exit 2'
 timeout = 30
 statusMessage = "Checking Bash command"
 ```
@@ -393,7 +393,7 @@ codex
 
 **Hook not firing (dangerous commands going through):**
 - Verify `.github/hooks/copilot-hooks.json` exists and is valid JSON
-- The hook uses a relative `bash` path (`python3 ../../tools/hooks/ai/block-dangerous-commands.py`) and a `cwd` of `.github/hooks`; both must match your layout
+- The hook uses a relative `bash` path (`sh ../../tools/hooks/ai/block-dangerous-commands.sh`) and a `cwd` of `.github/hooks`; both must match your layout
 - Run `doit code_test` to confirm the shared hook script still passes its test suite
   (`tests/test_hook_dangerous_command_matrix.py` — 134 block/allow cases, collected by CI)
 

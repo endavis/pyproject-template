@@ -104,7 +104,7 @@ Hooks intercept AI tool calls before execution, allowing custom logic to block d
         "hooks": [
           {
             "type": "command",
-            "command": "python3 $CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.py"
+            "command": "sh \"$CLAUDE_PROJECT_DIR/tools/hooks/ai/block-dangerous-commands.sh\" || exit 2"
           }
         ]
       }

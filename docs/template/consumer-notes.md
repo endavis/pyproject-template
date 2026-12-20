@@ -125,6 +125,17 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### The dangerous-command hook now starts through a launcher on Claude and Codex
+
+**What changed.** `.claude/settings.json` and `.codex/config.toml` now start the dangerous-command
+hook through `tools/hooks/ai/block-dangerous-commands.sh`, as Copilot and Antigravity already did
+(#1429). The launcher turns an abnormal hook exit into a deny.
+
+**What to do.** Sync the launcher together with `.claude/settings.json` and `.codex/config.toml`.
+If you customised those two files, re-apply the new command by hand. In Codex, review and trust
+the changed hooks again in an interactive session: Codex stores trust per hook by hash (see
+[Codex requires hook trust](../development/ai/command-blocking.md#codex-requires-hook-trust)).
+
 ### `--version` crashes when the PyPI name differs from the import name
 
 **Who.** A project configured with a PyPI name that differs from its import name, such as
