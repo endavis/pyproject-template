@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797769513086,
+  "lastUpdate": 1797769860103,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29205,6 +29205,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2032096537390534e-7",
             "extra": "mean: 1.2850843325854595 usec\nrounds: 83396"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4de3f09230367705d180b242167f668da9bd0e1d",
+          "message": "fix: read label arguments the way gh does in the command hook (merges PR #1434, addresses #1423)\n\n* fix: read label arguments the same way gh does in the command hook\n\nThe governance-label check now takes the labels a command adds from one\nhelper, covering gh pr/issue edit (--add-label in both forms, comma lists,\nrepeats), gh pr/issue create (--label, -l) and gh api writes to the\nissues/<n>/labels endpoint. Removing the label and adding other labels\nstay allowed; the ALLOW_AI_READY_TO_MERGE opt-in is unchanged.\n\nAddresses #1423\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* fix: find the gh command group after leading options (addresses #1423)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T12:30:07Z",
+          "tree_id": "18d8029e4af569b5791ec2758e976e97a61678c0",
+          "url": "https://github.com/endavis/pyproject-template/commit/4de3f09230367705d180b242167f668da9bd0e1d"
+        },
+        "date": 1797769858040,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7788267.882056309,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2169190915604606e-8",
+            "extra": "mean: 128.3982542901405 nsec\nrounds: 78902"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7381104.327873024,
+            "unit": "iter/sec",
+            "range": "stddev: 1.343174227856539e-8",
+            "extra": "mean: 135.48108190582437 nsec\nrounds: 78223"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4766640.126273697,
+            "unit": "iter/sec",
+            "range": "stddev: 7.381607700368459e-8",
+            "extra": "mean: 209.79137789068758 nsec\nrounds: 50033"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2092356.5951478013,
+            "unit": "iter/sec",
+            "range": "stddev: 6.345566647693718e-8",
+            "extra": "mean: 477.9300059650499 nsec\nrounds: 183824"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 470927.29640262254,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9347147862579436e-7",
+            "extra": "mean: 2.1234700295330584 usec\nrounds: 49095"
           }
         ]
       }
