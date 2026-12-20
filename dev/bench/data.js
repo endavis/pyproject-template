@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797773353164,
+  "lastUpdate": 1797773642864,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -29795,6 +29795,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.4292338333130707e-7",
             "extra": "mean: 1.696440973836671 usec\nrounds: 61920"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c31e002eeafa97c69eb3e0a8f09b536245e44501",
+          "message": "fix: stop retrying gh calls on numbers that are not server errors (merges PR #1463, addresses #1446)\n\nA 5xx number now counts only as an HTTP status, so issue numbers, hashes and\nURLs in permanent errors no longer trigger a retry. gh issue create, gh pr\ncreate and gh api POST are sent again only when the connection was never\nmade, and the user is told to check whether the item exists.\n\nAddresses #1446\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T13:33:13Z",
+          "tree_id": "44bc04f6f5795135b463d0b75f60282c9eb440bb",
+          "url": "https://github.com/endavis/pyproject-template/commit/c31e002eeafa97c69eb3e0a8f09b536245e44501"
+        },
+        "date": 1797773640883,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7594193.895125602,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3789214162918506e-8",
+            "extra": "mean: 131.67954542770607 nsec\nrounds: 81813"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7457672.285636932,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4855469198393252e-8",
+            "extra": "mean: 134.09009697649833 nsec\nrounds: 78162"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4717599.732120544,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7061979884657298e-8",
+            "extra": "mean: 211.97220128518694 nsec\nrounds: 49194"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2085551.1675135551,
+            "unit": "iter/sec",
+            "range": "stddev: 8.163477273830067e-8",
+            "extra": "mean: 479.48955440504693 nsec\nrounds: 196503"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 467814.700490532,
+            "unit": "iter/sec",
+            "range": "stddev: 2.1029589724425735e-7",
+            "extra": "mean: 2.1375984956253826 usec\nrounds: 48126"
           }
         ]
       }
