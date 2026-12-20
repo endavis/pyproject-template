@@ -648,6 +648,11 @@ truncated one all end in `_fail_closed()`, whose reason names the directory and 
 the directory the hook blocks every command and edit it receives. Imported by a test, the same
 failure raises.
 
+**The hook's own files are not protected** — the entry file, the parts, the launcher and the hook
+entries in the agents' settings files can be edited like any other file, because changing the hook
+is ordinary work here. Review a change to them as a change to the hook. See
+[ADR-9019](../../decisions/9019-the-dangerous-command-hook-is-a-guardrail-not-a-security-boundary.md).
+
 **At the wiring** (`block-dangerous-commands.sh`) — a script that never starts cannot emit its own
 deny, so all four hosts start this launcher instead of the `.py` directly. Exit `0` and `2` are the
 hook's own results and pass through with its stdout and stderr. Any other exit status (a crash, a
