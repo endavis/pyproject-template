@@ -577,10 +577,22 @@ everyone:
 | `env -u FORCE_COLOR doit code_check`, `env VAR=1 make`, `env VAR=1 make > out.txt` | Allowed — an *invocation*, not a dump |
 | `cat ~/.pypirc`, `~/.netrc`, `~/.aws/credentials`, `~/.docker/config.json`, `gh/hosts.yml` | **Blocked** — credential stores |
 | `cat ~/.copilot/config.json`, `~/.codex/auth.json`, `~/.claude/.credentials.json`, `~/.gemini/antigravity-cli/antigravity-oauth-token` | **Blocked** — AI CLI credential stores (#1043) |
+| `cat .envrc.local`, `head -5 .envrc.local`, `grep TOKEN .envrc.local`, `cat .env`, `cat .env.local`, `cat config/.env.production` | **Blocked** — the project's local environment files, where `.github/SECURITY.md` keeps secrets. The readers are `cat`, `head`, `tail`, `grep`, `rg`, `awk`, `cp` and the other file readers the check already lists; the destination of `cp`, `mv`, `install`, `scp` and `rsync` is a write, so `cp .envrc.local.example .envrc.local` still works |
+| `cat .envrc.local.example`, `.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.envrc` | Allowed — example, template and checked-in files hold no secrets |
+| `grep -rn .env docs/`, `rg .envrc.local docs/` | Allowed — the name is the text searched for, not a file that is read |
+| `gh auth token`, `gh auth status --show-token`, `gh auth status -t` | **Blocked** — prints the GitHub CLI token |
+| `gh auth status`, `gh auth login`, `gh auth logout`, `gh auth setup-git` | Allowed — none prints the token |
 | `echo hi; cat ~/.netrc`, `echo hi` *(newline)* `cat ~/.netrc`, `true` *(newline)* `printenv` | **Blocked** — a command position after a glued `;` or an unquoted newline counts (#1011) |
 | `if true; then printenv; fi`, `while true; do env; done`, `! printenv`, `{ printenv; }`, `time printenv` | **Blocked** — a command position after a shell keyword counts (#1146) |
 | `x=$(printenv)`, `` x=`env` ``, `echo "$(printenv)"`, `(printenv)`, `diff <(printenv) /dev/null`, `x=$(cat ~/.netrc)` | **Blocked** — substitution and subshell bodies are scanned (#1146) |
 | `echo '$(printenv)'`, `echo then printenv`, `arr=(printenv)` | Allowed — quoted or argument text, not a command (#1146) |
+
+Claude Code's Read tool is covered by `permissions.deny` rules in `.claude/settings.json`:
+`Read(.envrc.local)`, `Read(.env)` and `Read(.env.*)`, with `Read(!.env.example)`, `Read(!.env.sample)`,
+`Read(!.env.template)` and `Read(!.env.dist)` carving the example files back out. A bare filename matches at
+any depth. Claude Code applies a `Read` deny rule on a best-effort basis to Grep and Glob, to `@file`
+mentions, and to the Bash file commands it recognises (`cat`, `head`, `tail`, `sed`, `tee`). It also blocks
+the Edit and Write tools on the same path.
 
 Both checks above are anchored on where a command *starts*, so they need a tokenizer that treats an
 unquoted newline and a glued `;`/`&&`/`|` as separators of their own — `shlex.split` (what

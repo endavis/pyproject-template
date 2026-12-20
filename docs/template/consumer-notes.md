@@ -136,6 +136,21 @@ If you customised those two files, re-apply the new command by hand. In Codex, r
 the changed hooks again in an interactive session: Codex stores trust per hook by hash (see
 [Codex requires hook trust](../development/ai/command-blocking.md#codex-requires-hook-trust)).
 
+### The AI guardrails treat `.envrc.local` and `.env` files as credential files
+
+**Who.** Projects whose agents read `.envrc.local`, `.env` or `.env.<name>`, or run `gh auth token`.
+
+**What changed.** `tools/hooks/ai/block-dangerous-commands.py` now blocks file readers (`cat`, `head`,
+`grep` and the others it lists) pointed at those files, and blocks `gh auth token` and
+`gh auth status --show-token`. `.envrc.local.example`, `.env.example`, `.env.sample`, `.env.template`,
+`.env.dist` and `.envrc` stay readable, and so do `cp .envrc.local.example .envrc.local` and the documented
+`echo ... >> .envrc.local` line. `.claude/settings.json` gains `permissions.deny` rules for the Read tool
+on the same files (#1428).
+
+**What to do.** Adopt the sync of both files. If you already have a `permissions` block in
+`.claude/settings.json`, merge the `deny` entries into it. An agent that needs a value from one of these
+files should ask you for it, or you can run the command yourself.
+
 ### `--version` crashes when the PyPI name differs from the import name
 
 **Who.** A project configured with a PyPI name that differs from its import name, such as

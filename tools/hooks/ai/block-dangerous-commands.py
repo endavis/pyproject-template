@@ -104,6 +104,21 @@ CREDENTIAL_FILE_BASENAMES: dict[str, tuple[str, ...]] = {
     "antigravity-oauth-token": ("antigravity-cli",),
 }
 
+# The project's own local environment files, where SECURITY.md has people keep
+# secrets: `.envrc.local` and `.env` / `.env.<name>`. Example and template
+# copies hold no secrets and stay readable; `.envrc` itself is checked in.
+_LOCAL_ENV_EXAMPLE_SUFFIXES = frozenset({"example", "sample", "template", "dist"})
+
+
+def _is_local_env_file(name: str) -> bool:
+    """Return True when basename *name* is a local environment file with secrets."""
+    if name in (".envrc.local", ".env"):
+        return True
+    if not name.startswith(".env."):
+        return False
+    return name.rsplit(".", 1)[-1] not in _LOCAL_ENV_EXAMPLE_SUFFIXES
+
+
 # Commands that read a file's contents. The credential check is anchored on
 # these rather than scanning every token, so a file that merely *mentions* a
 # credential path is not mistaken for one that reads it.
@@ -126,6 +141,13 @@ _CREDENTIAL_READER_COMMANDS = frozenset(
         "install",
         "openssl",
         "shasum",
+        "grep",
+        "egrep",
+        "fgrep",
+        "rg",
+        "awk",
+        "nl",
+        "tac",
     }
 )
 
@@ -4230,6 +4252,8 @@ def _is_credential_store(token: str) -> bool:
         path = Path(token).expanduser()
     except (ValueError, RuntimeError):
         return False
+    if _is_local_env_file(path.name):
+        return True
     required_parents = CREDENTIAL_FILE_BASENAMES.get(path.name)
     if required_parents is None:
         return False
@@ -4242,6 +4266,85 @@ def _is_credential_store(token: str) -> bool:
 # it. This check skips the operator and its target (#1007, gap 4); the env dump
 # check instead ends its argument list at one.
 _REDIRECT_TOKEN_RE = re.compile(r"^[12]?(?:>>|>|&>)")
+
+
+_COPY_COMMANDS = frozenset({"cp", "mv", "scp", "rsync", "install"})
+
+# Commands whose first operand is a pattern or a program, not a file, mapped to
+# their options that take a separate value naming no file to read.
+_GREP_OPTS_WITH_VALUE = frozenset(
+    {"-A", "-B", "-C", "-m", "--include", "--exclude", "--exclude-dir", "--max-count"}
+)
+_PATTERN_FIRST_COMMANDS: dict[str, frozenset[str]] = {
+    "grep": _GREP_OPTS_WITH_VALUE,
+    "egrep": _GREP_OPTS_WITH_VALUE,
+    "fgrep": _GREP_OPTS_WITH_VALUE,
+    "rg": _GREP_OPTS_WITH_VALUE | {"-g", "--glob", "-t", "--type", "-T", "--type-not", "-r"},
+    "awk": frozenset({"-F", "-v"}),
+}
+
+
+def _non_file_arguments(command: str, tokens: list[str], index: int) -> set[int]:
+    """Return the positions of the arguments at *index* that are patterns or option values.
+
+    Searching for the text `.env` does not read a file of that name.
+    """
+    value_opts = _PATTERN_FIRST_COMMANDS.get(command)
+    if value_opts is None:
+        return set()
+    skipped: set[int] = set()
+    first_operand: int | None = None
+    pattern_given = False
+    position = index + 1
+    while position < len(tokens) and tokens[position] not in _SHELL_OPERATORS:
+        word = tokens[position]
+        if command != "awk" and word in ("-e", "--regexp"):
+            pattern_given = True
+            skipped.add(position + 1)
+            position += 1
+        elif word in ("-f", "--file"):
+            pattern_given = True
+            position += 1
+        elif word in value_opts:
+            skipped.add(position + 1)
+            position += 1
+        elif command != "awk" and word.startswith(("-e", "--regexp=")):
+            pattern_given = True
+        elif first_operand is None and not word.startswith("-"):
+            first_operand = position
+        position += 1
+    if first_operand is not None and not pattern_given:
+        skipped.add(first_operand)
+    return skipped
+
+
+def _last_operand(tokens: list[str], index: int) -> str:
+    """Return the last non-option argument of the command at *index*."""
+    last = ""
+    for candidate in tokens[index + 1 :]:
+        if candidate in _SHELL_OPERATORS:
+            break
+        if not candidate.startswith("-") and not _REDIRECT_TOKEN_RE.match(candidate):
+            last = candidate
+    return last
+
+
+def _gh_token_print_reason(tokens: list[str], index: int) -> str:
+    """Return a block reason when the ``gh`` command at *index* prints a token."""
+    args: list[str] = []
+    for candidate in tokens[index + 1 :]:
+        if candidate in _SHELL_OPERATORS:
+            break
+        args.append(candidate)
+    reason = "Prints the GitHub CLI token, which is a live secret"
+    if args[:2] == ["auth", "token"]:
+        return reason
+    if args[:2] == ["auth", "status"] and any(
+        arg == "--show-token" or (arg.startswith("-") and not arg.startswith("--") and "t" in arg)
+        for arg in args[2:]
+    ):
+        return reason
+    return ""
 
 
 def check_credential_file_read(tokens: list[str]) -> tuple[bool, str]:
@@ -4269,12 +4372,19 @@ def check_credential_file_read(tokens: list[str]) -> tuple[bool, str]:
     """
     words = _normalise_command_words(tokens)
     for index in _command_start_indices(tokens):
+        if index < len(tokens) and words[index] == "gh":
+            reason = _gh_token_print_reason(tokens, index)
+            if reason:
+                return True, reason
         if index >= len(tokens) or words[index] not in _CREDENTIAL_READER_COMMANDS:
             continue
         skip_next = False
-        for argument in tokens[index + 1 :]:
+        non_files = _non_file_arguments(words[index], tokens, index)
+        for position, argument in enumerate(tokens[index + 1 :], start=index + 1):
             if skip_next:
                 skip_next = False
+                continue
+            if position in non_files:
                 continue
             redirect_match = _REDIRECT_TOKEN_RE.match(argument)
             if redirect_match:
@@ -4286,6 +4396,12 @@ def check_credential_file_read(tokens: list[str]) -> tuple[bool, str]:
             if argument in _SHELL_OPERATORS:
                 break
             if _is_credential_store(argument):
+                if (
+                    words[index] in _COPY_COMMANDS
+                    and _is_local_env_file(Path(argument).name)
+                    and argument == _last_operand(tokens, index)
+                ):
+                    continue  # the destination of a copy is written, not read
                 return True, (f"Reads the credential store '{argument}', which holds live secrets")
     return False, ""
 
