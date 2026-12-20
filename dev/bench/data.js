@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797802221389,
+  "lastUpdate": 1797802586406,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31742,6 +31742,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.1810061797989006e-7",
             "extra": "mean: 1.2254473608155947 usec\nrounds: 85121"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "506664abf8b7653aac58fa117eeb49552e95a66f",
+          "message": "feat: manage Dependabot vulnerability alerts in the repository settings file (merges PR #1507, addresses #1505)\n\nThe [security] table of .github/repo-settings.toml accepts\nvulnerability_alerts = \"enabled\" or \"disabled\", and the template's file\nsets \"enabled\". doit repo_settings_check reads the alerts endpoint, where\na 404 means disabled and any other failure is unknown. doit\nrepo_settings_sync sends PUT or DELETE before the Dependabot\nsecurity-updates request, which GitHub refuses while alerts are off; the\ndry run prints it. A file that leaves the key out does not manage it.\n\nAddresses #1505\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T21:35:34Z",
+          "tree_id": "579d96071f0a8954088f0d3cd0159cd8c9e614d1",
+          "url": "https://github.com/endavis/pyproject-template/commit/506664abf8b7653aac58fa117eeb49552e95a66f"
+        },
+        "date": 1797802583962,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9884121.923695825,
+            "unit": "iter/sec",
+            "range": "stddev: 9.852931696054564e-9",
+            "extra": "mean: 101.17236591372243 nsec\nrounds: 100756"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10159006.683016123,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1078201278423326e-8",
+            "extra": "mean: 98.43482056880667 nsec\nrounds: 102407"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 8120822.870478438,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3513443609125201e-8",
+            "extra": "mean: 123.14023048517559 nsec\nrounds: 84474"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2933609.860732306,
+            "unit": "iter/sec",
+            "range": "stddev: 4.805563902902471e-8",
+            "extra": "mean: 340.87695619838615 nsec\nrounds: 191315"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 609646.6199745744,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3838834115452703e-7",
+            "extra": "mean: 1.6402945037925503 usec\nrounds: 63280"
           }
         ]
       }
