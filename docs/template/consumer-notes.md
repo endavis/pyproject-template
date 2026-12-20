@@ -459,6 +459,17 @@ generate_python_version_classifiers = false
 If `doit pyproject_format` already added an unsupported classifier, delete that line. The task also
 reports as failed whenever it changes the file, because `pyproject-fmt` exits 1 then; that is expected.
 
+### The usage helper passes request headers to `curl` on standard input
+
+**Who.** Projects that wired in `tools/statusline/claude-usage.sh`.
+
+**What changed.** The helper now calls `curl --config -` and writes the request headers to its standard
+input, so they are not command-line arguments (#1431). Output, the 5-second limit, the cache and the `?`
+fallback are unchanged.
+
+**What to do.** Nothing, unless you edited that script: copy the new `curl` call, and adopt the updated
+`tests/test_statusline_claude_usage.py`.
+
 ## Adding to this page
 
 An entry belongs here when a downstream project would be **surprised** by the change: it breaks a
