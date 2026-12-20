@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797778629043,
+  "lastUpdate": 1797778894188,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30680,6 +30680,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.5985641043066049e-7",
             "extra": "mean: 1.3039879660966616 usec\nrounds: 86007"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "63f5c25f65dfb77defa6dbd6ca8fde73b7bc74ce",
+          "message": "chore: close gaps in the tooling tests (merges PR #1482, addresses #1461)\n\n* chore: close gaps in the tooling tests\n\nScan every shipped test for template-only dependencies, test the command\nhook's settings-file content check for each edit tool and host payload,\nuse a state gh returns in test_doit_github, and pin how cz bump reads a\nfooter in a squashed commit body (docs clarified).\n\nAddresses #1461\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n* chore: drop needless nosec comments from the squash footer test (addresses #1461)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T15:00:50Z",
+          "tree_id": "10d75b3e6e3a82ee2908271078558debea220c65",
+          "url": "https://github.com/endavis/pyproject-template/commit/63f5c25f65dfb77defa6dbd6ca8fde73b7bc74ce"
+        },
+        "date": 1797778892263,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 14605616.47261055,
+            "unit": "iter/sec",
+            "range": "stddev: 4.18146652722405e-8",
+            "extra": "mean: 68.46681219346463 nsec\nrounds: 154084"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 14872873.490383212,
+            "unit": "iter/sec",
+            "range": "stddev: 2.153068873898612e-8",
+            "extra": "mean: 67.23650279460786 nsec\nrounds: 155304"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11714226.918331191,
+            "unit": "iter/sec",
+            "range": "stddev: 8.76081840379551e-9",
+            "extra": "mean: 85.3662821261499 nsec\nrounds: 123108"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4217520.180198321,
+            "unit": "iter/sec",
+            "range": "stddev: 4.113943563119552e-8",
+            "extra": "mean: 237.10615652655318 nsec\nrounds: 44184"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 828509.2059771247,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2524848998937348e-7",
+            "extra": "mean: 1.2069871919173463 usec\nrounds: 85852"
           }
         ]
       }
