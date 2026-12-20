@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797776387573,
+  "lastUpdate": 1797776676588,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -30326,6 +30326,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.373932973262095e-7",
             "extra": "mean: 1.1414930595385453 usec\nrounds: 91017"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d5cf3c27e8b527633686204c8213e1beaef1b3ac",
+          "message": "feat: report files the template removed or renamed during a sync (merges PR #1476, addresses #1453)\n\nThe drift check walked only the new template's files, so a file the\ntemplate dropped or renamed stayed in the project unmentioned.\n\n`check` now compares the recorded sync commit with the checked commit\nand lists, in a separate section, files that are gone from the template\nand still in the project, with the new path for a rename and whether the\nproject's copy equals the template's old version. It asks GitHub's\ncompare API first and downloads the recorded commit when the API list\nmay be cut short (it caps at 300 files, measured) or fails. With no\nusable commit it prints one note and the rest of the check goes on.\nNothing is deleted. The template-sync skill proposes removal to the\nrepo admin.\n\nAddresses #1453\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf8Tmu7q6tCU91LQyG\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T14:23:31Z",
+          "tree_id": "34c962c7944dd524d8321687ab7d35de0930c6cc",
+          "url": "https://github.com/endavis/pyproject-template/commit/d5cf3c27e8b527633686204c8213e1beaef1b3ac"
+        },
+        "date": 1797776674528,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12390133.895315044,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0263770563900164e-8",
+            "extra": "mean: 80.70937799777288 nsec\nrounds: 129887"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12384562.861611927,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7286282800407616e-8",
+            "extra": "mean: 80.74568405637241 nsec\nrounds: 132416"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9629456.775056353,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2729079012854754e-8",
+            "extra": "mean: 103.84801794742442 nsec\nrounds: 99513"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3431839.4484966556,
+            "unit": "iter/sec",
+            "range": "stddev: 7.273084285426754e-8",
+            "extra": "mean: 291.38892276503725 nsec\nrounds: 190151"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 788379.5923657633,
+            "unit": "iter/sec",
+            "range": "stddev: 2.2360284398606486e-7",
+            "extra": "mean: 1.268424512358581 usec\nrounds: 84027"
           }
         ]
       }
