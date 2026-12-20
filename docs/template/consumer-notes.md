@@ -396,6 +396,18 @@ only when git ignores it. Worktree removal by `doit pr_merge` treats these files
 
 **What to do.** Sync the helper with the two scripts; without it the login is left out. Nothing else.
 
+### `release_create`, `release_tag` and `package_publish` check their inputs
+
+**Who.** Any project that uses these doit tasks.
+
+**What changed.** `release_create` stops when local `main` differs from `origin/main` after its pull.
+`release_tag` picks the latest merged `release/` PR into `main` instead of the first one listed.
+`package_publish` needs a clean tree and a release tag on `HEAD` matching your `tag_format`, and
+empties `dist/` before building (#1457).
+
+**What to do.** Keep no local commits on `main` when you run `release_create`; merge them through a pull
+request first. Run `package_publish` only from the checked-out release tag.
+
 ### `release.yml` runs only for a `vX.Y.Z` tag
 
 **Who.** Any project that syncs `.github/workflows/release.yml`.

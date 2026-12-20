@@ -220,6 +220,36 @@ def _extract_version_from_release_pr(pr_title: str, branch_name: str) -> str | N
     return None
 
 
+def _latest_release_prs(prs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep PRs whose head branch starts with ``release/``, latest ``mergedAt`` first.
+
+    ISO-8601 UTC timestamps sort lexicographically; an entry without ``mergedAt``
+    sorts last.
+    """
+    release_prs = [
+        pr
+        for pr in prs
+        if isinstance(pr, dict) and str(pr.get("headRefName", "")).startswith("release/")
+    ]
+    return sorted(release_prs, key=lambda pr: str(pr.get("mergedAt") or ""), reverse=True)
+
+
+def _main_matches_origin() -> bool:
+    """Return True when ``main`` and ``origin/main`` resolve to the same commit."""
+    oids: list[str] = []
+    for ref in ("main", "origin/main"):
+        result = subprocess.run(
+            ["git", "rev-parse", ref],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            return False
+        oids.append(result.stdout.strip())
+    return oids[0] == oids[1]
+
+
 def _build_cz_get_next_cmd(increment: str, prerelease: str) -> list[str]:
     """Build the ``cz bump --get-next`` command list with optional flags.
 
@@ -627,6 +657,19 @@ def task_release_create() -> dict[str, Any]:
             console.print("[bold red]❌ Error pulling latest changes.[/bold red]")
             sys.exit(1)
 
+        # The release branch is cut from local main, so it must equal origin/main
+        # (#1457): unpushed local commits would ship in the release PR.
+        if not _main_matches_origin():
+            console.print(
+                "[bold red]❌ Error: local main differs from origin/main "
+                "(unpushed local commits, or main is behind).[/bold red]"
+            )
+            console.print(
+                "[yellow]Move local commits to a branch and merge them through a pull request, "
+                "then make main equal origin/main again.[/yellow]"
+            )
+            sys.exit(1)
+
         # Governance validation
         console.print("\n[bold cyan]Running governance validations...[/bold cyan]")
 
@@ -987,8 +1030,10 @@ def task_release_tag() -> dict[str, Any]:
                     "merged",
                     "--search",
                     "head:release/",
+                    "--base",
+                    "main",
                     "--limit",
-                    "1",
+                    "30",
                     "--json",
                     "title,mergedAt,headRefName,mergeCommit",
                 ],
@@ -996,7 +1041,9 @@ def task_release_tag() -> dict[str, Any]:
                 capture_output=True,
                 text=True,
             )
-            prs = json.loads(result.stdout)
+            # The search is not an exact prefix match, so keep only real
+            # ``release/`` heads and take the most recently merged of them (#1457).
+            prs = _latest_release_prs(json.loads(result.stdout))
             if not prs:
                 console.print("[bold red]❌ No merged release PR found.[/bold red]")
                 console.print(
