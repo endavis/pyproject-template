@@ -33,88 +33,16 @@ input=$(cat)
 model=$(echo "$input" | jq -r '.model.display_name // .model.id // "?"')
 cwd=$(echo "$input" | jq -r '.cwd // empty')
 dir=$(basename "$cwd" 2>/dev/null || echo "?")
-# GitHub login: cached for a day in the project's ignored tmp/ (see
-# docs/development/ai/statusline.md#github-login-cache), so a refresh makes no
-# network request once the login is known. Only a validated login is stored.
-GH_LOGIN_TTL=86400    # seconds a cached login stays valid
-GH_FAIL_BACKOFF=300   # seconds to wait after a failed lookup
-GH_LOOKUP_LIMIT=3     # seconds a lookup may take
-
-# Age in seconds of a file's mtime; prints nothing when it cannot be read.
-# Probe for BSD stat first (GNU `stat -f` is "filesystem status" and prints junk).
-_file_age() {
-    local mtime
-    if stat -f %m "$1" >/dev/null 2>&1; then
-        mtime=$(stat -f %m "$1" 2>/dev/null)
-    else
-        mtime=$(stat -c %Y "$1" 2>/dev/null)
-    fi
-    [[ "$mtime" =~ ^[0-9]+$ ]] && echo $(( $(date +%s) - mtime ))
-}
-
-# A GitHub login is letters, digits and hyphens (underscore for managed users).
-# Nothing else may reach `printf '%b'` below, so a cache file is never trusted
-# beyond this pattern.
-_valid_login() { [[ "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
-
-# Look the login up, giving up after GH_LOOKUP_LIMIT seconds. A watchdog is used
-# instead of `timeout`, which macOS does not ship. `gh api` writes the HTTP error
-# body to stdout on failure, so the caller discards the output on a non-zero exit.
-_gh_lookup() {
-    local gp wd rc
-    gh api user --jq ".login" 2>/dev/null &
-    gp=$!
-    ( sleep "$GH_LOOKUP_LIMIT"; kill "$gp" ) >/dev/null 2>&1 &
-    wd=$!
-    wait "$gp" 2>/dev/null
-    rc=$?
-    kill "$wd" 2>/dev/null
-    return $rc
-}
-
+# GitHub login, cached in the project's tmp/ by a helper found next to this
+# script (docs/development/ai/statusline.md#github-login-cache). Without the
+# helper (a partly synced project) the login is left out. The helper validates
+# the login before it is printed through `printf '%b'` below.
 gh_user=""
-gh_dir=""
-if [[ -n "$cwd" && -d "$cwd" ]]; then
-    gh_root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)
-    # Cache only in an existing, writable tmp/; never create it, never write elsewhere.
-    [[ -n "$gh_root" && -d "$gh_root/tmp" && -w "$gh_root/tmp" ]] && gh_dir="$gh_root/tmp"
-fi
-gh_skip=""
-if [[ -n "$gh_dir" ]]; then
-    gh_cache="$gh_dir/.statusline-gh-login"
-    gh_fail="$gh_dir/.statusline-gh-login.fail"
-    if [[ -f "$gh_cache" ]]; then
-        gh_age=$(_file_age "$gh_cache")
-        if [[ -n "$gh_age" && "$gh_age" -ge 0 && "$gh_age" -lt "$GH_LOGIN_TTL" ]]; then
-            IFS= read -r gh_cached < "$gh_cache" 2>/dev/null
-            if _valid_login "$gh_cached"; then
-                gh_user="$gh_cached"
-                gh_skip=1
-            fi
-        fi
-    fi
-    if [[ -z "$gh_skip" && -f "$gh_fail" ]]; then
-        gh_age=$(_file_age "$gh_fail")
-        [[ -n "$gh_age" && "$gh_age" -ge 0 && "$gh_age" -lt "$GH_FAIL_BACKOFF" ]] && gh_skip=1
-    fi
-fi
-if [[ -z "$gh_skip" ]]; then
-    if gh_out=$(_gh_lookup) && _valid_login "$gh_out"; then
-        gh_user="$gh_out"
-        if [[ -n "$gh_dir" ]]; then
-            # Write to a per-process file, then rename: sessions refreshing at
-            # once never read a half-written login.
-            gh_tmpfile="$gh_cache.$$"
-            if printf '%s\n' "$gh_user" > "$gh_tmpfile" 2>/dev/null; then
-                mv -f "$gh_tmpfile" "$gh_cache" 2>/dev/null || rm -f "$gh_tmpfile" 2>/dev/null
-                rm -f "$gh_fail" 2>/dev/null
-            else
-                rm -f "$gh_tmpfile" 2>/dev/null
-            fi
-        fi
-    elif [[ -n "$gh_dir" ]]; then
-        : > "$gh_fail" 2>/dev/null
-    fi
+gh_self="${BASH_SOURCE[0]}"; [[ "$gh_self" == */* ]] && gh_dir="${gh_self%/*}" || gh_dir="."
+gh_helper="$gh_dir/../tools/statusline/gh-login.sh"
+if [[ -f "$gh_helper" ]]; then
+    # shellcheck source=/dev/null
+    source "$gh_helper" 2>/dev/null && gh_user=$(statusline_gh_login "$cwd" 2>/dev/null)
 fi
 python_version=$(python -c "import sys; print('.'.join(map(str, sys.version_info[:3])))" 2>/dev/null || echo "")
 

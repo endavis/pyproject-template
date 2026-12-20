@@ -386,13 +386,17 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ### The Claude status line caches the GitHub login in `tmp/`
 
-**Who.** Any project that syncs `.claude/statusline-command.sh` or `tools/doit/git.py`.
+### The status lines cache the GitHub login in `tmp/`
 
-**What changed.** The status line no longer runs `gh api user` on every refresh (#1454). It keeps the
-login in `tmp/.statusline-gh-login` for a day, stops a lookup after 3 seconds, and waits 5 minutes after
-a failed one. Worktree removal by `doit pr_merge` treats these files as rebuildable.
+**Who.** Any project that syncs `.claude/statusline-command.sh`, `tools/statusline/agy-statusline.sh`
+or `tools/doit/git.py`.
 
-**What to do.** Nothing. Without a `tmp/` directory the status line works as before.
+**What changed.** Neither status line runs `gh api user` on every refresh any more (#1454). Both use a
+new helper, `tools/statusline/gh-login.sh`, which keeps the login in `tmp/.statusline-gh-login` for a
+day, stops a lookup after 3 seconds, and waits 5 minutes after a failed one. A missing `tmp/` is created
+only when git ignores it. Worktree removal by `doit pr_merge` treats these files as rebuildable.
+
+**What to do.** Sync the helper with the two scripts; without it the login is left out. Nothing else.
 
 ### `release.yml` runs only for a `vX.Y.Z` tag
 

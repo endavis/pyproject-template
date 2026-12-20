@@ -22,7 +22,10 @@ pytestmark = pytest.mark.skipif(
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / ".claude" / "statusline-command.sh"
+SCRIPTS = [
+    pytest.param(REPO_ROOT / ".claude" / "statusline-command.sh", id="claude"),
+    pytest.param(REPO_ROOT / "tools" / "statusline" / "agy-statusline.sh", id="agy"),
+]
 CACHE_NAME = ".statusline-gh-login"
 FAIL_NAME = ".statusline-gh-login.fail"
 
@@ -30,7 +33,8 @@ FAIL_NAME = ".statusline-gh-login.fail"
 class Project:
     """A scratch git project with a fake `gh` that counts its calls."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, script: Path) -> None:
+        self.script = script
         self.root = root / "proj"
         self.root.mkdir()
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
@@ -74,7 +78,7 @@ class Project:
             "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
         }
         return subprocess.run(
-            ["bash", str(SCRIPT)],
+            ["bash", str(self.script)],
             input=payload,
             env=env,
             capture_output=True,
@@ -83,9 +87,9 @@ class Project:
         )
 
 
-@pytest.fixture
-def project(tmp_path: Path) -> Project:
-    return Project(tmp_path)
+@pytest.fixture(params=SCRIPTS)
+def project(tmp_path: Path, request: pytest.FixtureRequest) -> Project:
+    return Project(tmp_path, request.param)
 
 
 def _age(path: Path, seconds: int) -> None:
@@ -178,7 +182,7 @@ def test_slow_lookup_is_limited(project: Project) -> None:
     assert not (project.tmp / CACHE_NAME).exists()
 
 
-def test_missing_tmp_still_works_and_writes_nothing(project: Project) -> None:
+def test_missing_tmp_is_not_created_when_git_does_not_ignore_it(project: Project) -> None:
     project.tmp.rmdir()
     project.fake_gh(stdout="octocat")
 
@@ -187,6 +191,39 @@ def test_missing_tmp_still_works_and_writes_nothing(project: Project) -> None:
     assert "@octocat" in result.stdout
     assert not project.tmp.exists()
     assert sorted(p.name for p in project.root.iterdir()) == [".git"]
+
+
+@pytest.mark.parametrize("pattern", ["tmp/", "tmp/*"])
+def test_missing_tmp_is_created_when_git_ignores_it(project: Project, pattern: str) -> None:
+    project.tmp.rmdir()
+    (project.root / ".gitignore").write_text(pattern + "\n")
+    project.fake_gh(stdout="octocat")
+
+    first = project.run()
+    second = project.run()
+
+    assert "@octocat" in first.stdout
+    assert "@octocat" in second.stdout
+    assert project.gh_calls() == 1
+    assert (project.tmp / CACHE_NAME).read_text().strip() == "octocat"
+
+
+def test_missing_helper_leaves_the_login_out(project: Project, tmp_path: Path) -> None:
+    # A partly synced project: the script is there, the helper is not.
+    copy_root = tmp_path / "synced"
+    (copy_root / ".claude").mkdir(parents=True)
+    (copy_root / "tools" / "statusline").mkdir(parents=True)
+    copied = copy_root / project.script.relative_to(REPO_ROOT)
+    copied.write_text(project.script.read_text(encoding="utf-8"), encoding="utf-8")
+    project.script = copied
+    project.fake_gh(stdout="octocat")
+
+    result = project.run()
+
+    assert result.returncode == 0
+    assert "@" not in result.stdout
+    assert result.stderr == ""
+    assert project.gh_calls() == 0
 
 
 @pytest.mark.skipif(

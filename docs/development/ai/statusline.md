@@ -99,9 +99,10 @@ output="📁 ${dir}"
 
 ### GitHub login cache
 
-The Claude statusline (`.claude/statusline-command.sh`) does not call `gh api user` on every
-refresh. It keeps the login in `tmp/.statusline-gh-login` under the project (the git top level of
-the session's directory) for 24 hours, and a refresh with a fresh file makes no network request.
+Both statuslines (`.claude/statusline-command.sh` and `tools/statusline/agy-statusline.sh`) share one
+helper, `tools/statusline/gh-login.sh`, which each script finds next to itself. It keeps the login in
+`tmp/.statusline-gh-login` under the project (the git top level of the session's directory) for 24
+hours, and a refresh with a fresh file makes no network request. Both scripts use the same file.
 
 - **Only a login is stored.** A lookup counts only when `gh` exits 0 and prints something that
   fits a GitHub login (letters, digits, `-`, `_`). A cache file that does not fit is ignored, because
@@ -111,12 +112,16 @@ the session's directory) for 24 hours, and a refresh with a fresh file makes no 
 - **After a failure** the script writes `tmp/.statusline-gh-login.fail` and does not try again for
   5 minutes. The login segment is left out meanwhile.
 - **Concurrent sessions** write to a per-process file and rename it, so no one reads a half-written
-  login.
-- **No `tmp/`, no cache.** The script never creates `tmp/` and never writes outside the project. When
-  `tmp/` is missing or not writable, or the directory is not in a git repository, the login is looked
-  up on every refresh, within the same time limit. `doit code_cleanup` empties `tmp/`; the next
-  refresh looks the login up again. Worktree removal ignores these files.
+- **A missing `tmp/`** is created only when git ignores it in that repository (checked with
+  `git check-ignore -q` on a file inside `tmp/`, so both a `tmp/` and a `tmp/*` rule count), as in a
+  fresh clone that does not track `tmp/`. Otherwise nothing is cached: when `tmp/` is missing and not
+  ignored, not writable, or the directory is not in a git repository, the login is looked up on every
+  refresh, within the same time limit. Nothing is written outside the project. `doit code_cleanup`
+  empties `tmp/`; the next refresh looks the login up again. Worktree removal ignores these files.
+- **Missing helper.** In a partly synced project without `tools/statusline/gh-login.sh`, the login is
+  left out and the status line prints no error.
 
+To force a lookup, delete `tmp/.statusline-gh-login*`.
 To force a lookup, delete `tmp/.statusline-gh-login*`. The `agy` statusline is unchanged.
 
 ## Opt-In: Claude Max Usage Display
