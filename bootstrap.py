@@ -121,6 +121,7 @@ TEMPLATE_MODULES = [
     "tools/pyproject_template/utils.py",
     "tools/pyproject_template/settings.py",
     "tools/pyproject_template/check_template_updates.py",
+    "tools/pyproject_template/three_way.py",
     "tools/pyproject_template/manage.py",
     "tools/pyproject_template/configure.py",
     "tools/pyproject_template/cleanup.py",

@@ -145,6 +145,8 @@ python tools/pyproject_template/manage.py check
    - **Extra**: Files in your project but not in template
    - **Removed upstream**: Files the template deleted or renamed since your last sync that your
      project still has (reported only; nothing is deleted)
+   With `--three-way` the files are grouped by who changed them instead: the template only, both,
+   added, removed or renamed, and your project only. The report only reads; nothing is changed.
 4. **Generates a diff** for each modified file
 5. **Cleans up** temporary files
 
@@ -167,6 +169,12 @@ i Downloading from https://github.com/endavis/pyproject-template/archive/5853ced
 That is the same identity `bootstrap.py` pins, so the SHA it prints can be passed straight to
 `manage.py check --template-version <sha>` to diff against exactly what you synced. See
 [ADR-9020](../decisions/9020-a-template-version-is-a-commit-sha.md).
+
+`--three-way` compares the template at the commit recorded at your last sync, the template being
+checked and your project (`--no-three-way` keeps the plain report; `--show-project-changes` lists
+the files only your project changed). The trees are not yet configured for your project, so a file
+that configuration rewrote shows as changed in your project or in both. Configuring them and making
+the report the default follow in later changes of #1488.
 
 `--skip-changelog` and `--keep-template` are not exposed: `manage.py` already sets both, keeping the
 downloaded template so you can run your own diffs and not opening an editor mid-run.

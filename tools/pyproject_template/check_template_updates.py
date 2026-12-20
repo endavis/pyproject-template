@@ -24,7 +24,6 @@ from __future__ import annotations
 import argparse
 import filecmp
 import fnmatch
-import hashlib
 import json
 import os
 import re
@@ -47,6 +46,17 @@ if str(_script_dir) not in sys.path:
     sys.path.insert(0, str(_script_dir))
 
 # Import shared utilities
+from three_way import (  # noqa: E402,F401  # re-exported: callers use ctu.<name>
+    _SKIP_PATTERNS,
+    _Candidate,
+    _git_blob_sha,
+    _is_skipped,
+    _map_to_project,
+    _template_files,
+    classify,
+    print_three_way,
+    removed_from_archives,
+)
 from utils import (  # noqa: E402  # sys.path is set up above
     SHA_RE,
     SUITE_ONLY_EXCLUDES,
@@ -209,26 +219,6 @@ def open_changelog(template_dir: Path) -> None:
         Logger.warning(f"Editor '{editor}' not found, skipping changelog view")
 
 
-# Files/directories to skip (build artifacts, never user-configurable).
-_SKIP_PATTERNS: frozenset[str] = frozenset(
-    {
-        ".git",
-        ".venv",
-        "venv",
-        "__pycache__",
-        "tmp",
-        ".pytest_cache",
-        ".mypy_cache",
-        ".ruff_cache",
-        "*.pyc",
-        "*.pyo",
-        "uv.lock",
-        ".envrc.local",
-        "site",  # mkdocs build output
-    }
-)
-
-
 def _read_toml(path: Path) -> dict[str, object]:
     """Return the parsed TOML at *path*, or an empty dict if it is missing or unreadable."""
     try:
@@ -300,20 +290,6 @@ def _detect_project_package(project_root: Path) -> str | None:
     if recorded and recorded != "package_name":
         return recorded
     return _package_from_pyproject(project_root) or _package_from_directory(project_root)
-
-
-def _is_skipped(rel_path: Path) -> bool:
-    """Whether *rel_path* matches a hardcoded build-artifact skip pattern."""
-    if any(part in _SKIP_PATTERNS for part in rel_path.parts):
-        return True
-    return any(rel_path.match(pattern) for pattern in _SKIP_PATTERNS)
-
-
-def _map_to_project(rel_path: Path, package: str | None) -> Path:
-    """Map ``src/package_name/*`` to ``src/<package>/*``; other paths are unchanged."""
-    if package and len(rel_path.parts) >= 2 and rel_path.parts[:2] == ("src", "package_name"):
-        return Path("src", package, *rel_path.parts[2:])
-    return rel_path
 
 
 def compare_files(
@@ -415,25 +391,8 @@ class RemovedFilesUnavailableError(Exception):
         self.older = older  # the checked ref is behind the recorded commit
 
 
-@dataclass(frozen=True)
-class _Candidate:
-    """A removed (or renamed) template path, before it is matched to the project."""
-
-    old_path: str
-    new_path: str | None
-    old_blob: str | None  # git blob sha of the template's old version, if known
-
-
 # The compare API lists at most this many files and never says it cut the list short.
 COMPARE_API_FILE_LIMIT = 300
-
-
-def _git_blob_sha(path: Path) -> str:
-    """Return the git blob sha of the file at *path* (what ``git hash-object`` prints)."""
-    data = path.read_bytes()
-    # A git object id, not a security use: `usedforsecurity=False` says so.
-    digest = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False)
-    return digest.hexdigest()
 
 
 def removed_from_compare_api(old: str, new: str) -> list[_Candidate]:
@@ -474,43 +433,6 @@ def removed_from_compare_api(old: str, new: str) -> list[_Candidate]:
                 )
     except (KeyError, TypeError) as e:
         raise RemovedFilesUnavailableError(f"unexpected compare API entry ({e})") from e
-    return candidates
-
-
-def _template_files(root: Path) -> set[str]:
-    return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
-
-
-def removed_from_archives(old_dir: Path, new_dir: Path) -> list[_Candidate]:
-    """List files in *old_dir* but not *new_dir*; identical content at a new path is a rename.
-
-    A rename is matched only between a path absent from the new tree and one absent
-    from the old tree, for non-empty files with exactly one match on both sides.
-    """
-    old_files = _template_files(old_dir)
-    new_files = _template_files(new_dir)
-    gone = sorted(old_files - new_files)
-    added = sorted(new_files - old_files)
-
-    def _blob(root: Path, rel: str) -> str:
-        return _git_blob_sha(root / rel)
-
-    gone_by_blob: dict[str, list[str]] = {}
-    for rel in gone:
-        if (old_dir / rel).stat().st_size:
-            gone_by_blob.setdefault(_blob(old_dir, rel), []).append(rel)
-    added_by_blob: dict[str, list[str]] = {}
-    for rel in added:
-        if (new_dir / rel).stat().st_size:
-            added_by_blob.setdefault(_blob(new_dir, rel), []).append(rel)
-
-    candidates: list[_Candidate] = []
-    for rel in gone:
-        blob = _blob(old_dir, rel)
-        sources = gone_by_blob.get(blob, [])
-        targets = added_by_blob.get(blob, [])
-        new_path = targets[0] if len(sources) == 1 and len(targets) == 1 else None
-        candidates.append(_Candidate(rel, new_path, blob))
     return candidates
 
 
@@ -742,6 +664,74 @@ def _warn_stale_template_sync_skill(
         print(f"  {rel_path} {status}")
 
 
+def _fetch_old_template(
+    project_root: Path,
+    tmp_dir: Path,
+    since_commit: str | None,
+    new_commit: str | None,
+    template_dir: Path,
+) -> tuple[Path | None, str | None]:
+    """Return the template tree at the recorded commit, or ``(None, reason)``.
+
+    The tree is kept at ``compare/old`` next to the reviewed extract, so the next
+    check, which replaces the whole extract directory, removes it too. The reviewed
+    extract is never touched. The archive is downloaded to a work directory of its own
+    because ``download_template`` replaces ``<target>/extracted``.
+    """
+    if not isinstance(since_commit, str) or not SHA_RE.match(since_commit):
+        return None, "No recorded sync commit, so the old template version is unknown."
+    if not isinstance(new_commit, str) or not SHA_RE.match(new_commit):
+        return None, "The checked ref is not a pinned commit, so the versions cannot be compared."
+    if since_commit.lower() == new_commit.lower():
+        return template_dir, None
+
+    work_dir = tmp_dir / f"template-old-{since_commit[:7]}"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        old_dir = download_template(work_dir, since_commit)
+        destination = template_dir.parent / "compare" / "old"
+        if destination.exists():
+            shutil.rmtree(destination)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(old_dir), str(destination))
+        return destination, None
+    except (SystemExit, TemplateRefError, OSError) as e:
+        return None, f"The recorded commit could not be downloaded: {e}."
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def _report_three_way(
+    project_root: Path,
+    template_dir: Path,
+    old_dir: Path,
+    since_commit: str | None,
+    *,
+    show_project_changes: bool,
+    show_excluded: bool,
+) -> None:
+    """Group the differences by who changed them and print the report."""
+    Logger.header("Comparing the recorded template version, the new one and your project")
+    result = classify(
+        project_root,
+        old_dir,
+        template_dir,
+        package=_detect_project_package(project_root),
+        excludes=load_sync_excludes(project_root),
+    )
+    print_three_way(
+        result,
+        project_root=project_root,
+        old_root=old_dir,
+        new_root=template_dir,
+        old_commit=since_commit,
+        new_commit=extracted_template_commit(template_dir),
+        show_project_changes=show_project_changes,
+        show_excluded=show_excluded,
+    )
+    _emit_coupling_warnings([item.upstream_path for item in result.to_take()], project_root)
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Compare your project against the latest pyproject-template."
@@ -778,61 +768,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def run_check_updates(
-    template_version: str | None = None,
-    skip_changelog: bool = False,
-    keep_template: bool = False,
-    dry_run: bool = False,
-    show_excluded: bool = False,
-    since_commit: str | None = None,
-) -> int:
-    """Check for template updates.
-
-    Args:
-        template_version: Template ref to compare against -- a tag, branch or SHA.
-        skip_changelog: Skip opening CHANGELOG.md in editor.
-        keep_template: Keep downloaded template after comparison.
-        dry_run: Show what would be done without making changes.
-        show_excluded: List paths skipped via the project's sync-exclude.toml.
-        since_commit: Commit recorded at the last sync; files the template removed
-            or renamed since then are reported (#1453). None skips that check.
-
-    Returns:
-        Exit code (0 for success, non-zero for error).
-    """
-    project_root = Path.cwd()
-    tmp_dir = project_root / "tmp"
-    tmp_dir.mkdir(exist_ok=True)
-
-    # Which template snapshot to compare against. `main` by default -- this
-    # template publishes no releases, and the previous code only reached `main`
-    # by failing a releases/latest lookup first (#781).
-    ref = template_version or DEFAULT_TEMPLATE_REF
-    Logger.info(f"Comparing against template ref: {ref}")
-
-    if dry_run:
-        Logger.info("Dry run mode - would download and compare template files")
-        return 0
-
-    # Download template. A ref that cannot be pinned stops the check before
-    # anything on disk changes, so a reviewed extract survives it (#1026).
-    try:
-        template_dir = download_template(tmp_dir, ref)
-    except TemplateRefError as e:
-        Logger.error(str(e))
-        return 1
-
-    # Warn -- before anything else -- if the local template-sync skill copies
-    # are older than the template just downloaded. An agent following a stale
-    # skill triages the rest of this sync on out-of-date instructions.
-    stale_skill_copies = stale_template_sync_skill_copies(project_root, template_dir)
-    _warn_stale_template_sync_skill(stale_skill_copies, project_root, ref)
-
-    # Open CHANGELOG.md for review
-    if not skip_changelog:
-        open_changelog(template_dir)
-
-    # Compare files
+def _report_two_way(
+    project_root: Path,
+    template_dir: Path,
+    tmp_dir: Path,
+    since_commit: str | None,
+    show_excluded: bool,
+) -> None:
+    """Print the report of files that differ from the template's current version."""
     Logger.header("Comparing your project to template")
     different_files, excluded_files = compare_files(project_root, template_dir)
 
@@ -905,6 +848,91 @@ def run_check_updates(
         if show_excluded:
             for file_path in excluded_files:
                 print(f"  {file_path}")
+
+
+def run_check_updates(
+    template_version: str | None = None,
+    skip_changelog: bool = False,
+    keep_template: bool = False,
+    dry_run: bool = False,
+    show_excluded: bool = False,
+    since_commit: str | None = None,
+    three_way: bool = False,
+    show_project_changes: bool = False,
+) -> int:
+    """Check for template updates.
+
+    Args:
+        template_version: Template ref to compare against -- a tag, branch or SHA.
+        skip_changelog: Skip opening CHANGELOG.md in editor.
+        keep_template: Keep downloaded template after comparison.
+        dry_run: Show what would be done without making changes.
+        show_excluded: List paths skipped via the project's sync-exclude.toml.
+        since_commit: Commit recorded at the last sync; files the template removed
+            or renamed since then are reported (#1453). None skips that check.
+        three_way: Compare the template at *since_commit*, the template at the checked
+            ref and the project, and report by group (#1488). Without a usable
+            recorded commit the two-way report is shown, with the reason.
+        show_project_changes: With *three_way*, list the files changed only in the project.
+
+    Returns:
+        Exit code (0 for success, non-zero for error).
+    """
+    project_root = Path.cwd()
+    tmp_dir = project_root / "tmp"
+    tmp_dir.mkdir(exist_ok=True)
+
+    # Which template snapshot to compare against. `main` by default -- this
+    # template publishes no releases, and the previous code only reached `main`
+    # by failing a releases/latest lookup first (#781).
+    ref = template_version or DEFAULT_TEMPLATE_REF
+    Logger.info(f"Comparing against template ref: {ref}")
+
+    if dry_run:
+        Logger.info("Dry run mode - would download and compare template files")
+        return 0
+
+    # Download template. A ref that cannot be pinned stops the check before
+    # anything on disk changes, so a reviewed extract survives it (#1026).
+    try:
+        template_dir = download_template(tmp_dir, ref)
+    except TemplateRefError as e:
+        Logger.error(str(e))
+        return 1
+
+    # Warn -- before anything else -- if the local template-sync skill copies
+    # are older than the template just downloaded. An agent following a stale
+    # skill triages the rest of this sync on out-of-date instructions.
+    stale_skill_copies = stale_template_sync_skill_copies(project_root, template_dir)
+    _warn_stale_template_sync_skill(stale_skill_copies, project_root, ref)
+
+    # Open CHANGELOG.md for review
+    if not skip_changelog:
+        open_changelog(template_dir)
+
+    done = False
+    if three_way:
+        old_dir, reason = _fetch_old_template(
+            project_root,
+            tmp_dir,
+            since_commit,
+            extracted_template_commit(template_dir),
+            template_dir,
+        )
+        if old_dir is None:
+            Logger.warning(f"{reason} Showing the two-way report instead.")
+        else:
+            _report_three_way(
+                project_root,
+                template_dir,
+                old_dir,
+                since_commit,
+                show_project_changes=show_project_changes,
+                show_excluded=show_excluded,
+            )
+            done = True
+    if not done:
+        _report_two_way(project_root, template_dir, tmp_dir, since_commit, show_excluded)
 
     # Cleanup
     if not keep_template:

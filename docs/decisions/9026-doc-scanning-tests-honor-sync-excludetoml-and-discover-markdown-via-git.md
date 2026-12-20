@@ -126,6 +126,7 @@ tests and drift-checking the project did not already distinguish.
 
 ## Related Issues
 
+- Issue #1488: the three-way report in `check --three-way` applies the same exclusion rule
 - Issue #1012: let the doc link and path tests honor sync-exclude.toml and skip untracked files
 - Issue #1406: the shipped doc tests fail in a project after `cleanup --all`; cleanup records the removed paths in sync-exclude.toml
 - Issue #1415: the shipped doc tests fail in a project after `cleanup --setup`; setup mode records its four removed paths, fixes the nav and the TOC

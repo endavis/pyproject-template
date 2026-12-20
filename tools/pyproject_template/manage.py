@@ -51,6 +51,18 @@ from utils import (  # noqa: E402  # sys.path is set up above
     validate_package_name,
 )
 
+# Whether `check` compares three versions when neither flag is given. Off until the
+# trees are configured for the project (a later change of #1488).
+THREE_WAY_DEFAULT = False
+
+THREE_WAY_HELP = (
+    "group the differences by who changed them, comparing the template at the "
+    "recorded commit, the template being checked and your project. The template "
+    "trees are not configured for your project yet, so a file that configuration "
+    "rewrote is listed as changed in your project or in both. Use --no-three-way "
+    "for the plain report."
+)
+
 
 def _reviewed_template_is_ready() -> bool:
     """Whether a reviewed template with a recorded commit is waiting to be synced.
@@ -314,6 +326,8 @@ def run_action(
     cleanup_mode: str | None = None,
     show_excluded: bool = False,
     template_version: str | None = None,
+    three_way: bool | None = None,
+    show_project_changes: bool = False,
 ) -> int:
     """Run the selected action."""
     if action == 1:
@@ -322,7 +336,12 @@ def run_action(
         return action_configure(manager, dry_run, yes=yes)
     elif action == 3:
         return action_check_updates(
-            manager, dry_run, show_excluded=show_excluded, template_version=template_version
+            manager,
+            dry_run,
+            show_excluded=show_excluded,
+            template_version=template_version,
+            three_way=three_way,
+            show_project_changes=show_project_changes,
         )
     elif action == 4:
         return action_repo_settings(manager, dry_run)
@@ -419,8 +438,14 @@ def action_check_updates(
     *,
     show_excluded: bool = False,
     template_version: str | None = None,
+    three_way: bool | None = None,
+    show_project_changes: bool = False,
 ) -> int:
     """Check for template updates (comparison only, does not modify files).
+
+    `three_way` compares the template at the recorded commit, the template being
+    checked and the project, and groups the files by who changed them (#1488,
+    ADR-9035). None takes `THREE_WAY_DEFAULT`.
 
     `template_version` pins which template snapshot the project is compared
     against -- a tag, branch or SHA, resolved to a commit before anything is
@@ -440,6 +465,8 @@ def action_check_updates(
         dry_run=dry_run,
         show_excluded=show_excluded,
         since_commit=manager.template_state.commit,
+        three_way=THREE_WAY_DEFAULT if three_way is None else three_way,
+        show_project_changes=show_project_changes,
     )
     if result != 0:
         # Nothing was downloaded -- most often the ref could not be pinned to a
@@ -882,6 +909,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=argparse.SUPPRESS,
         help="Compare against a specific template release tag (e.g. v2.2.0) instead of the latest",
     )
+    check_parser.add_argument(
+        "--three-way",
+        action=argparse.BooleanOptionalAction,
+        default=argparse.SUPPRESS,
+        help=THREE_WAY_HELP,
+    )
+    check_parser.add_argument(
+        "--show-project-changes",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="With --three-way: list the files changed only in your project",
+    )
     subparsers.add_parser("repo", help="Update repository settings")
     subparsers.add_parser("sync", help="Mark as synced to latest template")
     cleanup_parser = subparsers.add_parser("cleanup", help="Clean up template-specific files")
@@ -914,6 +953,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="With 'check': list paths skipped via .config/pyproject_template/sync-exclude.toml",
     )
     parser.add_argument(
+        "--three-way",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="With 'check': " + THREE_WAY_HELP,
+    )
+    parser.add_argument(
+        "--show-project-changes",
+        action="store_true",
+        help="With 'check' and --three-way: list the files changed only in your project",
+    )
+    parser.add_argument(
         "--template-version",
         metavar="TAG",
         default=None,
@@ -932,6 +982,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         args.show_excluded = False
     if not hasattr(args, "template_version"):
         args.template_version = None
+    if not hasattr(args, "three_way"):
+        args.three_way = None
+    if not hasattr(args, "show_project_changes"):
+        args.show_project_changes = False
     return args
 
 
@@ -955,6 +1009,11 @@ def main(argv: list[str] | None = None) -> int:
         action = command_map.get(args.command)
         if action:
             cleanup_mode = getattr(args, "cleanup_mode", None)
+            check_options: dict[str, bool | None] = {}
+            if args.three_way is not None:
+                check_options["three_way"] = args.three_way
+            if args.show_project_changes:
+                check_options["show_project_changes"] = True
             return run_action(
                 action,
                 manager,
@@ -963,6 +1022,7 @@ def main(argv: list[str] | None = None) -> int:
                 cleanup_mode=cleanup_mode,
                 show_excluded=args.show_excluded,
                 template_version=args.template_version,
+                **check_options,  # type: ignore[arg-type]
             )
         return 1
 
@@ -976,6 +1036,8 @@ def main(argv: list[str] | None = None) -> int:
             args.dry_run,
             show_excluded=args.show_excluded,
             template_version=args.template_version,
+            three_way=args.three_way,
+            show_project_changes=args.show_project_changes,
         )
 
     # Handle --yes (non-interactive mode)

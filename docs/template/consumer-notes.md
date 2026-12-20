@@ -376,6 +376,14 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### `check --three-way` groups files by who changed them
+
+**Who.** Anyone who runs `manage.py check` before a sync.
+
+**What changed.** `manage.py check` accepts `--three-way` (and `--no-three-way`, and `--show-project-changes`). With `--three-way` it downloads the template at the commit your `settings.toml` records, and lists each file as changed in the template only, in both, added, removed or renamed, or changed in your project only. It makes no GitHub API call and changes nothing. Without a recorded commit, or if the old archive cannot be downloaded, it says why and shows the plain report (#1488).
+
+**What to do.** Nothing: the plain report is still the default. The template trees are not yet configured for your project, so a file that configuration rewrote is listed as changed in your project or in both. Configuring the trees and the new default follow in later changes of #1488.
+
 ### Skill tests check commands and structure instead of wording
 
 **Who.** Any project that syncs the tests for the shared skills, or has skills of its own in `SHARED_SKILLS`.
