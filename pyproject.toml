@@ -50,13 +50,13 @@ dev = [
     "radon>=6.0",
     "pytest-benchmark>=5.3.1",
     "mutmut>=3.10.0",
-    "hypothesis>=6.170.33",
+    "hypothesis>=6.173.2",
 ]
 security = [
     "pip-audit>=2.10.1",
     "bandit>=1.7",
-    "pip>=26.3",
-    "pip-licenses>=6.0.1",
+    "pip>=26.3.1",
+    "pip-licenses>=6.0.2",
     "cyclonedx-bom>=9.0.2",
 ]
 
