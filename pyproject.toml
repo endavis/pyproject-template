@@ -41,22 +41,22 @@ dev = [
     "mkdocstrings[python]>=1.0.8",
     "pymdown-extensions>=13.1.2",
     "codespell>=2.4.3",
-    "pyproject-fmt>=2.31.4",
+    "pyproject-fmt>=2.31.6",
     "commitizen>=4.20.1",
     "pyright>=1.1.414",
-    "pyyaml>=6.0.4",
+    "pyyaml>=6.0.5",
     "types-pyyaml>=6.0.12.20261206",
     "vulture>=2.11",
     "radon>=6.0",
     "pytest-benchmark>=5.3.1",
     "mutmut>=3.10.0",
-    "hypothesis>=6.170.33",
+    "hypothesis>=6.174.1",
 ]
 security = [
     "pip-audit>=2.10.1",
     "bandit>=1.7",
-    "pip>=26.3",
-    "pip-licenses>=6.0.1",
+    "pip>=26.3.1",
+    "pip-licenses>=6.0.2",
     "cyclonedx-bom>=9.0.2",
 ]
 
