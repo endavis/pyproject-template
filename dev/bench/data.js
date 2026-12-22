@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797802586406,
+  "lastUpdate": 1797943658572,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31801,6 +31801,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3838834115452703e-7",
             "extra": "mean: 1.6402945037925503 usec\nrounds: 63280"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "49699333+dependabot[bot]@users.noreply.github.com",
+            "name": "dependabot[bot]",
+            "username": "dependabot[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "30fef38cd06bfc08ac0f7b34c0afd7c3129b650e",
+          "message": "chore(deps): bump pymdown-extensions from 13.1.2 to 14.0 (merges PR #1512)\n\nBumps [pymdown-extensions](https://github.com/facelessuser/pymdown-extensions) from 13.1.2 to 14.0.\n- [Release notes](https://github.com/facelessuser/pymdown-extensions/releases)\n- [Commits](https://github.com/facelessuser/pymdown-extensions/compare/13.1.2...14.0)\n\n---\nupdated-dependencies:\n- dependency-name: pymdown-extensions\n  dependency-version: '14.0'\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+          "timestamp": "2026-12-22T12:46:23Z",
+          "tree_id": "ab84a41d5feed3eae27849337ed1c322e268c5ec",
+          "url": "https://github.com/endavis/pyproject-template/commit/30fef38cd06bfc08ac0f7b34c0afd7c3129b650e"
+        },
+        "date": 1797943655806,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12445986.055178579,
+            "unit": "iter/sec",
+            "range": "stddev: 9.402081304188854e-9",
+            "extra": "mean: 80.34718949278556 nsec\nrounds: 130158"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12741138.184120974,
+            "unit": "iter/sec",
+            "range": "stddev: 1.014052390690981e-8",
+            "extra": "mean: 78.48592374944022 nsec\nrounds: 133245"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9380541.11040078,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0869954271382376e-8",
+            "extra": "mean: 106.60365838504123 nsec\nrounds: 96600"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3462429.8233294557,
+            "unit": "iter/sec",
+            "range": "stddev: 4.009301583315436e-8",
+            "extra": "mean: 288.81451784585335 nsec\nrounds: 194591"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 793467.3490786488,
+            "unit": "iter/sec",
+            "range": "stddev: 1.267858937875704e-7",
+            "extra": "mean: 1.2602913039347756 usec\nrounds: 83992"
           }
         ]
       }
