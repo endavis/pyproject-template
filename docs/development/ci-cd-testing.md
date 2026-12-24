@@ -276,7 +276,7 @@ both properties.
 
 ### Coverage Requirements
 
-- **Enforced threshold**: `fail_under = 70` in `pyproject.toml`
+- **Enforced threshold**: `fail_under` in `pyproject.toml`
 - **Measured scope**: `package_name` **and** `tools/`
 - **Artifacts**: Upload HTML coverage reports for review
 - **Integration**: Use Codecov or similar service for tracking
@@ -307,8 +307,7 @@ the same statements with the same tests: a spawned project now sees the number t
 sees, rather than one 19 points lower that it had no way to raise. There is one figure to track,
 not two.
 
-Run `doit code_coverage` for the current value. The gate is `fail_under` in `pyproject.toml` — 70 at the
-time of writing — and CI fails below it.
+Run `doit code_coverage` for the current value. The gate is `fail_under` in `pyproject.toml`, and CI fails below it.
 
 Statement counts and percentages are deliberately **not** quoted here. They move with every merge:
 the figures this section used to carry were stale within days, and a number in prose that no test
@@ -343,8 +342,8 @@ addopts = [
     "--cov-report=term-missing",
     "--cov-report=html",
     "--cov-report=xml",
-    "--cov-fail-under=70",
 ]
+# The threshold is `fail_under` under [tool.coverage.report]; pytest-cov reads it from there.
 ```
 
 ### PR Comments
@@ -415,8 +414,8 @@ doit code_coverage
 # View coverage report
 xdg-open tmp/htmlcov/index.html
 
-# Check coverage threshold
-pytest --cov=src --cov-fail-under=70
+# Check coverage threshold (pytest-cov applies `fail_under` from pyproject.toml)
+pytest --cov=src
 ```
 
 ## Validation and Checks
@@ -932,7 +931,7 @@ This step is optional and not required for the core tracking functionality.
 
 ### Coverage Below Threshold
 
-**Symptom**: `pytest --cov-fail-under=70` fails
+**Symptom**: `pytest --cov=src` fails the `fail_under` threshold in `pyproject.toml`
 **Fix**:
 - Add tests for new/changed code paths
 - Use `pytest --cov=src --cov-report=html` to see uncovered lines
@@ -967,7 +966,7 @@ This step is optional and not required for the core tracking functionality.
 
 **Symptom**: Pre-commit hooks take too long
 **Fix**:
-- Skip test hook for routine commits: `git commit --no-verify`
+- Run the slow hook on its own to see what it costs: `uv run pre-commit run <hook-id> --all-files`. Never skip hooks with `--no-verify`.
 - Run tests manually before pushing
 - Consider running only fast unit tests in pre-commit
 - Move integration tests to CI only
