@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798138184505,
+  "lastUpdate": 1798138540818,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32155,6 +32155,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.7697376797544405e-7",
             "extra": "mean: 1.686715470996691 usec\nrounds: 60552"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d2439bf96cdfa3b91d5d19e2648508ead980527c",
+          "message": "fix: accept a skipped coverage job only on a full-matrix run (merges PR #1540, addresses #1515)\n\nfix: accept a skipped coverage job in ci-complete only on full_matrix runs\n\nci-complete passed a skipped coverage job on any run. The job is skipped\nonly when inputs.full_matrix is true, so a skip on a push or pull_request\nrun (empty full_matrix) now fails the gate. The step reads FULL_MATRIX\nfrom env. The docs row no longer says any skipped job passes.\n\nTests run the real script for every job result with full_matrix true,\nfalse and empty.\n\nAddresses #1515\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T18:54:53Z",
+          "tree_id": "37c93cfaaf47629f1ba1cd617c2be3899ae3b8e3",
+          "url": "https://github.com/endavis/pyproject-template/commit/d2439bf96cdfa3b91d5d19e2648508ead980527c"
+        },
+        "date": 1798138538551,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7799409.452497578,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2072696679084407e-8",
+            "extra": "mean: 128.21483550652331 nsec\nrounds: 79152"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7679061.113251543,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3363328616522144e-8",
+            "extra": "mean: 130.2242533627357 nsec\nrounds: 78291"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4597051.3719683755,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8294506943191662e-8",
+            "extra": "mean: 217.5307428796076 nsec\nrounds: 47962"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2094818.1781018912,
+            "unit": "iter/sec",
+            "range": "stddev: 7.708959378174295e-8",
+            "extra": "mean: 477.36839905890884 nsec\nrounds: 196890"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 461297.54430744913,
+            "unit": "iter/sec",
+            "range": "stddev: 2.1717913163822663e-7",
+            "extra": "mean: 2.1677982298850313 usec\nrounds: 47850"
           }
         ]
       }
