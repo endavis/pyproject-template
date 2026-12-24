@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798140836781,
+  "lastUpdate": 1798141163007,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32568,6 +32568,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.7220596432639052e-7",
             "extra": "mean: 1.6216868768492299 usec\nrounds: 63849"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b5f036cde2e31fdbbd83c3c1598580ee3d45e9c5",
+          "message": "fix: fail the mutation results step when no mutant was checked (merges PR #1548, addresses #1518)\n\nThe Mutation results step ended its mutmut results line in `|| true`, so it\npassed when nothing was listed, when every mutant was `not checked`, and when\nmutmut results crashed.\n\nThe step now keeps that command's exit status and stderr. After the log and\nthe summary are written it fails when the command failed, or when no mutant is\nkilled, survived or timeout, with an ::error:: naming which. A run that kills\nevery mutant, or is cut short after some, still passes. When Run mutmut\nalready failed, the step adds no error of its own.\n\ndecide() in tools/mutation_issue.py now skips a run that judged no mutant\ninstead of closing the survivors issue.\n\nAddresses #1518\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:38:31Z",
+          "tree_id": "739c261c121a70b5f8d0a71d5b9c04acfaaf2b13",
+          "url": "https://github.com/endavis/pyproject-template/commit/b5f036cde2e31fdbbd83c3c1598580ee3d45e9c5"
+        },
+        "date": 1798141161039,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8882906.561894838,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2300058914430609e-8",
+            "extra": "mean: 112.57576481663307 nsec\nrounds: 92362"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9008180.038072206,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6235791155176224e-8",
+            "extra": "mean: 111.01021469082504 nsec\nrounds: 95393"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6084283.80921796,
+            "unit": "iter/sec",
+            "range": "stddev: 2.2107894802857153e-8",
+            "extra": "mean: 164.35788193919484 nsec\nrounds: 64814"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2473695.3766043833,
+            "unit": "iter/sec",
+            "range": "stddev: 7.973088102660481e-8",
+            "extra": "mean: 404.2534943703092 nsec\nrounds: 191645"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 564208.2850873182,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7931160535985687e-7",
+            "extra": "mean: 1.7723951002336622 usec\nrounds: 60758"
           }
         ]
       }
