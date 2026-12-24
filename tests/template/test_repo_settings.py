@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from subprocess import CalledProcessError, CompletedProcess
 from typing import Any, ClassVar
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -482,9 +482,7 @@ class TestActionRepoSettings:
     """``manage.py repo`` applies the committed files only (#1487)."""
 
     @staticmethod
-    def _manager() -> Any:  # noqa: ANN401  # a stand-in for SettingsManager
-        from unittest.mock import MagicMock
-
+    def _manager() -> MagicMock:
         manager = MagicMock()
         manager.settings.github_user = "user"
         manager.settings.github_repo = "repo"
