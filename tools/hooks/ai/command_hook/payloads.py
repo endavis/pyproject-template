@@ -5,6 +5,7 @@ import re
 from .commands import _ASSIGNMENT_RE, _COMMAND_KEYWORDS, _COMMAND_PREFIX_WRAPPERS
 from .lexer import (
     _COMMENT_WORD_BOUNDARY,
+    _SHELL_OPERATORS,
     _OpenConstructError,
     _skip_ansi,
     _skip_backtick,
@@ -14,6 +15,35 @@ from .lexer import (
     _skip_single,
     _strip_shell_comments,
 )
+
+
+def _shell_command_string(args: list[str]) -> str | None:
+    """Return the command string a shell runs for *args* (its words after its name).
+
+    Walks the options the way the shell does: a short cluster that holds ``c``
+    (``-c``, ``-lc``, ``-ec``) selects a command string, an option that takes a
+    value skips it, and ``--`` or ``-`` ends the options. The first operand after
+    the options is the command string; without ``c`` it is a script file and none
+    is returned. The walk stops at an operator word, where the command ends.
+    """
+    has_c = False
+    index = 0
+    while index < len(args) and args[index] not in _SHELL_OPERATORS:
+        arg = args[index]
+        if arg in {"--", "-"}:
+            index += 1
+            break
+        if not arg.startswith(("-", "+")):
+            break
+        if arg.startswith("-") and not arg.startswith("--") and "c" in arg:
+            has_c = True
+        takes_value = arg in {"--rcfile", "--init-file"} or (
+            not arg.startswith("--") and arg[-1] in "oO"
+        )
+        index += 2 if takes_value else 1
+    if has_c and index < len(args) and args[index] not in _SHELL_OPERATORS:
+        return args[index]
+    return None
 
 
 def _wrapped_payloads(tokens: list[str]) -> list[str]:
@@ -28,12 +58,9 @@ def _wrapped_payloads(tokens: list[str]) -> list[str]:
     while i < len(tokens):
         tok = tokens[i].lower()
         if tok in shell_names:
-            # Look for a -c flag immediately after (possibly with --login etc.)
-            j = i + 1
-            while j < len(tokens) and tokens[j].startswith("-") and tokens[j] != "-c":
-                j += 1
-            if j < len(tokens) and tokens[j] == "-c" and j + 1 < len(tokens):
-                payloads.append(tokens[j + 1])
+            payload = _shell_command_string(tokens[i + 1 :])
+            if payload is not None:
+                payloads.append(payload)
         elif tok == "eval" and i + 1 < len(tokens):
             # eval "..." — join all remaining tokens as a single payload
             payloads.append(" ".join(tokens[i + 1 :]))
