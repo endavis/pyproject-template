@@ -336,7 +336,9 @@ def check_merge_to_protected(command: str, branch_at: BranchAt) -> tuple[bool, s
         if subcommand_idx is None or tokens_lower[subcommand_idx] != "merge":
             continue
         # Allow a fast-forward-only merge (no merge commit)
-        if "--ff-only" in _command_args(tokens_lower, subcommand_idx + 1):
+        args = _command_args(tokens_lower, subcommand_idx + 1)
+        # dash ends the command at `&>f`, so a flag after it is not the merge's
+        if "--ff-only" in args[: next((i for i, a in enumerate(args) if a[:2] == "&>"), None)]:
             continue
 
         # Check if we're on a protected branch
