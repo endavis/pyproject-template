@@ -279,6 +279,12 @@ jobs:
           mkdir -p tmp
           uv run pytest -n auto --cov --cov-report=xml:tmp/coverage.xml --cov-report=term -v --durations=0 --durations-min=0.05 --junitxml=tmp/junit.xml --ignore=tests/benchmarks/
 
+      # Reads the data the step above left; no second test run (#1527). Runs even when the
+      # combined gate failed, so a run reports both. Fails the job, and so ci-complete.
+      - name: Check the package coverage
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: uv run python tools/package_coverage.py
+
       - name: Show the coverage core
         if: always()
         run: grep "Using core=" tmp/coverage-debug.txt || echo "No coverage core line found"

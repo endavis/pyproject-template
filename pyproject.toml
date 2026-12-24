@@ -238,6 +238,12 @@ directory = "tmp/htmlcov"
 [tool.coverage.xml]
 output = "tmp/coverage.xml"
 
+# The gate over the package alone (#1527), run by tools/package_coverage.py after the
+# combined run above. Its own table: coverage warns about unknown keys under
+# [tool.coverage.*]. A project that sets none gets 80.
+[tool.package_coverage]
+fail_under = 80
+
 [tool.bandit]
 # Anchored `<name>/*`: bandit also substring-matches entries, so a bare `docs` skipped
 # tools/doit/docs.py. Guarded by tests/test_security_triage_skill.py (#1249).

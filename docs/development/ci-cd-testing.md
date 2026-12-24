@@ -118,7 +118,7 @@ runs, and it already does what a hand-rolled `tests.yml` would:
 | **Matrix** | derived from `.github/python-versions.json` via `.github/actions/python-versions`, not hardcoded — so a version policy change moves one file |
 | **Platforms** | `ubuntu-latest` and `windows-latest` on pull requests, plus `macos-latest` when `all_os` is set (see [CI Matrix Strategy](#ci-matrix-strategy)) |
 | **Checks** | the `lint` and `docs` jobs run `doit` tasks, so CI and a local run cannot diverge; the `test` job calls `pytest` directly (see [Pipeline Jobs](#pipeline-jobs)) |
-| **Coverage** | `package_name` **and** `tools/`, gated by `fail_under` in `pyproject.toml` |
+| **Coverage** | two gates: `package_name` **and** `tools/` together (`fail_under` under `[tool.coverage.report]`), and `package_name` alone (`fail_under` under `[tool.package_coverage]`), both in `pyproject.toml` |
 | **Actions** | pinned to commit SHAs with a `# vX.Y.Z` comment (see [Action pinning](#action-pinning-and-workflow-permissions)) |
 | **Interpreter** | every job that sets up Python and then runs uv sets `UV_PYTHON` to that version, so `uv sync` and `uv run` use it instead of the one in `.python-version`; a `Check the Python version` step fails the job if uv runs another one (#1261) |
 | **uv cache** | `astral-sh/setup-uv` with `enable-cache: true`, keyed on `uv.lock`; no separate `actions/cache` step or `UV_CACHE_DIR`. It is faster than `actions/cache`, most of all on Windows (timings in #1266) |
@@ -136,7 +136,7 @@ versions, raw `pytest` instead of `doit`, and mutable action tags this project's
 | :--- | :--- |
 | `setup` | Builds the test matrix from `.github/python-versions.json` |
 | `test` | `pytest`, called directly, on each OS and Python version in the matrix. It does not measure coverage. It prints the duration of each test over 0.05s (`--durations-min=0.05`), writes a JUnit report and uploads it as the `junit-test-<os>-<python>` artifact (see [Run diagnostics](#run-diagnostics)). On Windows it then also runs `doit code_format_check`, `doit code_security` and `doit code_cleanup`, on Git's default line-ending settings (see [Windows doit tasks](#windows-doit-tasks)). |
-| `coverage` | `pytest --cov` on the newest Python on `ubuntu-latest`, in parallel with `test`, plus the opt-in Codecov upload (the only job holding `id-token: write`). It logs which coverage core ran (`COVERAGE_DEBUG=core`) and prints the duration of each test over 0.05s (`--durations-min=0.05`), and uploads its JUnit report as the `junit-coverage` artifact. Skipped on `full_matrix` runs; the PR's own CI run already measures coverage on the newest Python. |
+| `coverage` | `pytest --cov` on the newest Python on `ubuntu-latest`, in parallel with `test`, plus the opt-in Codecov upload (the only job holding `id-token: write`). Right after the tests it runs `tools/package_coverage.py`, the gate over the package alone (see [What the gate measures, and why](#what-the-gate-measures-and-why)); it runs even when the combined gate failed, and a failure fails the job. It logs which coverage core ran (`COVERAGE_DEBUG=core`) and prints the duration of each test over 0.05s (`--durations-min=0.05`), and uploads its JUnit report as the `junit-coverage` artifact. Skipped on `full_matrix` runs; the PR's own CI run already measures coverage on the newest Python. |
 | `lint` | `doit deps_check`, `doit code_format_check`, `doit code_lint`, `doit code_type_check`, `doit code_deadcode`, `doit code_security`, `doit code_spell_check`, `doit deps_audit` and `doit package_wheel_check`, on `ubuntu-latest`. Each runs even when one before it failed, so CI reports every failing check at once. A failure in any of them fails CI. |
 | `docs` | `doit docs_build`, described below |
 | `ci-complete` | Fails if any other job (`test`, `coverage`, `lint`, `docs`) failed or was skipped. The one exception is `coverage`, whose skip passes only on a `full_matrix` run. It gives the run one result to require ([ADR-9013](../decisions/9013-python-version-support-policy.md)). |
@@ -278,8 +278,10 @@ both properties.
 
 ### Coverage Requirements
 
-- **Enforced threshold**: `fail_under` in `pyproject.toml`
-- **Measured scope**: `package_name` **and** `tools/`
+- **Enforced thresholds**: `fail_under` under `[tool.coverage.report]` (the package and `tools/`
+  together) and `fail_under` under `[tool.package_coverage]` (the package alone), both in
+  `pyproject.toml`
+- **Measured scope**: `package_name` **and** `tools/` for the first, `package_name` for the second
 - **Artifacts**: Upload HTML coverage reports for review
 - **Integration**: Use Codecov or similar service for tracking
 
@@ -293,6 +295,25 @@ statements while several thousand statements of tooling went unmeasured.
 The threshold is deliberately set to what the codebase actually achieves rather than to an
 aspirational number pointed at the wrong target. **Ratchet it upward** as tooling coverage
 improves; treat lowering it as a change that needs justification in the PR.
+
+#### The package gate
+
+The combined number is dominated by `tools/`, so it can pass with no package coverage at all
+(#1527). A second check reads the same coverage data and reports the package alone:
+`tools/package_coverage.py` runs `coverage report` with `--include` for the package and
+`--fail-under` for its threshold. The package is the `packages` entry of
+`[tool.hatch.build.targets.wheel]`, so a renamed package needs no second setting.
+
+- **Threshold**: `fail_under` under `[tool.package_coverage]` in `pyproject.toml`. A project that
+  sets none gets the script's default. It lives outside `[tool.coverage.*]` because coverage
+  warns about keys it does not know. A value that is not a number from 0 to 100 fails the check.
+- **Where it runs**: `doit code_coverage` runs it after the combined run, and the `coverage` job in
+  `ci.yml` runs it right after the tests. Neither runs the tests a second time. In CI it runs even
+  when the combined gate failed, so one run reports both.
+- **It cannot pass on nothing**: it fails when there is no coverage data, or when no package file
+  was measured.
+
+The two gates are independent: either one failing fails `doit code_coverage` and CI.
 
 One directory is omitted: `tools/pyproject_template/`. It is the template's own management
 suite, deleted by both spawn routes, so leaving it in scope measured code downstream that is
@@ -329,8 +350,10 @@ cover the branches deliberately.
 
 Shedding `tools/pyproject_template/` *raises* the measured percentage, so a consumer inherits a
 gate that already passes — one threshold holds in both shapes and `cleanup` needs no
-coverage-specific rewrite. A downstream project that wants a stricter gate over its own code can
-narrow `source` back to its package and raise `fail_under`.
+coverage-specific rewrite. A downstream project that wants a
+stricter gate over its own code raises `fail_under` under `[tool.package_coverage]`. Leave
+`source` alone: narrowing it to the package would drop the gate on `tools/`, and the package gate
+already covers the package.
 
 **Example pytest configuration in `pyproject.toml`:**
 ```toml
