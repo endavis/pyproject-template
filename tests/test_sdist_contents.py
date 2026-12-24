@@ -133,10 +133,20 @@ def builds(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Builds]:
     )
 
 
-def test_sdist_holds_only_the_package_and_its_metadata(builds: Builds) -> None:
-    prefixes = (f"{builds.package_path}/",)
-    allowed_files = {"README.md", "LICENSE", "CHANGELOG.md", "pyproject.toml"} | ALWAYS_ADDED
-    stray = [n for n in builds.sdist_names if not n.startswith(prefixes) and n not in allowed_files]
+def _listed(builds: Builds) -> list[str]:
+    """What the project's own include list names (files or directories), plus the package."""
+    entries = [i.replace("\\", "/").strip("/") for i in _hatch_target("sdist")["include"]]
+    return [*entries, builds.package_path]
+
+
+def _is_listed(name: str, listed: list[str]) -> bool:
+    return any(name == entry or name.startswith(f"{entry}/") for entry in listed)
+
+
+def test_sdist_holds_only_what_the_include_list_names(builds: Builds) -> None:
+    """Nothing outside the project's include list gets in, bar the files hatchling always adds."""
+    listed = _listed(builds)
+    stray = [n for n in builds.sdist_names if n not in ALWAYS_ADDED and not _is_listed(n, listed)]
     assert stray == []
 
 
@@ -155,11 +165,14 @@ def test_sdist_holds_the_generated_version_file(builds: Builds) -> None:
     assert f"{builds.package_path}/_version.py" in builds.sdist_names
 
 
-def test_sdist_holds_no_tests_or_tooling(builds: Builds) -> None:
+def test_sdist_holds_no_tests_or_tooling_the_project_did_not_list(builds: Builds) -> None:
+    """The template lists none of these; a project that lists one on purpose is exempt."""
+    listed = _listed(builds)
+    unlisted = {"tests", "tools", "docs", ".github", ".claude", ".agents", "uv.lock"} - {
+        entry.split("/", 1)[0] for entry in listed
+    }
     top_level = {n.split("/", 1)[0] for n in builds.sdist_names}
-    assert top_level.isdisjoint(
-        {"tests", "tools", "docs", ".github", ".claude", ".agents", "uv.lock"}
-    )
+    assert top_level.isdisjoint(unlisted)
 
 
 def test_wheel_built_from_the_sdist_matches_the_tree_wheel(builds: Builds) -> None:

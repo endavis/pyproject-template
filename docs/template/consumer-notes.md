@@ -166,6 +166,7 @@ hatchling packed nearly every tracked file, about 500, into the sdist. The gener
 After syncing `pyproject.toml`, keep your package name in the list. A project whose sdist needs more
 files, such as its tests or a data directory outside the package, adds them to `include`, with a
 leading `/` so a nested file of the same name does not match.
+
 ### `[security]` gains `vulnerability_alerts`
 
 `.github/repo-settings.toml` accepts `vulnerability_alerts = "enabled"` or `"disabled"` (#1505).
