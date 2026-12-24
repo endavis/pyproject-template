@@ -177,6 +177,14 @@ hatch settings: add it to the wheel, or untrack it. Outside a git checkout the d
 with a note. A project that syncs only the workflows without `build.py` gets an unknown-option error,
 so adopt `tools/doit/build.py` with them.
 
+### Doc pages are checked for the project's own commands and imports
+
+**Who.** Any project that adopts `tests/test_doc_commands_and_imports.py` (with `tests/doc_scan.py`).
+
+**What changed.** The new test reads the code blocks of `README.md` and `docs/**/*.md` (not `docs/template/` or `docs/decisions/`). A shell line that runs a `[project.scripts]` entry must use a command the click group has, and a `from <package> import ...` or `import <package>` in a Python block must resolve (#1534). Before this, a page could keep a command or import the project had lost and stay green.
+
+**What to do.** A synced project whose pages are stale fails until it fixes, marks or deletes them. A block that shows code the reader is meant to write, such as a command or module a guide has them add, takes `<!-- doc-check: hypothetical -->` on the line before its fence; the comment does not show on the site. A marker that covers nothing wrong fails as unneeded, so remove it when the code becomes real. A project that replaced the skeleton must rewrite `docs/usage/`, `docs/examples/` and the pages that import `greet`. An entry point that is not a click group is skipped, with the reason reported.
+
 ### The two deployment pages are deleted, and `examples/` is tested
 
 **Who.** Any project that synced before this change.

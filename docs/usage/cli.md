@@ -140,6 +140,8 @@ def shout(name: str, exclaim: int) -> None:
 
 Usage:
 
+<!-- doc-check: hypothetical -->
+
 ```bash
 $ __PYPI_NAME__ shout python --exclaim 3
 Hello, PYTHON!!!

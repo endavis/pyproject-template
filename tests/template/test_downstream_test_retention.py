@@ -242,6 +242,7 @@ GUARDED_READS: dict[str, str] = {
     "tests/template/test_doit_docs.py": "creates bootstrap.py in tmp_path, tests the optional file",
     "tests/template/test_doit_quality.py": "creates bootstrap.py in tmp_path; names a mypy exclude",
     "tests/template/test_doit_security.py": "creates bootstrap.py in tmp_path, tests the option",
+    "tests/test_doc_commands_and_imports.py": "docs/template/ is a prefix to skip, never read",
     "tests/test_doc_doit_commands.py": "writes sync-exclude.toml and template_clean.py in tmp_path",
     "tests/test_doc_scan.py": "passes docs/template names to is_excluded as strings only",
     "tests/test_documented_paths.py": "strings for the allowlist and tmp_path documents, no reads",
