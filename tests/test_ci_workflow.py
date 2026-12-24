@@ -238,6 +238,62 @@ _needs_bash = pytest.mark.skipif(
 )
 
 
+def _ci_complete_script() -> str:
+    """Return the shell script of the ``ci-complete`` Check CI status step."""
+    steps: list[dict[str, Any]] = _load_workflow()["jobs"]["ci-complete"]["steps"]
+    return str(next(s for s in steps if s["name"] == "Check CI status")["run"])
+
+
+def _run_ci_complete(*, full_matrix: str, **results: str) -> int:
+    """Run the ci-complete script with each job's result and return its exit code."""
+    script = _ci_complete_script()
+    for job, result in results.items():
+        script = script.replace(f'"${{{{ needs.{job}.result }}}}"', f'"{result}"')
+    return subprocess.run(
+        ["bash", "-e", "-c", script],
+        env={**os.environ, "FULL_MATRIX": full_matrix},
+        check=False,
+        capture_output=True,
+        text=True,
+    ).returncode
+
+
+_JOBS = ("setup", "test", "coverage", "lint", "docs")
+
+
+def _ci_complete_code(job: str, result: str, full_matrix: str) -> int:
+    results = dict.fromkeys(_JOBS, "success")
+    results[job] = result
+    return _run_ci_complete(full_matrix=full_matrix, **results)
+
+
+@_needs_bash
+class TestCiCompleteScript:
+    """Run the real ci-complete script for each job result (#1515)."""
+
+    @pytest.mark.parametrize("full_matrix", ["true", "false", ""])
+    def test_all_success_passes(self, full_matrix: str) -> None:
+        assert _run_ci_complete(full_matrix=full_matrix, **dict.fromkeys(_JOBS, "success")) == 0
+
+    @pytest.mark.parametrize("full_matrix", ["true", "false", ""])
+    @pytest.mark.parametrize("job", _JOBS)
+    @pytest.mark.parametrize("result", ["failure", "cancelled"])
+    def test_failed_or_cancelled_job_fails(self, job: str, result: str, full_matrix: str) -> None:
+        assert _ci_complete_code(job, result, full_matrix) != 0
+
+    @pytest.mark.parametrize("full_matrix", ["true", "false", ""])
+    @pytest.mark.parametrize("job", ["setup", "test", "lint", "docs"])
+    def test_skipped_job_other_than_coverage_fails(self, job: str, full_matrix: str) -> None:
+        assert _ci_complete_code(job, "skipped", full_matrix) != 0
+
+    def test_skipped_coverage_passes_on_full_matrix(self) -> None:
+        assert _ci_complete_code("coverage", "skipped", "true") == 0
+
+    @pytest.mark.parametrize("full_matrix", ["false", ""])
+    def test_skipped_coverage_fails_otherwise(self, full_matrix: str) -> None:
+        assert _ci_complete_code("coverage", "skipped", full_matrix) != 0
+
+
 def _run_matrix_process(
     tmp_path: Path, *, oldest: str, newest: str, full_matrix: str, all_os: str
 ) -> subprocess.CompletedProcess[str]:

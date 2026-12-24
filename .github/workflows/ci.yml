@@ -441,6 +441,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check CI status
+        env:
+          FULL_MATRIX: ${{ inputs.full_matrix }}
         run: |
           setup_result="${{ needs.setup.result }}"
           test_result="${{ needs.test.result }}"
@@ -466,10 +468,14 @@ jobs:
             exit 1
           fi
 
-          # Coverage must succeed or be skipped (skipped = full_matrix run)
-          if [[ "$coverage_result" != "success" && "$coverage_result" != "skipped" ]]; then
-            echo "Coverage job failed"
-            exit 1
+          # Coverage must succeed. It is skipped only on a full_matrix run, where
+          # the PR's own CI run already measured it. FULL_MATRIX is empty on
+          # push and pull_request events, so a skip there is a failure.
+          if [[ "$coverage_result" != "success" ]]; then
+            if [[ "$coverage_result" != "skipped" || "$FULL_MATRIX" != "true" ]]; then
+              echo "Coverage job failed"
+              exit 1
+            fi
           fi
 
           # Lint must succeed. A skip means setup failed, reported above.
