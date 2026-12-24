@@ -485,7 +485,9 @@ def check_command(command: str, _depth: int = 0, _expanded: bool = False) -> tup
         check_release_commands,
         check_governance_labels,
     ):
-        for check_tokens in (tokens, command_structural):
+        # The label check reads only the structural tokens: `tokenize()` keeps an
+        # unquoted `;` glued to its word, so it cannot tell that from quoted text (#1523).
+        for check_tokens in (tokens, command_structural)[check is check_governance_labels :]:
             is_dangerous, reason = check(check_tokens)
             if is_dangerous:
                 return True, reason
