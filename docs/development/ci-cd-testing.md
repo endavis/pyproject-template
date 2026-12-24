@@ -892,7 +892,7 @@ while frame.f_code.co_filename == skip and frame.f_back is not None:
     frame = frame.f_back
 ```
 
-For the names of a module, ignore the names mutmut adds: `MutantDict`, `mutants_<function>__mutmut`, `x_<function>__mutmut_<N>` and `x_<function>__mutmut_orig` (measured on mutmut 3.10.0 with `dir()` of a rewritten module; the `_mutmut_*` ones are private). Or leave the test out of `pytest_add_cli_args_test_selection` when it checks nothing about the code mutmut mutates. Until the check below existed, nothing in a pull request shows the failure until the weekly run, after the merge. The [pull request check](#pull-request-check) shows it earlier.
+For the names of a module, ignore the names mutmut adds: `MutantDict`, `mutants_<function>__mutmut`, `x_<function>__mutmut_<N>` and `x_<function>__mutmut_orig` (measured on mutmut 3.10.0 with `dir()` of a rewritten module; the `_mutmut_*` ones are private). Or leave the test out of `pytest_add_cli_args_test_selection` when it checks nothing about the code mutmut mutates. The [pull request check](#pull-request-check) shows such a failure before the merge, not only in the weekly run.
 
 ### Interpreting Results
 
