@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797943658572,
+  "lastUpdate": 1798136503111,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31860,6 +31860,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.267858937875704e-7",
             "extra": "mean: 1.2602913039347756 usec\nrounds: 83992"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ee6b6a879519e0b03f5b75048a6482a9df059a27",
+          "message": "docs: correct stale security, hook, skeleton and coverage guidance (merges PR #1535, addresses #1514, #1521, #1528, #1532, #1533)\n\n* docs: route package security fixes through the public flow, then publish the advisory\n\nPackage (src/) security fixes take the normal Issue -> Branch -> PR -> Merge\nflow, worded neutrally: file a private draft advisory, prepare the fix locally,\nopen the issue and push only when the fix is ready, release soon after the\nmerge, then publish the advisory. State the trade-off that the diff is public\nbetween the push and the release. A private fork stays an exception the repo\nadmin chooses; it skips CI and branch rules, needs a full local code_check\nfirst, and agents ask the repo admin before creating one.\n\nAddresses #1514\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* docs: name the two hook types in the template-sync skill\n\nAddresses #1521\n\nShares the branch with the docs batch of #1514.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* docs: stop advising --no-verify to speed up pre-commit\n\nReplace the advice with running the slow hook on its own. Fixes\ndocs/usage/basics.md and docs/development/release-and-automation.md; the\nsame line in docs/development/ci-cd-testing.md ships in the next commit,\nwhich edits that file for #1533.\n\nAddresses #1528\n\nShares the branch with the docs batch of #1514.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* docs: drop references to test files the skills do not own\n\nThe deprecate-api and perf-change skills and slash-commands.md named\ntests/test_core.py; point at self-contained examples and tests/benchmarks/.\n\nAddresses #1532\n\nShares the branch with the docs batch of #1514.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* docs: stop hard-coding the coverage threshold in ci-cd-testing\n\nPoint at fail_under in pyproject.toml instead of quoting 70, so the page\ncannot go stale. This commit also carries the --no-verify fix in the same\nfile (the \"Pre-commit Hooks Too Slow\" advice), which could not be split out\nof the file.\n\nAddresses #1533\nAddresses #1528\n\nShares the branch with the docs batch of #1514.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T18:20:59Z",
+          "tree_id": "6ac94ae1a88ba1ed7ec1ad88c74aecd3e577b471",
+          "url": "https://github.com/endavis/pyproject-template/commit/ee6b6a879519e0b03f5b75048a6482a9df059a27"
+        },
+        "date": 1798136501106,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 14810604.412438786,
+            "unit": "iter/sec",
+            "range": "stddev: 6.84593532528528e-9",
+            "extra": "mean: 67.51918909940929 nsec\nrounds: 150376"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15124072.928222321,
+            "unit": "iter/sec",
+            "range": "stddev: 6.398415944327358e-9",
+            "extra": "mean: 66.11975522373652 nsec\nrounds: 153610"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 10460129.942836883,
+            "unit": "iter/sec",
+            "range": "stddev: 3.916016509607122e-8",
+            "extra": "mean: 95.60110681844847 nsec\nrounds: 111807"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4192922.640901088,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5342541625220188e-8",
+            "extra": "mean: 238.49712614423365 nsec\nrounds: 42563"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 797147.3708494523,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3129454702006167e-7",
+            "extra": "mean: 1.2544731834646645 usec\nrounds: 82244"
           }
         ]
       }
