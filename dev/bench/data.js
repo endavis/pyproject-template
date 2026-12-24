@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798137336128,
+  "lastUpdate": 1798137734251,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32037,6 +32037,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.5642399555793974e-7",
             "extra": "mean: 1.7531487984392606 usec\nrounds: 60588"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c5eee5bd79cad7131c659448706ce4ddc9cfb3f0",
+          "message": "fix: match sync-exclude patterns for the package in the three-way check (merges PR #1538, addresses #1517)\n\nfix: match sync-exclude patterns against the template's src/package_name path\n\nprepare_trees renames src/package_name to src/<package> in its tree copies, so\nclassify matched patterns and stored upstream_path against the renamed path. A\ndocumented src/package_name/... pattern never matched. classify now maps the\npath back before matching and storing it, and still accepts the project's own\nsrc/<package>/... spelling. GroupedFile gains tree_path, which the printed diff\ncommands use to point into the configured trees.\n\nAddresses #1517\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T18:41:06Z",
+          "tree_id": "38054384b6de8d3b0441b49bd8effdfdde39741b",
+          "url": "https://github.com/endavis/pyproject-template/commit/c5eee5bd79cad7131c659448706ce4ddc9cfb3f0"
+        },
+        "date": 1798137732877,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12425836.41813447,
+            "unit": "iter/sec",
+            "range": "stddev: 9.730447991831238e-9",
+            "extra": "mean: 80.47747985323414 nsec\nrounds: 130294"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12343359.88252551,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1452051727326278e-8",
+            "extra": "mean: 81.01521866956985 nsec\nrounds: 131614"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9291941.03949339,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1626801856932852e-8",
+            "extra": "mean: 107.620140479768 nsec\nrounds: 97523"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3496767.7918394944,
+            "unit": "iter/sec",
+            "range": "stddev: 4.214761636510878e-8",
+            "extra": "mean: 285.9783833326675 nsec\nrounds: 194818"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 754150.3103062498,
+            "unit": "iter/sec",
+            "range": "stddev: 1.316722898178298e-7",
+            "extra": "mean: 1.3259956090105092 usec\nrounds: 81189"
           }
         ]
       }
