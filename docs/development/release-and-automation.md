@@ -1033,8 +1033,8 @@ doit pre_commit_install
 # Run manually on all files
 doit pre_commit_run
 
-# Skip hooks (emergency only)
-git commit --no-verify
+# Run one failing hook on its own, then fix what it reports
+uv run pre-commit run <hook-id> --all-files
 ```
 
 ## Troubleshooting

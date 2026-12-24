@@ -762,8 +762,8 @@ uv run mypy src/__PACKAGE_NAME__/core.py
 #### Pre-commit Hook Failures
 
 ```bash
-# Skip hooks (only when absolutely necessary)
-git commit --no-verify -m "message"
+# Run the failing hook on its own, then fix what it reports
+uv run pre-commit run <hook-id> --all-files
 
 # Update pre-commit hooks
 uv run pre-commit autoupdate
