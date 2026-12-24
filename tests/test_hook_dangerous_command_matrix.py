@@ -166,6 +166,21 @@ BASH_CASES = [
         "delete main colon syntax",
     ),
     (
+        "git push origin :refs/heads/main",
+        "BLOCK",
+        "delete main colon full ref",
+    ),
+    (
+        "git push origin :heads/master",
+        "BLOCK",
+        "delete master colon heads ref",
+    ),
+    (
+        "git push origin :refs/heads/feat/old-feature",
+        "ALLOW",
+        "delete feature colon full ref",
+    ),
+    (
         "git branch -D main",
         "BLOCK",
         "force delete local main",
