@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tomllib
@@ -44,6 +45,11 @@ def _project(
     )
     (tmp_path / "pyproject.toml").write_text(pyproject, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
+    # CI's coverage job exports COVERAGE_DEBUG and COVERAGE_DEBUG_FILE (a path under the repo's
+    # tmp/, which this scratch directory lacks), and pytest-cov sets COV_CORE_*. The child
+    # coverage processes and the script's own `coverage report` would inherit them.
+    for name in [n for n in os.environ if n.startswith(("COVERAGE_", "COV_CORE_"))]:
+        monkeypatch.delenv(name)
     monkeypatch.setenv("COVERAGE_FILE", str(tmp_path / ".coverage"))
     if measure:
         subprocess.run([sys.executable, "-m", "coverage", "run", "run.py"], check=True)
