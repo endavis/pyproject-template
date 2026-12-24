@@ -513,6 +513,14 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 **What to do.** Your own `conftest.py` is not replaced by a sync: add the template's `_limit_memory` block to it by hand. A project that uses numpy or many threads may need a higher value, because the limit counts reserved address space; set `MUTATION_MEMORY_LIMIT_MB` in the environment of `doit code_mutate` and of the `Run mutmut` step.
 
+### A pull request check starts a mutation run
+
+**Who.** Projects that keep `.github/workflows/mutation.yml` and its `[tool.mutmut]` table.
+
+**What changed.** mutmut runs every selected test on its rewritten copy of the package before it checks a mutant, and one test that fails there stops the weekly run, after the merge. Tests that assert a call stack or the caller's frame, the file a warning is attributed to, or the public names of a module do this while the package is correct. `.github/workflows/mutation-start.yml` now runs `tools/mutation_start_check.py` on a pull request that changes `src/`, the selected tests, `pyproject.toml` or `uv.lock` (#1547). The script uses only the mutmut command line, so it needs no package name. It fails when a selected test fails on the rewritten code, and skips when the project has no mutants to test. It is not a required status check. [CI/CD and Testing](../development/ci-cd-testing.md#tests-that-fail-under-mutmut) lists the kinds of test and how to allow for the wrapper.
+
+**What to do.** Take `.github/workflows/mutation-start.yml`, `tools/mutation_start_check.py` and `tests/test_mutation_start_check.py` and `tests/test_mutation_start_workflow.py` together. In the workflow, replace the test paths under `paths:` with your `pytest_add_cli_args_test_selection` entries and add your `also_copy` paths; the workflow test fails when one is missing. Fix a test the check reports, or leave it out of the selection. Run `uv run python tools/mutation_start_check.py` to try it locally; remove a `mutants/` directory first.
+
 ### Every workflow job has a time limit
 
 **Who.** Projects that keep the template's workflows under `.github/workflows/`, and any that add a workflow of their own.
