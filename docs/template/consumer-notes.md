@@ -148,6 +148,15 @@ where an implicit trust assumption should not be extended. See
 
 ## Needs a one-off action
 
+### `[tool.hatch.version] tag-pattern` accepts `v` tags only
+
+The template's pattern was `^(?:v|d)(?P<version>.+)$`; it is now `^v(?P<version>.+)$`, matching
+commitizen's `tag_format = "v$version"` (#1526). Nothing in the release flow makes a `d` tag. If
+your project does use `d` tags, keep your own pattern in `pyproject.toml` when you adopt the
+change; the shipped tag-pattern test then fails, so change or drop that test too. A
+project with another `tag_format` sets the pattern to match it. A project with a static version has
+no `[tool.hatch.version]` and needs nothing.
+
 ### `[security]` gains `vulnerability_alerts`
 
 `.github/repo-settings.toml` accepts `vulnerability_alerts = "enabled"` or `"disabled"` (#1505).

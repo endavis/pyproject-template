@@ -75,7 +75,7 @@ packages = ["src/package_name"]
 
 [tool.hatch.version]
 source = "vcs"
-tag-pattern = "^(?:v|d)(?P<version>.+)$"
+tag-pattern = "^v(?P<version>.+)$"
 fallback-version = "0.0.0"
 
 [tool.hatch.build.hooks.vcs]
