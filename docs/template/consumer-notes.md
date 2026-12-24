@@ -167,6 +167,16 @@ After syncing `pyproject.toml`, keep your package name in the list. A project wh
 files, such as its tests or a data directory outside the package, adds them to `include`, with a
 leading `/` so a nested file of the same name does not match.
 
+### `package_wheel_check` checks the version and the data files
+
+`doit package_wheel_check` now fails when a tracked non-Python file under the package is missing
+from the wheel, and takes `--expect-version` to compare the wheel's version with a release tag
+(#1531). `release.yml` and `testpypi.yml` pass the tag. A project that syncs `tools/doit/build.py`
+may see `data file missing from wheel` for a file its build leaves out, such as one excluded by its
+hatch settings: add it to the wheel, or untrack it. Outside a git checkout the data check is skipped
+with a note. A project that syncs only the workflows without `build.py` gets an unknown-option error,
+so adopt `tools/doit/build.py` with them.
+
 ### `[security]` gains `vulnerability_alerts`
 
 `.github/repo-settings.toml` accepts `vulnerability_alerts = "enabled"` or `"disabled"` (#1505).
