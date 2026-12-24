@@ -147,6 +147,8 @@ versions, raw `pytest` instead of `doit`, and mutable action tags this project's
 
 Each job sets `timeout-minutes` (5 for `setup` and `ci-complete`, 10 for `lint` and `docs`, 20 for `test` and `coverage`), at least 8 times the slowest normal run, so a hung job fails in minutes instead of the 6-hour default (#1329).
 
+Every other workflow job that runs steps sets it too (#1520), and `tests/test_workflow_timeouts.py` fails on a job that sets none (a job that calls a reusable workflow with `uses` cannot take the key). The limits are well above each job's usual time: 5 to 15 minutes for jobs that only call the GitHub API or build a package, 30 for `daily-check` and the release `build`, 60 for `benchmark` and the CodeQL `analyze`, and 240 for the mutation `mutate` job, whose `Run mutmut` step keeps its own 120. A project whose mutation, benchmark, CodeQL or daily-check runs take longer raises the value in its own workflow, and for mutation raises the step's limit and the job's together. A job that waits for an environment approval, as the publish jobs do, does not use its `timeout-minutes` while it waits.
+
 - `test` and `coverage` pass `--junitxml=tmp/junit.xml`. `tools/junit_summary.py` writes the failed tests and the 10 slowest to the run's step summary, and the report is uploaded as an artifact kept 14 days, even when the job fails. In `test` both steps run before the Windows doit steps, because `doit code_cleanup` empties `tmp/`.
 - Each job that installs dependencies logs `uv cache hit: true|false|unknown` after `setup-uv`, so a slow install can be told from a cold cache.
 
