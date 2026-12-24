@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798141163007,
+  "lastUpdate": 1798141550961,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32627,6 +32627,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.7931160535985687e-7",
             "extra": "mean: 1.7723951002336622 usec\nrounds: 60758"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cab8feca35eddef3fcd072fc7fd77df6d02836af",
+          "message": "fix: ship only the package in the source distribution (merges PR #1549, addresses #1525)\n\n* fix: limit the source distribution to the package and its metadata\n\nAdd [tool.hatch.build.targets.sdist] with anchored includes for the\npackage, README.md, LICENSE, CHANGELOG.md and pyproject.toml. The sdist\nno longer carries tests, tools, docs, agent config, workflows or uv.lock.\nThe generated _version.py is still included by the vcs build hook, and a\nwheel built from the sdist has the same files and version as one built\nfrom the tree. A test builds both from a snapshot and checks that.\n\nAddresses #1525\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* test: derive the allowed sdist contents from the project's include list\n\nThe shipped sdist test hard-coded the allowed files, so a project that\nadds its tests to the include list, as the consumer note suggests, would\nfail it. Allow what the include list names plus the files hatchling always\nadds, and exempt top-level names the project lists on purpose from the\ntests-and-tooling check. Removing the sdist table still fails the tests.\n\nAddresses #1525\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:44:46Z",
+          "tree_id": "debed5322384907402fa4f553839f9b757ed8918",
+          "url": "https://github.com/endavis/pyproject-template/commit/cab8feca35eddef3fcd072fc7fd77df6d02836af"
+        },
+        "date": 1798141548107,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12372341.999583524,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0442116813244746e-8",
+            "extra": "mean: 80.82544113585462 nsec\nrounds: 129484"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12561741.167413704,
+            "unit": "iter/sec",
+            "range": "stddev: 9.288226026741124e-9",
+            "extra": "mean: 79.6067986653069 nsec\nrounds: 133032"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9341590.645194875,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0769188910508532e-8",
+            "extra": "mean: 107.0481503612428 nsec\nrounds: 97419"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3469744.5251921923,
+            "unit": "iter/sec",
+            "range": "stddev: 4.145470399580243e-8",
+            "extra": "mean: 288.20565685440744 nsec\nrounds: 192013"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 779788.8805176981,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2968457396096647e-7",
+            "extra": "mean: 1.282398383695988 usec\nrounds: 83957"
           }
         ]
       }
