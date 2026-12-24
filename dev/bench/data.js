@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798139696245,
+  "lastUpdate": 1798140023638,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32391,6 +32391,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.1167807852098004e-7",
             "extra": "mean: 1.7096503388540685 usec\nrounds: 61531"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1084c8aea3c932ac43f74cce760f9d636892a87d",
+          "message": "fix: accept only v tags as version tags (merges PR #1544, addresses #1526)\n\nfix: accept only v tags in the hatch version tag-pattern\n\n`[tool.hatch.version] tag-pattern` also accepted a tag starting with `d`.\nCommitizen's tag_format is `v$version` and the release workflows run on `v`\ntags only, so nothing makes a `d` tag, but a stray one could set the version\nof a build. The pattern is now `^v(?P<version>.+)$`. A test derives the\naccepted tag from `[tool.commitizen] tag_format`, rejects a `d` tag, and skips\nin a project with a static version. A consumer note says a project that uses\n`d` tags must keep its own pattern.\n\nAddresses #1526\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:19:37Z",
+          "tree_id": "0b66fe63397443372594bbfaa0a825fe541870a7",
+          "url": "https://github.com/endavis/pyproject-template/commit/1084c8aea3c932ac43f74cce760f9d636892a87d"
+        },
+        "date": 1798140021522,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15585015.994273629,
+            "unit": "iter/sec",
+            "range": "stddev: 8.698923519542446e-9",
+            "extra": "mean: 64.16419465770377 nsec\nrounds: 148589"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15514166.546616036,
+            "unit": "iter/sec",
+            "range": "stddev: 1.888793986237493e-8",
+            "extra": "mean: 64.45721702131146 nsec\nrounds: 156275"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11519333.68275833,
+            "unit": "iter/sec",
+            "range": "stddev: 3.177767802182463e-8",
+            "extra": "mean: 86.81057668263915 nsec\nrounds: 119147"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4277782.745621096,
+            "unit": "iter/sec",
+            "range": "stddev: 6.40389559697349e-8",
+            "extra": "mean: 233.7659622905438 nsec\nrounds: 44498"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 840228.8181495068,
+            "unit": "iter/sec",
+            "range": "stddev: 3.950449702085784e-7",
+            "extra": "mean: 1.190151990028583 usec\nrounds: 89848"
           }
         ]
       }
