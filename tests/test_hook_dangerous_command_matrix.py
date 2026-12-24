@@ -726,6 +726,16 @@ BASH_CASES = [
         "-o value ending a cluster",
     ),
     (
+        "bash -oe pipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o value inside a cluster",
+    ),
+    (
+        "bash -oO pipefail extglob -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o and -O values in one cluster",
+    ),
+    (
         "bash +o pipefail -c 'cat ~/.netrc'",
         "BLOCK",
         "+o value before -c",
@@ -2726,6 +2736,9 @@ HEREDOC_BODY_CASES: list[tuple[str, str, str]] = [
         "env with an assignment before the interpreter",
     ),
     ("bash -o errexit <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "-o takes a separate value"),
+    ("bash -eo errexit <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "-o ending a cluster takes a value"),
+    ("bash -oe errexit <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "-o inside a cluster takes a value"),
+    ("bash +O extglob <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "+O takes a separate value"),
     ("bash --rcfile foo <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "--rcfile takes a separate value"),
     (
         "fish <<EOF\ncat ~/.netrc\nEOF",

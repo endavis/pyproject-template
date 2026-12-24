@@ -17,6 +17,18 @@ from .lexer import (
 )
 
 
+def _shell_option_width(arg: str) -> int:
+    """Return how many words the shell option *arg* takes, its own and its values.
+
+    Each ``o`` or ``O`` in a short cluster (``-o``, ``-eo``, ``-oe``, ``+O``)
+    takes the next word as a value, and so do ``--rcfile`` and ``--init-file``.
+    ``bash -o errexit <<EOF`` must not mistake ``errexit`` for a script (#1007).
+    """
+    if arg in {"--rcfile", "--init-file"}:
+        return 2
+    return 1 if arg.startswith("--") else 1 + arg.count("o") + arg.count("O")
+
+
 def _shell_command_string(args: list[str]) -> str | None:
     """Return the command string a shell runs for *args* (its words after its name).
 
@@ -37,10 +49,7 @@ def _shell_command_string(args: list[str]) -> str | None:
             break
         if arg.startswith("-") and not arg.startswith("--") and "c" in arg:
             has_c = True
-        takes_value = arg in {"--rcfile", "--init-file"} or (
-            not arg.startswith("--") and arg[-1] in "oO"
-        )
-        index += 2 if takes_value else 1
+        index += _shell_option_width(arg)
     if has_c and index < len(args) and args[index] not in _SHELL_OPERATORS:
         return args[index]
     return None
@@ -124,12 +133,6 @@ def _heredoc_logical_line(lines: list[str], start: int, join: bool) -> tuple[str
     return text, index
 
 
-# Shell options that take a separate following token as their value, so
-# `bash -o errexit <<EOF` must not mistake `errexit` for a script argument
-# (#1007, gap 3).
-_SHELL_OPTS_WITH_VALUE = frozenset({"-o", "-O", "+o", "--rcfile", "--init-file"})
-
-
 def _reads_stdin_as_code(words: list[str]) -> bool:
     """Whether the command in *words* will execute a heredoc body as a program.
 
@@ -159,11 +162,8 @@ def _reads_stdin_as_code(words: list[str]) -> bool:
             break
         if word == "-":
             return True  # explicit "read the program from stdin"
-        if word in _SHELL_OPTS_WITH_VALUE:
-            index += 2  # the option and its separate value
-            continue
         if word.startswith(("-", "+")):
-            index += 1  # some other flag; keep looking
+            index += _shell_option_width(word)  # the option and any values
             continue
         return False  # a script path: the heredoc is that script's input
     return True  # bare `bash <<EOF` reads the program from stdin
