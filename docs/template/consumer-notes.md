@@ -177,6 +177,26 @@ hatch settings: add it to the wheel, or untrack it. Outside a git checkout the d
 with a note. A project that syncs only the workflows without `build.py` gets an unknown-option error,
 so adopt `tools/doit/build.py` with them.
 
+### The two deployment pages are deleted, and `examples/` is tested
+
+**Who.** Any project that synced before this change.
+
+**What changed.** The two pages in the `deployment` directory of `docs`, `development.md` and
+`production.md`, are deleted (#1524). They ran `-m <package>` and `uvicorn <package>.app:app`, which the template does not
+have, and described deployment material that belongs to your application, not to the template. The
+two pages' accurate parts moved: the Python pinning troubleshooting to
+[Installation](../getting-started/installation.md#wrong-python-in-the-project-environment) and the
+TestPyPI install to [Release Automation](../development/release-and-automation.md#pre-releases-testpypi).
+`examples/cli_usage.py` now calls the real CLI, `docs/usage/basics.md` no longer shows commands the
+CLI lacks, and `tests/test_examples.py` runs every script directly under `examples/`.
+
+**What to do.** A sync reports a removed file and never deletes it, so your project keeps its own
+copy of both pages until you delete them. Delete that `deployment` directory, its `Deployment` entry in
+`mkdocs.yml`, and the two lines in `docs/TABLE_OF_CONTENTS.md` (`doit docs_toc` rewrites it), or
+keep the pages and fix them for your application. Adopt `tests/test_examples.py` with the
+examples. A project that replaced the skeleton modules must replace `examples/`, `docs/examples/`
+and `docs/usage/` too; a stale script now fails that test.
+
 ### `[security]` gains `vulnerability_alerts`
 
 `.github/repo-settings.toml` accepts `vulnerability_alerts = "enabled"` or `"disabled"` (#1505).
