@@ -310,7 +310,10 @@ uv run doit release_tag
 Both publish workflows' `build` job runs `doit package_wheel_check --dist=dist` against the exact wheel
 that gets uploaded — installing it into a throwaway venv, importing it, and running every
 `[project.scripts]` entry with `--help` — so a packaging regression (missing module, broken entry
-point, missing `py.typed`) fails the build step rather than reaching PyPI. See
+point, missing `py.typed` or data file) fails the build step rather than reaching PyPI. The check
+also passes the pushed tag as `--expect-version`, so a wheel whose version is not the tag's fails
+too. `release.yml` always has a tag (its `guard` job requires one); `testpypi.yml` compares the
+version only on a tag push, and a manual run from a branch skips that comparison. See
 [`package_wheel_check`](doit-tasks-reference.md#package_wheel_check).
 
 ## GitHub Environments & Trusted Publishing
