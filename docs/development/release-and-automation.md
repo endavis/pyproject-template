@@ -32,6 +32,7 @@ This project uses **hatch-vcs** for automated, git tag-based versioning. Version
 ### How It Works
 
 - **Git Tags**: Version source of truth (e.g., `v0.1.0`, `v1.0.0`)
+- **Tag Pattern**: `[tool.hatch.version] tag-pattern` accepts only tags in commitizen's `tag_format` (`v$version`); a tag such as `d0.1.1` is not a version tag
 - **Automatic Generation**: The `_version.py` file is auto-generated during builds
 - **Dynamic Versioning**: Version is set to `dynamic = ["version"]` in `pyproject.toml`
 
