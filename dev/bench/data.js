@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798138540818,
+  "lastUpdate": 1798138948272,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32214,6 +32214,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.1717913163822663e-7",
             "extra": "mean: 2.1677982298850313 usec\nrounds: 47850"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "13679306538536f3f716460e4458f0e2e769c767",
+          "message": "fix: group CI and CodeQL runs by pull request number (merges PR #1541, addresses #1522)\n\nfix: key CI and CodeQL concurrency on the pull request number\n\ngithub.head_ref is only a branch name, so pull requests from two forks\nwith the same branch name shared a group and cancelled each other. Use\ngithub.event.pull_request.number with github.ref as the fallback, as\ndependabot-automerge.yml already does.\n\nAddresses #1522\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:01:35Z",
+          "tree_id": "1897c2decd18a9ac642009def980e38bd4514a5e",
+          "url": "https://github.com/endavis/pyproject-template/commit/13679306538536f3f716460e4458f0e2e769c767"
+        },
+        "date": 1798138945461,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 16639869.025695032,
+            "unit": "iter/sec",
+            "range": "stddev: 6.663471173666518e-9",
+            "extra": "mean: 60.09662686982784 nsec\nrounds: 165591"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 16324399.922712496,
+            "unit": "iter/sec",
+            "range": "stddev: 2.400316287206771e-8",
+            "extra": "mean: 61.257994458263546 nsec\nrounds: 170707"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11671632.95225899,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0386585890291873e-8",
+            "extra": "mean: 85.67781424333214 nsec\nrounds: 114903"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4228226.251052225,
+            "unit": "iter/sec",
+            "range": "stddev: 1.243633914805365e-7",
+            "extra": "mean: 236.50579241144976 nsec\nrounds: 48731"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 847462.974717683,
+            "unit": "iter/sec",
+            "range": "stddev: 1.053194397113128e-7",
+            "extra": "mean: 1.1799925540500833 usec\nrounds: 86678"
           }
         ]
       }
