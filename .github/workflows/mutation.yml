@@ -53,6 +53,7 @@ jobs:
           sys.exit(0 if v == want else 1)'
 
       - name: Run mutmut
+        id: mutmut
         timeout-minutes: 120
         run: |
           mkdir -p tmp
@@ -67,6 +68,8 @@ jobs:
 
       - name: Mutation results
         if: always()
+        env:
+          MUTMUT_OUTCOME: ${{ steps.mutmut.outcome }}
         run: |
           mkdir -p tmp
           if [ -f tmp/mutmut-run-raw.log ]; then
@@ -82,7 +85,9 @@ jobs:
           fi
           # mutmut leaves killed mutants out of its results unless asked with
           # --all, and without them the run cannot give a score (#878).
-          uv run mutmut results --all true > tmp/mutmut-results.txt 2>/dev/null || true
+          # Keep its exit status and its error: a crash must not read as an empty run (#1518).
+          results_status=0
+          uv run mutmut results --all true > tmp/mutmut-results.txt 2> tmp/mutmut-results.err || results_status=$?
           echo "=== Mutants not killed ==="
           grep -v ': killed$' tmp/mutmut-results.txt || true
           counts=$(awk -F': ' 'NF {print $NF}' tmp/mutmut-results.txt | sort | uniq -c | sort -rn)
@@ -114,6 +119,25 @@ jobs:
               done
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          # The log, the summary and the results file are written, so a failure
+          # below loses nothing. When the run step already failed, that step has
+          # failed the job with its own error; saying more here would double it.
+          if [ "${MUTMUT_OUTCOME:-success}" != "success" ]; then
+            exit 0
+          fi
+          if [ "$results_status" -ne 0 ]; then
+            echo "=== Errors from mutmut results ==="
+            cat tmp/mutmut-results.err
+            echo "::error::mutmut results failed with exit status ${results_status}, so the run's mutants are unknown."
+            exit 1
+          fi
+          # Only these statuses prove a test ran against the mutant and gave a
+          # verdict. "suspicious" and "segfault" do not: a crash is no verdict.
+          judged=$(grep -cE ': (killed|survived|timeout)$' tmp/mutmut-results.txt || true)
+          if [ "$judged" -eq 0 ]; then
+            echo "::error::No mutant was checked: mutmut listed ${total} mutants and none is killed, survived or timeout."
+            exit 1
+          fi
 
       # The diff of each mutant not killed, for tools/mutation_issue.py to match
       # against .config/mutation-accepted.toml (#1398). A failing `mutmut show`
