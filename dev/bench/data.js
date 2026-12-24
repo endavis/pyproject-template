@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798145509078,
+  "lastUpdate": 1798147923725,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33040,6 +33040,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.289065359702212e-7",
             "extra": "mean: 1.2558543034631011 usec\nrounds: 85013"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5ce91c4ece9114e18433ade574c5f7e61e1519f6",
+          "message": "fix: keep redirect operators whole in the command hook's structural tokens (merges PR #1558, addresses #1557)\n\nThe structural tokenizer split the `&` or `|` out of a redirect such as\n`2>&1`, `&>f` or `>|f`, so the checks read it as the end of the command. A\nquote-aware pass now hides those characters from shlex and restores them in\nthe tokens. Real separators, also when glued to a redirect, still end the\ncommand.\n\nA `--ff-only` after `&>f` does not count for the merge check, because dash\nends the command there.\n\nAddresses #1557\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T21:30:53Z",
+          "tree_id": "25ad0e1d44ac83b31fc2121a3380a87d4f788769",
+          "url": "https://github.com/endavis/pyproject-template/commit/5ce91c4ece9114e18433ade574c5f7e61e1519f6"
+        },
+        "date": 1798147921055,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12457401.890657276,
+            "unit": "iter/sec",
+            "range": "stddev: 9.409667352553613e-9",
+            "extra": "mean: 80.27356015141277 nsec\nrounds: 128767"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12818702.443700857,
+            "unit": "iter/sec",
+            "range": "stddev: 9.120378994622118e-9",
+            "extra": "mean: 78.01101588807084 nsec\nrounds: 134247"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9409735.584566727,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0958226955451856e-8",
+            "extra": "mean: 106.27291181700566 nsec\nrounds: 97173"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3442565.9069117494,
+            "unit": "iter/sec",
+            "range": "stddev: 4.561765134377571e-8",
+            "extra": "mean: 290.48100371652095 nsec\nrounds: 191205"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 788452.4332791418,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2820512928681056e-7",
+            "extra": "mean: 1.268307329385795 usec\nrounds: 84782"
           }
         ]
       }
