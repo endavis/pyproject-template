@@ -197,6 +197,33 @@ keep the pages and fix them for your application. Adopt `tests/test_examples.py`
 examples. A project that replaced the skeleton modules must replace `examples/`, `docs/examples/`
 and `docs/usage/` too; a stale script now fails that test.
 
+### A second coverage gate covers the package alone
+
+**Who.** Every project that syncs `tools/doit/testing.py`, `tools/package_coverage.py`,
+`.github/workflows/ci.yml` and the `[tool.package_coverage]` table of `pyproject.toml`.
+
+**What changed.** The combined `fail_under` under `[tool.coverage.report]` is unchanged, and still
+covers the package and `tools/`. `doit code_coverage` and the `coverage` job now also run
+`tools/package_coverage.py`, which reports the package alone and fails below
+`[tool.package_coverage] fail_under` (#1527). The combined number is mostly `tools/`, so it could
+pass with no package coverage at all. Details: [CI/CD and testing](../development/ci-cd-testing.md#the-package-gate).
+
+**What fails.** A project whose own package is covered below the threshold fails `doit code_coverage`
+and CI on its next sync, with a message naming the setting. A project that sets none gets the
+script's default.
+
+**What to do.** Either add tests for the package, or set the threshold your project can hold in
+`pyproject.toml`:
+
+```toml
+[tool.package_coverage]
+fail_under = 60
+```
+
+A project that narrowed `[tool.coverage.run] source` to its package now has two gates over the same
+code. Restore `source` to the package and `tools`, so the combined gate covers `tools/` again, and
+keep the package's threshold in `[tool.package_coverage]`.
+
 ### `[security]` gains `vulnerability_alerts`
 
 `.github/repo-settings.toml` accepts `vulnerability_alerts = "enabled"` or `"disabled"` (#1505).
