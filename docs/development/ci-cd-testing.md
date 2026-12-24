@@ -872,6 +872,28 @@ A mutant can turn a loop into one that allocates without end. mutmut limits the 
 
 `tests/test_mutation_memory_limit.py` proves the limit stops an allocation in a child process under a 512 MB limit, with an upper bound of 1 GB on what it allocates.
 
+### Tests That Fail Under mutmut
+
+mutmut runs every selected test on its rewritten copy of the package before it checks any mutant, and stops the whole run when one fails there (`failed to collect stats. runner returned 1`). It wraps each function of the package in a trampoline (the `mutmut.mutation.trampoline` module) that calls the original or a mutant. A test that passes in `ci.yml` can therefore fail on the rewritten code while the package is correct. These kinds of test do:
+
+- A test that asserts a call stack or the caller's frame: the caller of a wrapped function is the trampoline, not the test.
+- A test that asserts the file a warning is attributed to (`warnings.warn(..., stacklevel=N)` counts frames, and the trampoline is one more).
+- A test that lists the public names of a module: the rewritten module has names that mutmut adds.
+
+A test allows for the wrapper without weakening its normal run. The frame to skip is in the file of `sys.modules.get("mutmut.mutation.trampoline")`; that module is not loaded in a normal run, so `sys.modules.get` returns `None` there and nothing is skipped:
+
+```python
+import sys
+
+trampoline = sys.modules.get("mutmut.mutation.trampoline")
+skip = getattr(trampoline, "__file__", None)
+frame = sys._getframe(1)
+while frame.f_code.co_filename == skip and frame.f_back is not None:
+    frame = frame.f_back
+```
+
+For the names of a module, ignore the names mutmut adds: `MutantDict`, `mutants_<function>__mutmut`, `x_<function>__mutmut_<N>` and `x_<function>__mutmut_orig` (measured on mutmut 3.10.0 with `dir()` of a rewritten module; the `_mutmut_*` ones are private). Or leave the test out of `pytest_add_cli_args_test_selection` when it checks nothing about the code mutmut mutates. The [pull request check](#pull-request-check) shows such a failure before the merge, not only in the weekly run.
+
 ### Interpreting Results
 
 | Term | Meaning |
@@ -916,6 +938,23 @@ The **Mutation results** step lists the mutants the tests did not kill, counts t
 Results are uploaded as the `mutation-results` artifact with 90-day retention. It holds `mutmut-results.txt`, which lists every mutant with its status, killed ones included, and `mutmut-diffs.txt`, the `mutmut show` output of each `survived` and `no tests` mutant, gathered by the **Gather survivor diffs** step. You can also trigger the workflow manually from the Actions tab using the `workflow_dispatch` event.
 
 After a successful run, the `report` job runs `tools/mutation_issue.py` on the downloaded artifact (#1352). It keeps one open issue titled `🧬 Surviving mutants from the weekly mutation run`, labeled `automated` and `needs-triage`, that lists the mutants with status `survived` or `no tests`, with the score, the run URL and the date. Later runs update that issue and comment on it. The `report` job runs the script with `uv run --no-project`, so it installs no dependency and runs no project code. A survivor listed in `.config/mutation-accepted.toml` does not count as such a mutant (see [Accepting Equivalent Mutants](#accepting-equivalent-mutants)). A run whose only survivors are accepted ones comments on the issue and closes it, as does a run with no survivor, and both do nothing when no issue is open. An empty or missing results file changes nothing. A listing in which no mutant is `killed`, `survived` or `timeout`, such as all `not checked`, changes nothing either, unless it lists unaccepted survivors. A run whose `mutate` job failed skips `report`. Triage the listed mutants with the `mutation-triage` skill. `issues: write` is granted to `report` only.
+
+### Pull Request Check
+
+`.github/workflows/mutation-start.yml` runs `tools/mutation_start_check.py` on a pull request (#1547), so a selected test that fails on mutmut's rewritten code shows there and not in the weekly run. It runs only when the change can matter: its `paths:` filter lists `src/`, the tests in `pytest_add_cli_args_test_selection`, the `also_copy` paths, `tests/conftest.py`, `pyproject.toml`, `uv.lock` and the check itself. `tests/test_mutation_start_workflow.py` fails when a path of `[tool.mutmut]` is missing from the filter, so add a path to both when you add one to `[tool.mutmut]`.
+
+The script uses only the mutmut command line, so it does not depend on the package's name and works after configuration renames the package. It runs `mutmut run` with a name that matches no mutant. mutmut generates the mutants, runs every selected test on the rewritten code, saves its stats and stops at the name having checked no mutant, so seeing that name in the output proves the selected tests passed. The script then runs one covered mutant to prove the run can check one.
+
+| Outcome | Result |
+| :--- | :--- |
+| A selected test fails on the rewritten code | The check fails and prints the test output. |
+| The project has no mutants to test (`mutmut results` lists none and mutmut says no test covers any) | The check skips and passes. |
+| Mutants exist but no selected test covers one, or mutmut stops for another reason | The check fails and prints mutmut's output. |
+| The mutant is `killed`, `survived`, `timeout` or `caught by type check` | The check passes. A survivor is a test gap for the weekly run, not a failure here. |
+
+Run it locally with `uv run python tools/mutation_start_check.py`. It stops without deleting anything when a `mutants/` directory exists, because mutmut would reuse its old stats: remove the directory first.
+
+The check is not a required status check. `ci-complete` and `require-label` are the only required ones in `.github/repo-settings.toml`, and `ci-complete` waits for `ci.yml` jobs only, so a failing check shows on the pull request without blocking the [merge gate](#merge-gate-workflow). Like the weekly run, it is informational.
 
 ## Benchmark Tracking
 
