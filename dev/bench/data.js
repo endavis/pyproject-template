@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798141550961,
+  "lastUpdate": 1798141969699,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32686,6 +32686,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2968457396096647e-7",
             "extra": "mean: 1.282398383695988 usec\nrounds: 83957"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8e203c9984b331205fbb90acab2f470840d7f868",
+          "message": "fix: check the wheel's version and data files in package_wheel_check (merges PR #1550, addresses #1531)\n\n* fix: check the wheel's version and data files before publishing\n\npackage_wheel_check passed a wheel versioned 0.0.0 and never looked for\nnon-Python package data. Add --expect-version, compared after PEP 440\nnormalisation, and fail on any tracked non-Python file under the wheel\npackage that the wheel lacks, naming each. release.yml and testpypi.yml\npass the tag through env; a testpypi run from a branch has no tag and\nskips the version comparison. Outside a git checkout the data check is\nskipped with a note.\n\nAddresses #1531\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* fix: skip tracked data files deleted from the working tree in the wheel check\n\ngit ls-files still lists a tracked file that was deleted but not yet\ncommitted, while the wheel is built from the working tree without it, so\ndeleting a data file made package_wheel_check fail. Skip names that are\nnot files on disk, as _snapshot_source_tree does.\n\nAddresses #1531\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:51:57Z",
+          "tree_id": "b3c0c989b05a4a164ba3abb7710560cd0c2923b5",
+          "url": "https://github.com/endavis/pyproject-template/commit/8e203c9984b331205fbb90acab2f470840d7f868"
+        },
+        "date": 1798141968245,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9782348.58566162,
+            "unit": "iter/sec",
+            "range": "stddev: 9.472629921333992e-9",
+            "extra": "mean: 102.22494028333237 nsec\nrounds: 99553"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10297898.853847677,
+            "unit": "iter/sec",
+            "range": "stddev: 9.95041674180024e-9",
+            "extra": "mean: 97.10718799945904 nsec\nrounds: 102628"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7943906.87225653,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5180384192865935e-8",
+            "extra": "mean: 125.88264390314308 nsec\nrounds: 81183"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2930139.137878274,
+            "unit": "iter/sec",
+            "range": "stddev: 4.94483997019177e-8",
+            "extra": "mean: 341.28072181722547 nsec\nrounds: 192050"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 600636.9700971993,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4705680323892215e-7",
+            "extra": "mean: 1.6648991816773668 usec\nrounds: 62567"
           }
         ]
       }
