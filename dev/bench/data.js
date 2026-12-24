@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798145162865,
+  "lastUpdate": 1798145509078,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32981,6 +32981,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2072763706490718e-7",
             "extra": "mean: 1.2544145650701908 usec\nrounds: 84531"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a44bdc4aeee008444e7c2e9c4ca4e13426267449",
+          "message": "feat: check on pull requests that the mutation run can start (merges PR #1556, addresses #1547)\n\n* feat: check on pull requests that the mutation run can start\n\nmutmut runs every selected test on its rewritten copy of the package before\nit checks a mutant, so one test that passes in ci.yml and fails there stops\nthe weekly run after the merge.\n\ntools/mutation_start_check.py starts a run with a name that matches no\nmutant, which makes mutmut run every selected test on the rewritten code and\ncheck nothing, then checks one real mutant read from mutmut's own output.\nIt fails on a failing selected test, with the test's output in the log, and\nskips a project that has no mutants. A surviving mutant does not fail it.\nNo mutant or package name is hard-coded.\n\nThe mutation-start workflow runs it on pull requests with a paths filter,\nand a test compares that filter with [tool.mutmut]. It is not a required\nstatus check: a path-filtered workflow that does not run would block a pull\nrequest.\n\nci-cd-testing.md says which kinds of test fail under mutmut and how to allow\nfor its wrapper. A consumer note covers adoption.\n\nAddresses #1547\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* docs: say when the mutation start check shows a failure\n\nAddresses #1547\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T20:50:48Z",
+          "tree_id": "0aba97a7e391e95feee423ba97b50803c28a6fa0",
+          "url": "https://github.com/endavis/pyproject-template/commit/a44bdc4aeee008444e7c2e9c4ca4e13426267449"
+        },
+        "date": 1798145506426,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12442238.603091802,
+            "unit": "iter/sec",
+            "range": "stddev: 9.030354896669175e-9",
+            "extra": "mean: 80.37138909645307 nsec\nrounds: 129955"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12759423.476722399,
+            "unit": "iter/sec",
+            "range": "stddev: 8.863834371205602e-9",
+            "extra": "mean: 78.37344703107831 nsec\nrounds: 132926"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9352557.582966546,
+            "unit": "iter/sec",
+            "range": "stddev: 1.118745891547295e-8",
+            "extra": "mean: 106.92262422647487 nsec\nrounds: 97362"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3465540.2969892295,
+            "unit": "iter/sec",
+            "range": "stddev: 4.14657648172026e-8",
+            "extra": "mean: 288.55529421163385 nsec\nrounds: 194742"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 796270.7116919805,
+            "unit": "iter/sec",
+            "range": "stddev: 1.289065359702212e-7",
+            "extra": "mean: 1.2558543034631011 usec\nrounds: 85013"
           }
         ]
       }
