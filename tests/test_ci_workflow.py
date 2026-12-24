@@ -10,8 +10,10 @@ issue #424:
    there would cause every auto-applied label on a dependabot PR to spawn a
    duplicate CI run (the motivation for the split introduced in #424).
 2. A workflow-level ``concurrency`` block exists with ``cancel-in-progress:
-   true`` and a key that includes ``github.head_ref || github.ref``. This
-   ensures a new push to a PR cancels the in-flight run on the prior commit.
+   true`` and a key built from the pull request number, with ``github.ref`` as the fallback.
+   This ensures a new push to a PR cancels the in-flight run on the prior
+   commit, and that PRs from two forks with same-named branches do not cancel
+   each other (#1522).
 3. The ``workflow_call`` trigger exposes a ``full_matrix`` boolean input
    (default ``false``) so the sibling ``ci-full-matrix.yml`` workflow can
    dispatch the full-matrix run via ``uses: ./.github/workflows/ci.yml``.
@@ -116,18 +118,19 @@ class TestConcurrency:
         workflow = _load_workflow()
         assert "concurrency" in workflow, "workflow must declare a concurrency block"
 
-    def test_concurrency_group_keyed_on_ref(self) -> None:
-        """The group key must reference ``head_ref || ref``.
+    def test_concurrency_group_keyed_on_pr_number_or_ref(self) -> None:
+        """The group key must be the PR number, falling back to ``github.ref``.
 
-        ``head_ref`` is only set for PR events and points at the PR's source
-        branch; ``ref`` is the fallback for push/schedule/dispatch events.
-        Using the pair gives each PR its own concurrency lane while still
-        scoping main-branch runs to ``refs/heads/main``.
+        ``github.event.pull_request.number`` is unique per PR, unlike
+        ``github.head_ref``, which two forks can share (#1522). ``github.ref``
+        is the fallback for push/schedule/dispatch events and for callers of
+        this reusable workflow that are not pull request events.
         """
         workflow = _load_workflow()
         group: str = workflow["concurrency"]["group"]
-        assert "github.head_ref" in group
+        assert "github.event.pull_request.number" in group
         assert "github.ref" in group
+        assert "github.head_ref" not in group
 
     def test_concurrency_cancel_in_progress(self) -> None:
         """``cancel-in-progress: true`` supersedes stale runs on a new push."""
