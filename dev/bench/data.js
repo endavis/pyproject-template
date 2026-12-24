@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798137734251,
+  "lastUpdate": 1798138184505,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32096,6 +32096,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.316722898178298e-7",
             "extra": "mean: 1.3259956090105092 usec\nrounds: 81189"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "79683ae19049b6ba5253c8a05977c707dfdc4e03",
+          "message": "fix: keep package_name keys and arguments when configuring Markdown and TOML (merges PR #1539, addresses #1519)\n\nfix: keep package_name keys and arguments in Markdown and TOML when configuring\n\nupdate_file guarded `package_name` against `(?!\\s*=)` only in .py files, so\nconfiguring a project rewrote the key in `package_name = \"x\"` in\ndocs/template/manage.md and the argument in\n`version_option(package_name=\"x\")` in docs/template/consumer-notes.md.\nThe guard now also applies to .md and .toml files. No word boundary is\nadded there, so names such as my_package_name are still rewritten as before.\nDiffing a configured copy of the whole tracked tree before and after changes\nonly those two lines.\n\nAddresses #1519\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T18:48:44Z",
+          "tree_id": "ae35035e4eeb4884c06b39bd9ccac6693f2b12a2",
+          "url": "https://github.com/endavis/pyproject-template/commit/79683ae19049b6ba5253c8a05977c707dfdc4e03"
+        },
+        "date": 1798138182693,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10009610.226775534,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0379032955589239e-8",
+            "extra": "mean: 99.9039900000319 nsec\nrounds: 102000"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10021276.548130954,
+            "unit": "iter/sec",
+            "range": "stddev: 9.762242828206653e-9",
+            "extra": "mean: 99.78768624906452 nsec\nrounds: 103477"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7655506.085149865,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8502160400259527e-8",
+            "extra": "mean: 130.6249369900963 nsec\nrounds: 78321"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2922686.0711380867,
+            "unit": "iter/sec",
+            "range": "stddev: 5.675411897653739e-8",
+            "extra": "mean: 342.1510130270688 nsec\nrounds: 190950"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 592868.2206306518,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7697376797544405e-7",
+            "extra": "mean: 1.686715470996691 usec\nrounds: 60552"
           }
         ]
       }
