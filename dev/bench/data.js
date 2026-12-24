@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798140440789,
+  "lastUpdate": 1798140836781,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32509,6 +32509,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.2384764758867516e-7",
             "extra": "mean: 1.7036579184832974 usec\nrounds: 62051"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5cca619981af833e3a4de11ef9b122eb4c961a79",
+          "message": "fix: read every form of the shell -c option in the command hook (merges PR #1546, addresses #1529)\n\n* fix: read every form of the shell -c option in the command hook\n\nThe wrapper reader found a command string only when -c was a separate word\ndirectly followed by it. Walk the options as the shell does: note whether a\nshort cluster holds c (-lc, -ec), skip the value of options that take one\n(-o, +o, -O, +O, --rcfile, --init-file), stop at -- or -, and read the first\noperand as the command string. Without c the first operand is a script file\nand is not read as a payload. The walk stops at an operator word.\n\nAdds matrix rows for each option form, next to the existing bash -c rows, and\nfor the shapes that must stay allowed.\n\nAddresses #1529\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* fix: take an option value for every o or O in a shell option cluster\n\nThe shell takes one value for each o or O in a short option cluster, wherever\nthe letter stands, so -oe pipefail and -oO a b read their values before the\ncommand string. Count them in one helper, _shell_option_width, and use it in\nboth the -c reader and the stdin-script reader, which now agree.\n\nAdds matrix rows for -oe, -oO and +O.\n\nAddresses #1529\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* fix: read an option word as an option, not as a value, in the shell option walk\n\nAn option's value is no longer taken from a word that starts with -, + or <,\nor from an operator: no option name looks like that, and zsh attaches the name\nto -o (zsh -opipefail -c). Such a word is read as the next option, so a -c\nafter -o, --rcfile or an attached name is still found. When a c was seen and no\noperand is left, the last word taken as a value is the command string, as in\nzsh -copipefail <command>.\n\nThe -c reader and the stdin-script reader share one helper,\n_shell_option_end. Adds matrix rows for the attached and bare forms.\n\nAddresses #1529\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:33:09Z",
+          "tree_id": "7fca2a8046bea3ff8a847fb7ea32dd507603edd0",
+          "url": "https://github.com/endavis/pyproject-template/commit/5cca619981af833e3a4de11ef9b122eb4c961a79"
+        },
+        "date": 1798140835118,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9855237.969638951,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0057524464771751e-8",
+            "extra": "mean: 101.46888416907858 nsec\nrounds: 100051"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10140035.308456143,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0052849416928275e-8",
+            "extra": "mean: 98.61898598775724 nsec\nrounds: 102839"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7788877.401638124,
+            "unit": "iter/sec",
+            "range": "stddev: 1.559015843790535e-8",
+            "extra": "mean: 128.38820646858352 nsec\nrounds: 80913"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2906226.493071482,
+            "unit": "iter/sec",
+            "range": "stddev: 4.914267886961838e-8",
+            "extra": "mean: 344.0888046351602 nsec\nrounds: 191682"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 616641.8525522613,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7220596432639052e-7",
+            "extra": "mean: 1.6216868768492299 usec\nrounds: 63849"
           }
         ]
       }
