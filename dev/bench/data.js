@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798138948272,
+  "lastUpdate": 1798139357287,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32273,6 +32273,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.053194397113128e-7",
             "extra": "mean: 1.1799925540500833 usec\nrounds: 86678"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0bfcce0c0d97fb4e518f4759eccd6aab9928c63e",
+          "message": "fix: normalize the branch name in the hook's delete refspec check (merges PR #1542, addresses #1530)\n\nfix: normalize the branch name in the command hook's delete refspec check\n\nThe delete-refspec comparison in check_delete_protected_branch matched the\nbare name only, so \":main\" was recognized and \":refs/heads/main\" or\n\":heads/main\" was not. Pass the refspec through _normalize_branch_ref, as the\npush check and the --delete option already do, so the short and full names of\na protected branch get the same result.\n\nAdds matrix rows for the full and heads/ forms, and for deleting an ordinary\nfeature branch by its full ref name.\n\nAddresses #1530\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:08:29Z",
+          "tree_id": "e3d77e9118c7cff7487d34c7dee0454fc4abdc61",
+          "url": "https://github.com/endavis/pyproject-template/commit/0bfcce0c0d97fb4e518f4759eccd6aab9928c63e"
+        },
+        "date": 1798139355121,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9818095.141924389,
+            "unit": "iter/sec",
+            "range": "stddev: 9.819256489440281e-9",
+            "extra": "mean: 101.8527510219254 nsec\nrounds: 100061"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10377710.634213379,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1231130574601143e-8",
+            "extra": "mean: 96.36036648614832 nsec\nrounds: 104888"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7383897.062393368,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1005818549517115e-8",
+            "extra": "mean: 135.42984030655845 nsec\nrounds: 76459"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2977515.2625597976,
+            "unit": "iter/sec",
+            "range": "stddev: 4.44200823414705e-8",
+            "extra": "mean: 335.85050346317644 nsec\nrounds: 192790"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 596765.6022033977,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3691042384821106e-7",
+            "extra": "mean: 1.6756997995658045 usec\nrounds: 61866"
           }
         ]
       }
