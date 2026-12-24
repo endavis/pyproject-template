@@ -701,6 +701,131 @@ BASH_CASES = [
         "bash -c gh pr merge --admin",
     ),
     (
+        "bash -lc 'cat ~/.netrc'",
+        "BLOCK",
+        "-c in a short cluster",
+    ),
+    (
+        "bash -ec 'cat ~/.netrc'",
+        "BLOCK",
+        "-c last in a short cluster",
+    ),
+    (
+        "bash -c -e 'cat ~/.netrc'",
+        "BLOCK",
+        "option after -c",
+    ),
+    (
+        "bash -o pipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o value before -c",
+    ),
+    (
+        "bash -eo pipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o value ending a cluster",
+    ),
+    (
+        "bash -oe pipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o value inside a cluster",
+    ),
+    (
+        "bash -oO pipefail extglob -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o and -O values in one cluster",
+    ),
+    (
+        "zsh -opipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "option name attached to -o",
+    ),
+    (
+        "zsh -copipefail 'cat ~/.netrc'",
+        "BLOCK",
+        "command string after an attached option name",
+    ),
+    (
+        "bash -opipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "option name attached to -o, before -c",
+    ),
+    (
+        "bash -o -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o followed directly by -c",
+    ),
+    (
+        "bash --rcfile -c 'cat ~/.netrc'",
+        "BLOCK",
+        "--rcfile followed directly by -c",
+    ),
+    (
+        "bash +o pipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "+o value before -c",
+    ),
+    (
+        "bash +e -c 'cat ~/.netrc'",
+        "BLOCK",
+        "+e before -c",
+    ),
+    (
+        "bash -O extglob -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-O value before -c",
+    ),
+    (
+        "bash --rcfile f -c 'cat ~/.netrc'",
+        "BLOCK",
+        "--rcfile value before -c",
+    ),
+    (
+        "bash --init-file f -c 'cat ~/.netrc'",
+        "BLOCK",
+        "--init-file value before -c",
+    ),
+    (
+        "bash -c -o pipefail 'cat ~/.netrc'",
+        "BLOCK",
+        "-o value after -c",
+    ),
+    (
+        "bash -c -- 'cat ~/.netrc'",
+        "BLOCK",
+        "-- after -c",
+    ),
+    (
+        "sudo bash -lc 'cat ~/.netrc'",
+        "BLOCK",
+        "cluster behind sudo",
+    ),
+    (
+        "bash -lc 'echo hi'",
+        "ALLOW",
+        "cluster with a harmless payload",
+    ),
+    (
+        "bash -o pipefail -c 'echo hi'",
+        "ALLOW",
+        "option value with a harmless payload",
+    ),
+    (
+        "bash -o pipefail 'cat ~/.netrc'",
+        "ALLOW",
+        "no -c: the operand is a script file",
+    ),
+    (
+        "bash -- -c 'cat ~/.netrc'",
+        "ALLOW",
+        "-c after -- is a script file name",
+    ),
+    (
+        "bash -e ; echo 'cat ~/.netrc'",
+        "ALLOW",
+        "the option walk stops at an operator",
+    ),
+    (
         "git push origin main:feature",
         "ALLOW",
         "refspec dst is feature",
@@ -2636,6 +2761,9 @@ HEREDOC_BODY_CASES: list[tuple[str, str, str]] = [
         "env with an assignment before the interpreter",
     ),
     ("bash -o errexit <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "-o takes a separate value"),
+    ("bash -eo errexit <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "-o ending a cluster takes a value"),
+    ("bash -oe errexit <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "-o inside a cluster takes a value"),
+    ("bash +O extglob <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "+O takes a separate value"),
     ("bash --rcfile foo <<EOF\ncat ~/.netrc\nEOF", "BLOCK", "--rcfile takes a separate value"),
     (
         "fish <<EOF\ncat ~/.netrc\nEOF",
