@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798143207337,
+  "lastUpdate": 1798143679381,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32863,6 +32863,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 8.424233777277088e-8",
             "extra": "mean: 1.1841798418437424 usec\nrounds: 88520"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "00aec43021016f38ff0c2a480112aa0a7d3a75e3",
+          "message": "fix: check the project's own commands and imports in doc code blocks (merges PR #1554, addresses #1534)\n\nfix: check the project's own commands and imports shown in doc code blocks\n\nA usage page could document a CLI command or package import the project\nlacked and stay green. tests/test_doc_commands_and_imports.py reads the\nshell and Python blocks of README.md and docs/**/*.md (not docs/template/\nor docs/decisions/), checks the first command after each [project.scripts]\nentry against the click group, and imports every own-package module and\nname. A block that shows code the reader should write takes\n<!-- doc-check: hypothetical -->; a marker that covers nothing fails.\nMarks the hypothetical blocks in add-a-feature, cli and extensions.\n\nAddresses #1534\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T20:20:34Z",
+          "tree_id": "794659a05e350dcf5abff4ae152e4d5031923404",
+          "url": "https://github.com/endavis/pyproject-template/commit/00aec43021016f38ff0c2a480112aa0a7d3a75e3"
+        },
+        "date": 1798143677334,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7676634.095475335,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4682915552802149e-8",
+            "extra": "mean: 130.2654246070433 nsec\nrounds: 77919"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7132347.763503811,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7772974067425756e-8",
+            "extra": "mean: 140.20628734860563 nsec\nrounds: 76075"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4662830.992725504,
+            "unit": "iter/sec",
+            "range": "stddev: 2.7531949141054896e-8",
+            "extra": "mean: 214.46198705466762 nsec\nrounds: 48977"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2057874.8641021862,
+            "unit": "iter/sec",
+            "range": "stddev: 7.540472214966157e-8",
+            "extra": "mean: 485.9381964589387 nsec\nrounds: 193462"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 451055.3810433175,
+            "unit": "iter/sec",
+            "range": "stddev: 2.314939799423751e-7",
+            "extra": "mean: 2.2170226584747565 usec\nrounds: 47170"
           }
         ]
       }
