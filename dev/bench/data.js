@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798136914636,
+  "lastUpdate": 1798137336128,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31978,6 +31978,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.3733033203777553e-7",
             "extra": "mean: 1.595101282214114 usec\nrounds: 71439"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "539470dafbdba67f6d52c4d82abeebfd446389bb",
+          "message": "fix: declare griffe in the dev extra for breaking-change detection (merges PR #1537, addresses #1513)\n\n* fix: declare griffe as a direct dev dependency\n\nmkdocstrings-python 2.0.3 and later depend on griffelib, which ships no\n`griffe` command, so the breaking-change workflow failed with \"Failed to\nspawn: griffe\" once Dependabot moved it. Declare griffe in the dev extra\nso the lock keeps the CLI. The lock change adds only the griffe entry.\n\nThe workflow comment and the consumer note name the direct dependency,\nand a test checks the dev extra declares griffe.\n\nAddresses #1513\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* fix: require griffe 2.4 or later so one distribution owns griffe/\n\nWith griffe>=1.15.0, bumping mkdocstrings-python alone left griffe 1.15.0\ninstalled next to griffelib 2.x. Both distributions write the griffe/\npackage, so which files win depends on install order. griffe 2.4.0 is the\nfirst release that depends on griffelib at the version\nmkdocstrings-python 2.0.12 asks for (griffelib>=2.4). The lock moves only\ngriffe, griffelib and griffecli; mkdocstrings-python stays at 2.0.1.\n\nAddresses #1513\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T18:34:37Z",
+          "tree_id": "1b7e2dc8834749c04f9281e6bdbc493533b1c995",
+          "url": "https://github.com/endavis/pyproject-template/commit/539470dafbdba67f6d52c4d82abeebfd446389bb"
+        },
+        "date": 1798137333384,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9571728.501121026,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0606619327413344e-8",
+            "extra": "mean: 104.47433813891416 nsec\nrounds: 97800"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9927654.098606236,
+            "unit": "iter/sec",
+            "range": "stddev: 1.124255511566333e-8",
+            "extra": "mean: 100.72873108465697 nsec\nrounds: 101307"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7134625.808952336,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5181704511602995e-8",
+            "extra": "mean: 140.16152027836233 nsec\nrounds: 75302"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2732251.2222484793,
+            "unit": "iter/sec",
+            "range": "stddev: 5.0318153842716196e-8",
+            "extra": "mean: 365.9985552781855 nsec\nrounds: 193163"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 570402.2390399772,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5642399555793974e-7",
+            "extra": "mean: 1.7531487984392606 usec\nrounds: 60588"
           }
         ]
       }
