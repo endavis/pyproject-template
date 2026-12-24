@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798136503111,
+  "lastUpdate": 1798136914636,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -31919,6 +31919,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3129454702006167e-7",
             "extra": "mean: 1.2544731834646645 usec\nrounds: 82244"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "44498ea2d0573cddebeb962f75996b2e12ab3738",
+          "message": "fix: read hook arguments past an operator character inside quotes (merges PR #1536, addresses #1523)\n\n* fix: read a quoted operator character as text in the command hook\n\n_command_args treated any word holding ; & or | as a glued operator and\nended the command there. The tokenizers strip quotes, so \"a; b\" looked\nlike one, and arguments after it were never checked: a ready-to-merge\nlabel after --title \"a; b\", and rm -rf after a quoted word, were allowed.\n\n_command_args now ends only at a real operator token, as\n_args_until_operator does, and reads structural tokens, which already\nsplit an unquoted operator into its own token. The governance-label check\nreads only the structural tokens, since tokenize() keeps an unquoted\noperator glued to its word. The same defect in the --ff-only check is\nfixed by the same change.\n\nThe matrix tests gain every row of the issue's table and controls where a\nreal unquoted operator, spaced or glued, still ends the command.\n\nAddresses #1523\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* fix: test the --ff-only change and simplify the label-check token choice\n\nThe governance-label check picks its token lists with a plain conditional\ninstead of slicing a tuple by a bool, which is easier to audit. The\n--ff-only merge check reads quote-aware tokens since the previous commit;\ntests now cover a quoted operator before --ff-only (allowed) and a real\nglued operator before it (blocked).\n\nAddresses #1523\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T18:27:47Z",
+          "tree_id": "0762edf5f6305cfd9168f431c58ea47891c10957",
+          "url": "https://github.com/endavis/pyproject-template/commit/44498ea2d0573cddebeb962f75996b2e12ab3738"
+        },
+        "date": 1798136912383,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10045026.413251191,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2411349828278145e-8",
+            "extra": "mean: 99.55175415774126 nsec\nrounds: 107516"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10038011.163417257,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2727766529246782e-8",
+            "extra": "mean: 99.62132774313118 nsec\nrounds: 94092"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6979847.38846197,
+            "unit": "iter/sec",
+            "range": "stddev: 1.979893620102787e-8",
+            "extra": "mean: 143.26960810820148 nsec\nrounds: 74689"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2864630.464237498,
+            "unit": "iter/sec",
+            "range": "stddev: 5.805666472681818e-8",
+            "extra": "mean: 349.08516560308874 nsec\nrounds: 198729"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 626919.4383769342,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3733033203777553e-7",
+            "extra": "mean: 1.595101282214114 usec\nrounds: 71439"
           }
         ]
       }
