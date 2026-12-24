@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798142333007,
+  "lastUpdate": 1798143207337,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32804,6 +32804,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.753216437446282e-7",
             "extra": "mean: 2.1285430093912163 usec\nrounds: 49073"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "69febc0fba3e4fc0e2053e3c8de6057f65157610",
+          "message": "feat: add a coverage gate for the package alone (merges PR #1552, addresses #1527)\n\n* chore: add a coverage gate for the package alone\n\nThe combined fail_under measures the package and tools/ together, and tools/\nis most of what is measured, so the gate passes with no package coverage at\nall. tools/package_coverage.py now reads the .coverage data the test run\nleaves and runs coverage report over the wheel's package with --fail-under\nfrom [tool.package_coverage] fail_under (80 when unset). doit code_coverage\nruns it after the combined run; the CI coverage job runs it right after the\ntests, even when the combined gate failed. The tests run once. The combined\ngate is unchanged. ci-cd-testing.md describes both gates, and a consumer\nnote covers the new failure and the setting.\n\nAddresses #1527\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n* fix: isolate coverage environment variables in the package coverage tests\n\nCI's coverage job exports COVERAGE_DEBUG and COVERAGE_DEBUG_FILE=tmp/coverage-debug.txt,\nand the tests' child `coverage run` inherited them. The scratch directory has no tmp/,\nso five tests failed. The tests now drop every COVERAGE_* and COV_CORE_* variable and\nset only COVERAGE_FILE, which also isolates the script's own `coverage report`.\n\nAddresses #1527\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T20:12:42Z",
+          "tree_id": "ff0e13ee98a50fb6f9d5bc8b84f524c3871f2859",
+          "url": "https://github.com/endavis/pyproject-template/commit/69febc0fba3e4fc0e2053e3c8de6057f65157610"
+        },
+        "date": 1798143204759,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15553133.129540501,
+            "unit": "iter/sec",
+            "range": "stddev: 8.231135205725075e-9",
+            "extra": "mean: 64.29572689123789 nsec\nrounds: 157754"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15391062.392509285,
+            "unit": "iter/sec",
+            "range": "stddev: 6.4938345876171934e-9",
+            "extra": "mean: 64.97277280135597 nsec\nrounds: 161317"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9531894.074270863,
+            "unit": "iter/sec",
+            "range": "stddev: 9.737575857638066e-9",
+            "extra": "mean: 104.91094342930941 nsec\nrounds: 97135"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4101518.89368838,
+            "unit": "iter/sec",
+            "range": "stddev: 7.629654402157021e-8",
+            "extra": "mean: 243.8121159307225 nsec\nrounds: 43319"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 844466.325691731,
+            "unit": "iter/sec",
+            "range": "stddev: 8.424233777277088e-8",
+            "extra": "mean: 1.1841798418437424 usec\nrounds: 88520"
           }
         ]
       }
