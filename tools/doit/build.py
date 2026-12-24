@@ -278,7 +278,8 @@ def _missing_data_files(wheel_path: Path, package_dir: str, import_name: str) ->
     """Return the tracked non-Python files under ``package_dir`` that the wheel lacks.
 
     The expected files come from ``git ls-files``, so an untracked or ignored file
-    is never expected. ``py.typed`` is left to ``_missing_py_typed``. Each name is the
+    is never expected, nor is a tracked file already deleted from the working tree.
+    ``py.typed`` is left to ``_missing_py_typed``. Each name is the
     wheel member path, ``<import_name>/<path under package_dir>``.
 
     Raises ``ValueError`` outside a git checkout (``git`` fails), so the caller can
@@ -288,6 +289,9 @@ def _missing_data_files(wheel_path: Path, package_dir: str, import_name: str) ->
     root = PurePosixPath(package_dir)
     expected: list[str] = []
     for name in filter(None, listing.split("\0")):
+        # --cached lists a tracked file deleted from disk; the wheel is built without it.
+        if not (Path(name).is_symlink() or Path(name).is_file()):
+            continue
         relative = PurePosixPath(name).relative_to(root)
         if relative.suffix == ".py" or relative.name == "py.typed":
             continue

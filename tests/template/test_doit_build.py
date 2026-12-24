@@ -267,6 +267,15 @@ class TestCheckWheelDataFiles:
 
         assert _check_wheel(str(dist_dir)) == []
 
+    def test_tracked_file_deleted_from_the_working_tree_is_not_expected(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        dist_dir = self._repo(tmp_path, monkeypatch)
+        (tmp_path / "src" / "foo_pkg" / "data" / "table.json").unlink()
+        _build_wheel(dist_dir)
+
+        assert _check_wheel(str(dist_dir)) == []
+
     def test_outside_a_git_checkout_the_check_is_skipped(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
