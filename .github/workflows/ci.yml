@@ -32,8 +32,13 @@ on:
 permissions:
   contents: read
 
+# One lane per pull request, keyed on its number: head_ref is only a branch name,
+# so two forks' PRs from same-named branches would cancel each other (#1522).
+# When ci.yml is called (full-matrix, nightly, testpypi, release), github.workflow
+# and github.event are the caller's, so a called run never shares a lane with the
+# PR's own "CI" run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
