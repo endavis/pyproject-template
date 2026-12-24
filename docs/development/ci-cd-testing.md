@@ -860,6 +860,18 @@ mutmut does not run all of `tests/`. It copies `src/`, `tests/`, `pyproject.toml
 
 `pytest_add_cli_args_test_selection` in `[tool.mutmut]` therefore lists only the tests that exercise `src/`. When you add a test file that imports the package, add it to that list. `tests/test_mutmut_config.py` fails until you do. It also fails if a listed file imports a module that mutmut does not copy, or no longer exists, and (a static scan, so a heuristic) if a listed file reads a repository file mutmut does not copy. A selected test that needs a data file gets it through `also_copy` in `[tool.mutmut]`, listing the narrowest directory that holds the file (#1272). mutmut 3.8 cannot copy a file entry whose parent directory it does not create, so a file under a subdirectory crashes the run before any test; a top-level file works, and `tests/test_mutmut_config.py` rejects the subdirectory case (#1275). The benchmarks in `tests/benchmarks/` are left out on purpose: they time the package and assert nothing, so they cannot kill a mutant.
 
+### Memory Limit
+
+A mutant can turn a loop into one that allocates without end. mutmut limits the CPU time of a mutant, not its memory, so such a mutant used up the memory of a CI runner and of a developer machine (#1553). `tests/conftest.py` therefore limits the address space (`RLIMIT_AS`) of every process that tests a mutant to 2 GB. A mutant that reaches it fails with `MemoryError` and counts as killed.
+
+- The limit acts only when `mutmut` is in `sys.modules` while `conftest.py` loads, which holds in each process mutmut tests a mutant in, whichever `process_isolation` it uses. A plain `pytest` run is never limited.
+- It never loosens a stricter limit already set, and it does nothing where the `resource` module is missing (Windows) or the system refuses the limit (macOS may).
+- `MUTATION_MEMORY_LIMIT_MB` sets it in whole megabytes; `0` switches it off. An empty variable means the default. Any other value stops the run with an error naming the variable.
+- The limit counts reserved address space, not memory in use. A project that uses numpy or many threads may need a higher value. Set the variable in the environment of `doit code_mutate` and of the `Run mutmut` step of `mutation.yml`. A project merges `tests/conftest.py` by hand, so a sync does not bring the block in (see [Consumer Notes](../template/consumer-notes.md)).
+- It also applies to mutmut's stats run, so a suite that needs more than the limit stops there, before any mutant is checked.
+
+`tests/test_mutation_memory_limit.py` proves the limit stops an allocation in a child process under a 512 MB limit, with an upper bound of 1 GB on what it allocates.
+
 ### Interpreting Results
 
 | Term | Meaning |

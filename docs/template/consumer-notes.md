@@ -505,6 +505,14 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### A mutation run limits the memory of each test process
+
+**Who.** Projects that run `doit code_mutate` or the weekly `mutation.yml`, and that merge `tests/conftest.py` by hand.
+
+**What changed.** `tests/conftest.py` limits the address space of a process that tests a mutant to 2 GB (#1553). It acts only when mutmut is running the tests, and never loosens a stricter limit already set. A mutant that allocates without end now fails with `MemoryError` and counts as killed, where it used to use up the memory of the machine. `MUTATION_MEMORY_LIMIT_MB` sets the limit in megabytes and `0` switches it off; any other value that is not a whole number stops the run with an error. Windows has no such limit, and macOS may refuse it. See [CI/CD and Testing](../development/ci-cd-testing.md#memory-limit).
+
+**What to do.** Your own `conftest.py` is not replaced by a sync: add the template's `_limit_memory` block to it by hand. A project that uses numpy or many threads may need a higher value, because the limit counts reserved address space; set `MUTATION_MEMORY_LIMIT_MB` in the environment of `doit code_mutate` and of the `Run mutmut` step.
+
 ### Every workflow job has a time limit
 
 **Who.** Projects that keep the template's workflows under `.github/workflows/`, and any that add a workflow of their own.
