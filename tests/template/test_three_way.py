@@ -243,6 +243,62 @@ class TestExcludesAndOwnership:
         assert result.excluded == [Path("src/package_name/m.py")]
 
 
+class TestExcludesThroughPrepareTrees:
+    """The real command configures the trees first, which renames ``src/package_name`` (#1517)."""
+
+    @staticmethod
+    def _run(
+        tmp_path: Path, excludes: list[str], *, package: str = "mypkg"
+    ) -> tuple[tw.ThreeWayResult, tw.PreparedTrees]:
+        project, old, new = (tmp_path / name for name in ("project", "old", "new"))
+        _write(project, "pyproject.toml", f'[project]\nname = "{package}"\n')
+        _write(project, f"src/{package}/cli.py", "mine\n")
+        _write(project, f"src/{package}/core.py", "mine\n")
+        for root, text in ((old, "1\n"), (new, "2\n")):
+            _write(root, "src/package_name/cli.py", text)
+            _write(root, "src/package_name/core.py", text)
+        prepared = tw.prepare_trees(
+            project, old, new, tmp_path / "compare", package=package, excludes=excludes
+        )
+        result = tw.classify(
+            project,
+            prepared.old_root,
+            prepared.new_root,
+            package=package,
+            excludes=excludes,
+            shed=prepared.shed,
+        )
+        return result, prepared
+
+    @pytest.mark.parametrize(
+        "pattern", ["src/package_name/cli.py", "src/mypkg/cli.py", "src/package_name/*"]
+    )
+    def test_the_documented_and_the_project_pattern_exclude(
+        self, tmp_path: Path, pattern: str
+    ) -> None:
+        result, _ = self._run(tmp_path, [pattern])
+        reported = [i.path.as_posix() for g in Group for i in result.files(g)]
+        assert "src/mypkg/cli.py" not in reported
+        assert Path("src/package_name/cli.py") in result.excluded
+        if pattern.endswith("*"):
+            assert [path for path in reported if path.startswith("src/")] == []
+
+    def test_upstream_path_keeps_the_template_name_and_tree_path_exists(
+        self, tmp_path: Path
+    ) -> None:
+        result, prepared = self._run(tmp_path, ["src/package_name/cli.py"])
+        (item,) = result.files(Group.BOTH)
+        assert item.path.as_posix() == "src/mypkg/core.py"
+        assert item.upstream_path.as_posix() == "src/package_name/core.py"
+        assert item.tree_path is not None
+        assert (prepared.new_root / item.tree_path).exists()
+
+    def test_a_project_whose_package_is_package_name(self, tmp_path: Path) -> None:
+        result, _ = self._run(tmp_path, ["src/package_name/cli.py"], package="package_name")
+        assert result.excluded == [Path("src/package_name/cli.py")]
+        assert [i.path.as_posix() for i in result.files(Group.BOTH)] == ["src/package_name/core.py"]
+
+
 class TestFileKinds:
     def test_binary_files_are_compared_by_bytes_and_labelled(self, trees: Trees) -> None:
         _write(trees.old, "b.bin", b"\x00\x01")
