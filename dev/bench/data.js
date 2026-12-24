@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798139357287,
+  "lastUpdate": 1798139696245,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32332,6 +32332,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3691042384821106e-7",
             "extra": "mean: 1.6756997995658045 usec\nrounds: 61866"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "78b9727ee34eb1841980e1890cb1be89978b01e9",
+          "message": "fix: annotate without ANN401 suppressions so synced files pass ruff (merges PR #1543, addresses #1508)\n\nfix: annotate JSON and kwargs values without an ANN401 noqa\n\nThe shipped doit files and tests carried `# noqa: ANN401`. In a project that\nignores ANN401 globally, ruff reports each one as an unused noqa (RUF100), so a\nsync broke `doit code_check`. Use `object` where the function narrows the value,\n`MagicMock` for the test stand-in, and the named aliases `JsonValue` and\n`SubprocessKwarg` where the value is genuinely any. The files now pass ruff\nwith ANN401 selected or ignored. A new test keeps the suppression out of\ntools/doit, tools/hooks and tests.\n\nAddresses #1508\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:14:11Z",
+          "tree_id": "76457ce90d1ac5333442d1cd21db93b34a19f72f",
+          "url": "https://github.com/endavis/pyproject-template/commit/78b9727ee34eb1841980e1890cb1be89978b01e9"
+        },
+        "date": 1798139694689,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9118387.343690163,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1695266977902393e-8",
+            "extra": "mean: 109.66851509022487 nsec\nrounds: 95393"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9339777.0023314,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4191656067705562e-8",
+            "extra": "mean: 107.06893748644958 nsec\nrounds: 96507"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6354609.091414824,
+            "unit": "iter/sec",
+            "range": "stddev: 1.7406343024724942e-8",
+            "extra": "mean: 157.36609217253277 nsec\nrounds: 65768"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2542266.237489544,
+            "unit": "iter/sec",
+            "range": "stddev: 6.580229531783815e-8",
+            "extra": "mean: 393.34983301650084 nsec\nrounds: 194288"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 584914.9251596513,
+            "unit": "iter/sec",
+            "range": "stddev: 2.1167807852098004e-7",
+            "extra": "mean: 1.7096503388540685 usec\nrounds: 61531"
           }
         ]
       }
