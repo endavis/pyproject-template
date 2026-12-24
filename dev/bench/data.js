@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798140023638,
+  "lastUpdate": 1798140440789,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32450,6 +32450,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 3.950449702085784e-7",
             "extra": "mean: 1.190151990028583 usec\nrounds: 89848"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5cfa97af0937839a2ccf80da288e5ce598caeff3",
+          "message": "chore: give every workflow job a time limit (merges PR #1545, addresses #1520)\n\nchore: give the workflow jobs outside ci.yml a time limit\n\n25 of 35 workflow jobs had no timeout-minutes, so a hung job ran until\nGitHub's 360-minute limit. Each now has one, well above its usual run:\n5 to 15 minutes for API-only and build jobs, 30 for daily-check, 60 for\nbenchmark and CodeQL analyze, 240 for the mutation mutate job.\n\ntests/test_workflow_timeouts.py fails on any job that has neither uses nor\ntimeout-minutes, and reads whatever workflows a project has. The docs say a\nproject with longer runs raises the value, and a consumer note says so.\n\nAddresses #1520\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:26:38Z",
+          "tree_id": "fde1c745508edee6ef2dbe21696130df7e5bd08c",
+          "url": "https://github.com/endavis/pyproject-template/commit/5cfa97af0937839a2ccf80da288e5ce598caeff3"
+        },
+        "date": 1798140439494,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9158743.708388206,
+            "unit": "iter/sec",
+            "range": "stddev: 9.880378597508442e-9",
+            "extra": "mean: 109.18528040959717 nsec\nrounds: 95521"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9268171.43091578,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9108727438431035e-8",
+            "extra": "mean: 107.89614838848429 nsec\nrounds: 98242"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6257023.732493228,
+            "unit": "iter/sec",
+            "range": "stddev: 4.066806494744575e-8",
+            "extra": "mean: 159.8203942885688 nsec\nrounds: 65764"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2586850.936307178,
+            "unit": "iter/sec",
+            "range": "stddev: 5.735506534376631e-8",
+            "extra": "mean: 386.57039954050686 nsec\nrounds: 194288"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 586972.2959937066,
+            "unit": "iter/sec",
+            "range": "stddev: 2.2384764758867516e-7",
+            "extra": "mean: 1.7036579184832974 usec\nrounds: 62051"
           }
         ]
       }
