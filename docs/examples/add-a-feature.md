@@ -120,6 +120,8 @@ Extend `src/__PACKAGE_NAME__/cli.py` with a `farewell` command. The CLI is a
 **thin adapter** -- it delegates to the core function and handles only I/O
 (printing, exit codes):
 
+<!-- doc-check: hypothetical -->
+
 ```python
 from __PACKAGE_NAME__.farewell import farewell as _farewell
 
@@ -153,6 +155,8 @@ a unit test for the core function and a CLI integration test.
 ### Unit tests -- `tests/test_farewell.py`
 
 Follow the patterns in `tests/test_example.py`:
+
+<!-- doc-check: hypothetical -->
 
 ```python
 """Tests for the farewell module."""

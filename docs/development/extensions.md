@@ -710,6 +710,8 @@ export = "myplugin.commands:export"
 
 Now the command is automatically available:
 
+<!-- doc-check: hypothetical -->
+
 ```bash
 $ __PYPI_NAME__ export --output data.csv
 Exporting to data.csv
@@ -718,6 +720,8 @@ Exporting to data.csv
 ### Testing Plugin Systems
 
 **Test plugin discovery:**
+
+<!-- doc-check: hypothetical -->
 
 ```python
 # tests/test_plugins.py
