@@ -73,6 +73,18 @@ package-name = "package_name.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/package_name"]
 
+# Anchored paths: a bare "README.md" would also match one nested elsewhere (#1525).
+# Add a path here for any other file your project's source distribution needs.
+# The generated src/package_name/_version.py is added by [tool.hatch.build.hooks.vcs].
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/package_name",
+  "/README.md",
+  "/LICENSE",
+  "/CHANGELOG.md",
+  "/pyproject.toml",
+]
+
 [tool.hatch.version]
 source = "vcs"
 tag-pattern = "^v(?P<version>.+)$"

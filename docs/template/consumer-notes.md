@@ -157,6 +157,15 @@ change; the shipped tag-pattern test then fails, so change or drop that test too
 project with another `tag_format` sets the pattern to match it. A project with a static version has
 no `[tool.hatch.version]` and needs nothing.
 
+### The source distribution holds the package, not the repository
+
+`pyproject.toml` gains `[tool.hatch.build.targets.sdist]` with an anchored include list: the
+package, `README.md`, `LICENSE`, `CHANGELOG.md` and `pyproject.toml`, and no tests (#1525). Before,
+hatchling packed nearly every tracked file, about 500, into the sdist. The generated
+`_version.py` is still included, and a test builds the sdist and checks its contents.
+After syncing `pyproject.toml`, keep your package name in the list. A project whose sdist needs more
+files, such as its tests or a data directory outside the package, adds them to `include`, with a
+leading `/` so a nested file of the same name does not match.
 ### `[security]` gains `vulnerability_alerts`
 
 `.github/repo-settings.toml` accepts `vulnerability_alerts = "enabled"` or `"disabled"` (#1505).
