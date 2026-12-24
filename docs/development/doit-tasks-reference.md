@@ -1594,7 +1594,7 @@ doit package_build
 ```
 
 **What it does:**
-- Builds source distribution and wheel
+- Builds source distribution (the package, `README.md`, `LICENSE`, `CHANGELOG.md` and `pyproject.toml`, per `[tool.hatch.build.targets.sdist]`) and wheel
 - Output in `dist/` directory
 
 **Equivalent command:**
