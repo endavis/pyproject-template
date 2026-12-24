@@ -1185,6 +1185,9 @@ def test_copilot_deny_json_carries_the_hint(
         ("git merge --ff-only origin/main", 0),
         ("git merge --ff-only origin/main; echo merge", 0),
         ("git merge --ff-only;echo done", 0),
+        # An operator character inside quotes is text, so `--ff-only` after it counts (#1523).
+        ('git merge -m "a; b" --ff-only f', 0),
+        ("git merge f;echo --ff-only", 2),
         # Gap 5 (#1007): a newline or a `#` comment does not end the command for
         # shlex, so `--ff-only` on the next line or inside a comment used to
         # count as an argument to the `git merge` before it.
