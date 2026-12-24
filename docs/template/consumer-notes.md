@@ -538,9 +538,9 @@ commit message.
 
 **Who.** Any project that syncs `breaking-change-detection.yml`, `release.yml`, `testpypi.yml`, `ci.yml` or `dependabot-blocked-label.yml`.
 
-**What changed.** Breaking-change detection installs griffe from `uv.lock` (`uv sync --frozen --extra dev`, griffe comes with `mkdocstrings[python]`; dependabot's uv updates move it), fails the job with its own message when griffe crashes instead of reporting a breaking change, and on a fork PR writes the result to the job summary when it cannot comment. The publish action is pinned to a commit. The release SBOM lists the package and its runtime dependencies only. `ci.yml` lists a single supported Python once. The blocked-label workflow fails on a real `gh` error (#1459).
+**What changed.** Breaking-change detection installs griffe from `uv.lock` (`uv sync --frozen --extra dev`, `griffe` is a direct `dev` dependency; dependabot's uv updates move it), fails the job with its own message when griffe crashes instead of reporting a breaking change, and on a fork PR writes the result to the job summary when it cannot comment. The publish action is pinned to a commit. The release SBOM lists the package and its runtime dependencies only. `ci.yml` lists a single supported Python once. The blocked-label workflow fails on a real `gh` error (#1459).
 
-**What to do.** If you removed `mkdocstrings` from the dev extra, add griffe to a dependency group so the lock holds it. Nothing else.
+**What to do.** Add `griffe` to the `dev` extra, as this template's `pyproject.toml` does, and run `uv lock`. Newer `mkdocstrings-python` releases depend on `griffelib`, which has no `griffe` command, so the workflow fails with `Failed to spawn: griffe` without it (#1513).
 
 ### The uv cache is uv's default, no longer `tmp/.uv_cache`
 
