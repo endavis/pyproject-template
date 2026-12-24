@@ -430,6 +430,14 @@ copy, replace the `mypy` hook's `entry` with `uv run doit code_type_check`.
 
 ## Behaviour you will notice
 
+### Every workflow job has a time limit
+
+**Who.** Projects that keep the template's workflows under `.github/workflows/`, and any that add a workflow of their own.
+
+**What changed.** The jobs that had no `timeout-minutes` now have one (#1520), and `tests/test_workflow_timeouts.py` fails on any job that runs steps without it, in a template workflow or your own. A job that exceeds its limit is cancelled and fails. The limits are in [CI/CD and Testing](../development/ci-cd-testing.md#run-diagnostics): 5 to 15 minutes for API-only and build jobs, 30 for `daily-check`, 60 for `benchmark` and CodeQL `analyze`, and 240 for the mutation `mutate` job.
+
+**What to do.** If your benchmark, mutation, CodeQL or daily-check run takes longer than its limit, raise `timeout-minutes` in your copy of the workflow; for mutation raise the `Run mutmut` step's limit with it. Give a workflow job of your own a `timeout-minutes`, or the new test fails.
+
 ### `check` groups files by who changed them
 
 **Who.** Anyone who runs `manage.py check` before a sync.

@@ -11,6 +11,7 @@ permissions:
 jobs:
   mutate:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     env:
       # As in ci.yml: no per-example deadline, so a slow runner cannot fail a
       # property test on timing and stop the run.
@@ -151,6 +152,7 @@ jobs:
     needs: mutate
     if: ${{ needs.mutate.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       issues: write
