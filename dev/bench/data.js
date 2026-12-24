@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798141969699,
+  "lastUpdate": 1798142333007,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32745,6 +32745,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.4705680323892215e-7",
             "extra": "mean: 1.6648991816773668 usec\nrounds: 62567"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c5e2ac4992ff935a3a0646f76a352ba3c74dcc90",
+          "message": "fix: stop shipping pages and examples that describe commands the template lacks (merges PR #1551, addresses #1524)\n\nThe two deployment pages ran `-m <package>` and `uvicorn <package>.app:app`,\nwhich the template does not have, and basics.md taught doit tasks around a\n`server`, `db`, `deploy`, `extract`, `backup`, `config` and `cache` CLI that\ndoes not exist. examples/cli_usage.py printed a demo of a `package-cli`\ncommand.\n\n- Delete docs/deployment/ with its nav and table-of-contents entries. Move\n  the Python pinning troubleshooting to the installation guide and the\n  TestPyPI install to the release guide; the wheel check was already\n  documented under package_wheel_check.\n- Rewrite the custom doit task patterns in basics.md around the shipped\n  `greet` command, pytest and git; cut the ones that taught nothing more.\n- Make examples/cli_usage.py call the real CLI with subprocess.\n- Add tests/test_examples.py, which runs each script directly under\n  examples/ from a temp directory and fails on a non-zero exit.\n- Tell the reader to replace examples/, docs/examples/ and docs/usage/ along\n  with the skeleton modules, correct docs/examples/README.md, and add a\n  consumer note: a sync reports a removed page but keeps the project's copy.\n- Update the tutorial task names tests/test_doc_doit_commands.py allows.\n\nAddresses #1524\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T19:58:07Z",
+          "tree_id": "c9616b358c3f436fb5635f5ed6a803492ef203bc",
+          "url": "https://github.com/endavis/pyproject-template/commit/c5e2ac4992ff935a3a0646f76a352ba3c74dcc90"
+        },
+        "date": 1798142331060,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7721929.913048337,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9215124876126663e-8",
+            "extra": "mean: 129.50130488884952 nsec\nrounds: 79593"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7431716.384015823,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2958752696058484e-8",
+            "extra": "mean: 134.5584180460392 nsec\nrounds: 77556"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4694712.731738962,
+            "unit": "iter/sec",
+            "range": "stddev: 1.638505639614734e-8",
+            "extra": "mean: 213.0055782198182 nsec\nrounds: 49220"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2091232.2162239263,
+            "unit": "iter/sec",
+            "range": "stddev: 7.312839047406702e-8",
+            "extra": "mean: 478.1869714142359 nsec\nrounds: 196117"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 469804.93022126413,
+            "unit": "iter/sec",
+            "range": "stddev: 2.753216437446282e-7",
+            "extra": "mean: 2.1285430093912163 usec\nrounds: 49073"
           }
         ]
       }
