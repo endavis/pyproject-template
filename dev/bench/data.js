@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798143679381,
+  "lastUpdate": 1798145162865,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -32922,6 +32922,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.314939799423751e-7",
             "extra": "mean: 2.2170226584747565 usec\nrounds: 47170"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "20a1da8fbf9f1172269c3a1d6f3bb2d969faeadc",
+          "message": "fix: limit the memory of each process in a mutation run (merges PR #1555, addresses #1553)\n\nfix: limit the memory of a process that tests a mutant\n\nA mutant can turn a loop into one that allocates without end, and mutmut\nlimits only CPU time, so one such mutant used up the memory of a runner or\na developer machine. tests/conftest.py now limits the address space to 2 GB\nwhen mutmut is in sys.modules (every process that tests a mutant, in the\nfork, forkserver and spawn isolation modes; never a plain pytest run).\nMUTATION_MEMORY_LIMIT_MB changes the value and 0 switches it off; a bad\nvalue stops the run with a clear error. A stricter existing limit is kept,\nand Windows and a macOS that refuses RLIMIT_AS are left unlimited.\n\nAddresses #1553\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T20:45:04Z",
+          "tree_id": "1f86e5ad82ba2f16f705c183e56f3352e05fe389",
+          "url": "https://github.com/endavis/pyproject-template/commit/20a1da8fbf9f1172269c3a1d6f3bb2d969faeadc"
+        },
+        "date": 1798145160151,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12418555.690861786,
+            "unit": "iter/sec",
+            "range": "stddev: 9.529539651259941e-9",
+            "extra": "mean: 80.52466203745831 nsec\nrounds: 130754"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12645949.386793878,
+            "unit": "iter/sec",
+            "range": "stddev: 1.120818811536131e-8",
+            "extra": "mean: 79.07670428005164 nsec\nrounds: 133995"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9193876.25936486,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1014895254378972e-8",
+            "extra": "mean: 108.76805079700766 nsec\nrounds: 95557"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3399716.833255358,
+            "unit": "iter/sec",
+            "range": "stddev: 4.047438052978411e-8",
+            "extra": "mean: 294.1421444922111 nsec\nrounds: 199323"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 797184.621293077,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2072763706490718e-7",
+            "extra": "mean: 1.2544145650701908 usec\nrounds: 84531"
           }
         ]
       }
