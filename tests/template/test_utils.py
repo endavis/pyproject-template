@@ -496,6 +496,48 @@ class TestUpdateFileModes:
         content = test_file.read_text(encoding="utf-8")
         assert "my_pyprojecttest" in content
 
+    def test_markdown_keeps_key_and_argument_names(self, tmp_path: Path) -> None:
+        """A key or argument named ``package_name`` keeps its name in a document (#1519)."""
+        test_file = tmp_path / "guide.md"
+        test_file.write_text(
+            'package_name = "package_name"\n`@click.version_option(package_name="package_name")`\n',
+            encoding="utf-8",
+        )
+
+        update_file(test_file, {"package_name": "my_tool"})
+
+        content = test_file.read_text(encoding="utf-8")
+        assert 'package_name = "my_tool"' in content
+        assert '@click.version_option(package_name="my_tool")' in content
+
+    def test_toml_keeps_key_names(self, tmp_path: Path) -> None:
+        """A TOML key named ``package_name`` keeps its name; the value and paths change (#1519)."""
+        test_file = tmp_path / "configured.toml"
+        test_file.write_text(
+            'package_name = "package_name"\npackages = ["src/package_name"]\n',
+            encoding="utf-8",
+        )
+
+        update_file(test_file, {"package_name": "my_tool"})
+
+        content = test_file.read_text(encoding="utf-8")
+        assert 'package_name = "my_tool"' in content
+        assert 'packages = ["src/my_tool"]' in content
+
+    def test_markdown_still_replaces_placeholders(self, tmp_path: Path) -> None:
+        """Imports, paths, prose and the replacement of a value still happen in a document."""
+        test_file = tmp_path / "guide.md"
+        test_file.write_text(
+            "import package_name\nsrc/package_name/cli.py\nthe package_name package\n",
+            encoding="utf-8",
+        )
+
+        update_file(test_file, {"package_name": "my_tool"})
+
+        assert test_file.read_text(encoding="utf-8") == (
+            "import my_tool\nsrc/my_tool/cli.py\nthe my_tool package\n"
+        )
+
     def test_python_identifier_hyphen_case(self, tmp_path: Path) -> None:
         """``\\b`` boundaries work around hyphen since ``-`` is non-word."""
         test_file = tmp_path / "mod.py"
