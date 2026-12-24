@@ -123,7 +123,7 @@ see [ADR-9014: Use click for application CLI](../decisions/9014-use-click-for-ap
 4. **Add tests in `tests/test_cli.py`** (see [Testing CLI commands](#testing-cli-commands)
    below).
 
-Example: adding a `shout` subcommand that uppercases a name and greets
+Hypothetical example, not shipped: adding a `shout` subcommand that uppercases a name and greets
 it loudly.
 
 ```python

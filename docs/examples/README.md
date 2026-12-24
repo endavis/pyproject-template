@@ -14,53 +14,55 @@ This directory contains example scripts demonstrating how to use the package.
 
 ## Running Examples
 
-Make sure you have the package installed:
+Install the project and its tools:
 
 ```bash
-# Install in development mode
-uv pip install -e .
-
-# Or install from PyPI
-pip install __PYPI_NAME__
+doit install_dev
 ```
 
 Then run any example:
 
 ```bash
-python examples/basic_usage.py
-python examples/advanced_usage.py
-python examples/cli_usage.py
+uv run python examples/basic_usage.py
+uv run python examples/advanced_usage.py
+uv run python examples/cli_usage.py
 ```
+
+The examples write temporary files into the directory you run them from. `tests/test_examples.py` runs
+every script directly under `examples/` from a scratch directory and fails when one exits non-zero,
+so an example that goes stale fails `doit code_test`.
+
+The scripts use the skeleton's `greet`, `get_logger` and `setup_logging` and its `greet` command.
+When you replace the skeleton modules, replace `examples/`, `docs/examples/` and `docs/usage/` too.
 
 ## Available Examples
 
 ### basic_usage.py
 
-Simple example demonstrating basic functionality.
+Uses `greet` and the logging helpers.
 
 **What it covers:**
-- Importing the package
-- Basic operations
-- Simple error handling
+- Importing the package and printing its version
+- Calling `greet` with and without a name
+- Setting up console logging with `setup_logging` and `get_logger`
 
 ### advanced_usage.py
 
-Advanced example with more complex features.
+A small class that reads files, with JSON file logging.
 
 **What it covers:**
-- Advanced configuration
-- Custom settings
-- Complex data processing
-- Best practices
+- Logging to the console and to a JSON file
+- Processing one file and a batch of files
+- Skipping a file that fails, with a logged warning
 
 ### cli_usage.py
 
-Example of using the command-line interface (if available).
+Runs the real `package-name` command with `subprocess`.
 
 **What it covers:**
-- CLI commands
-- Options and arguments
-- Output formatting
+- `--help` and `--version`
+- `greet` with and without `--name`
+- An unknown option, which exits with status 2
 
 ### Add a Feature (End-to-End Walkthrough)
 
@@ -104,7 +106,7 @@ uvicorn examples.api.main:app --reload
 
 Have an interesting use case? We'd love to add it!
 
-1. Create a new `.py` file in this directory
+1. Create a new `.py` file in this directory; it must exit 0, because `tests/test_examples.py` runs it
 2. Add clear comments explaining what it does
 3. Add it to this README
 4. Submit a pull request

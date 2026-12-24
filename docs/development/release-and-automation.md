@@ -210,6 +210,15 @@ TestPyPI followed by PyPI.
 See the [Workflow Triggers](../../.github/CONTRIBUTING.md#workflow-triggers)
 table in `CONTRIBUTING.md` for the full mapping.
 
+To try a pre-release, install it from TestPyPI. Its dependencies are on the real PyPI, so name both indexes:
+
+```bash
+uv pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ your-package==1.2.0a0
+```
+
+TestPyPI does not accept a second upload of the same version, so a fix to a pre-release is a new pre-release.
+The workflows publish; do not run `uv publish` by hand for a release.
+
 ### Downstream opt-ins: static version and hand-written changelog
 
 `doit release_create` reads two `[tool.commitizen]` keys to decide what a release PR changes (issue

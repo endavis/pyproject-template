@@ -205,24 +205,23 @@ While the template provides standard tasks (test, lint, format, etc.), you'll li
 
 ### Pattern 1: CLI Wrapper Tasks
 
-If your package provides a CLI, create convenience tasks:
+If your package provides a CLI, create convenience tasks. This one runs the shipped `greet` command:
 
 ```python
 # dodo.py
-def task_run_server():
-    """Start development server."""
+def task_greet():
+    """Print a greeting with the package CLI."""
     return {
-        "actions": ["uv run __PYPI_NAME__ server --debug --port 8080"],
+        "actions": ["uv run __PYPI_NAME__ greet --name Developer"],
         "title": title_with_actions,
     }
 
-def task_init_db():
-    """Initialize database."""
+def task_cli_smoke():
+    """Check that the CLI starts."""
     return {
         "actions": [
-            "uv run __PYPI_NAME__ db create",
-            "uv run __PYPI_NAME__ db migrate",
-            "uv run __PYPI_NAME__ db seed-dev",
+            "uv run __PYPI_NAME__ --version",
+            "uv run __PYPI_NAME__ --help",
         ],
         "title": title_with_actions,
     }
@@ -230,133 +229,53 @@ def task_init_db():
 
 Usage:
 ```bash
-doit run_server
-doit init_db
+doit greet
+doit cli_smoke
 ```
 
-### Pattern 2: Environment-Specific Tasks
+### Pattern 2: Confirm Before a Destructive Step
 
-For applications with multiple deployment environments:
+Ask for a typed confirmation before a task removes something. This one deletes the `dist/` directory of built packages:
 
 ```python
-def task_deploy_dev():
-    """Deploy to development environment."""
-    return {
-        "actions": [
-            "uv run __PYPI_NAME__ validate --env dev",
-            "uv run __PYPI_NAME__ deploy --env dev --auto-approve",
-        ],
-        "title": title_with_actions,
-    }
+import shutil
 
-def task_deploy_prod():
-    """Deploy to production (with safety checks)."""
+from rich.console import Console
 
-    def check_and_deploy():
+def task_clean_dist():
+    """Delete dist/ after confirmation."""
+
+    def confirm_and_delete():
         console = Console()
 
-        # Safety check
-        response = input("Deploy to PRODUCTION? Type 'yes' to confirm: ")
+        response = input("Delete dist/? Type 'yes' to confirm: ")
         if response.lower() != "yes":
-            console.print("[red]✗ Deployment cancelled[/red]")
+            console.print("[red]✗ Cancelled[/red]")
             return False
 
-        # Run deployment
-        subprocess.run(
-            "uv run __PYPI_NAME__ deploy --env prod",
-            shell=True,
-            check=True
-        )
-        console.print("[green]✓ Deployed to production[/green]")
+        shutil.rmtree("dist", ignore_errors=True)
+        console.print("[green]✓ Deleted dist/[/green]")
 
     return {
-        "actions": [check_and_deploy],
+        "actions": [confirm_and_delete],
         "verbosity": 2,
     }
 ```
 
-### Pattern 3: Integration Test Tasks
+### Pattern 3: Running a Subset of the Tests
 
-For tests requiring external services (databases, APIs, Docker containers):
+Run part of the suite with options `doit code_test` does not take:
 
 ```python
-def task_test_integration():
-    """Run integration tests (requires Docker)."""
+def task_test_cli():
+    """Run only the CLI tests, stopping at the first failure."""
     return {
-        "actions": [
-            # Start services
-            "docker-compose up -d postgres redis",
-            # Wait for services to be ready
-            "sleep 5",
-            # Run integration tests
-            "pytest tests/integration/ -v --maxfail=1",
-            # Cleanup (always runs)
-            "docker-compose down || true",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_test_e2e():
-    """Run end-to-end tests with full stack."""
-    return {
-        "actions": [
-            "docker-compose -f docker-compose.test.yml up --abort-on-container-exit",
-            "docker-compose -f docker-compose.test.yml down -v",
-        ],
+        "actions": ["uv run pytest tests/test_cli.py -v --maxfail=1"],
         "title": title_with_actions,
     }
 ```
 
-### Pattern 4: Data Processing Tasks
-
-For data pipelines, ETL operations, or batch processing:
-
-```python
-def task_process_data():
-    """Run data processing pipeline."""
-    return {
-        "actions": [
-            "uv run __PYPI_NAME__ extract --source api --output tmp/raw.json",
-            "uv run __PYPI_NAME__ transform --input tmp/raw.json --output tmp/clean.json",
-            "uv run __PYPI_NAME__ load --input tmp/clean.json --target postgres",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_backup_data():
-    """Backup production database."""
-    return {
-        "actions": [
-            "uv run __PYPI_NAME__ backup create --env prod --output backups/$(date +%Y%m%d-%H%M%S).sql.gz",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_restore_data():
-    """Restore from latest backup."""
-
-    def restore_latest():
-        import glob
-        backups = sorted(glob.glob("backups/*.sql.gz"), reverse=True)
-        if not backups:
-            print("No backups found!")
-            return False
-
-        latest = backups[0]
-        print(f"Restoring from: {latest}")
-        subprocess.run(
-            f"uv run __PYPI_NAME__ backup restore --file {latest} --env dev",
-            shell=True,
-            check=True
-        )
-
-    return {
-        "actions": [restore_latest],
-        "title": title_with_actions,
-    }
-```
-
-### Pattern 5: Dependency Tasks
+### Pattern 4: Dependency Tasks
 
 Tasks that depend on other tasks completing first:
 
@@ -387,42 +306,22 @@ def task_build_all():
     }
 ```
 
-### Pattern 6: Tasks with Parameters
+### Pattern 5: Tasks with Parameters
 
-Create tasks that accept arguments:
+Create tasks that accept arguments. doit fills `%(name)s` in an action with the parameter's value:
 
 ```python
-def task_deploy():
-    """Deploy to specified environment."""
-
-    def deploy_to_env(env):
-        console = Console()
-        console.print(f"[cyan]Deploying to {env}...[/cyan]")
-
-        # Validate environment
-        valid_envs = ["dev", "staging", "prod"]
-        if env not in valid_envs:
-            console.print(f"[red]Invalid environment: {env}[/red]")
-            console.print(f"Valid: {', '.join(valid_envs)}")
-            return False
-
-        # Deploy
-        subprocess.run(
-            f"uv run __PYPI_NAME__ deploy --env {env}",
-            shell=True,
-            check=True
-        )
-        console.print(f"[green]✓ Deployed to {env}[/green]")
-
+def task_greet_name():
+    """Greet the given name with the package CLI."""
     return {
-        "actions": [CmdAction(deploy_to_env)],
+        "actions": ["uv run __PYPI_NAME__ greet --name %(name)s"],
         "params": [
             {
-                "name": "env",
-                "short": "e",
-                "long": "env",
-                "default": "dev",
-                "help": "Environment to deploy to (dev, staging, prod)",
+                "name": "name",
+                "short": "n",
+                "long": "name",
+                "default": "World",
+                "help": "Name to greet",
             }
         ],
         "title": title_with_actions,
@@ -431,39 +330,12 @@ def task_deploy():
 
 Usage:
 ```bash
-doit deploy              # Deploys to dev (default)
-doit deploy --env staging # Deploys to staging
-doit deploy -e prod      # Deploys to prod
+doit greet_name                  # Greets World (default)
+doit greet_name --name Ada       # Greets Ada
+doit greet_name -n Ada           # Greets Ada
 ```
 
-### Pattern 7: Monitoring and Validation Tasks
-
-Tasks for checking system health, validating configs, or monitoring:
-
-```python
-def task_validate_config():
-    """Validate all configuration files."""
-    return {
-        "actions": [
-            "uv run __PYPI_NAME__ config validate --env dev",
-            "uv run __PYPI_NAME__ config validate --env prod",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_health_check():
-    """Check health of all services."""
-    return {
-        "actions": [
-            "curl -f http://localhost:8000/health || echo 'Service down!'",
-            "uv run __PYPI_NAME__ db ping",
-            "uv run __PYPI_NAME__ cache status",
-        ],
-        "title": title_with_actions,
-    }
-```
-
-### Pattern 8: Code Generation Tasks
+### Pattern 6: Code Generation Tasks
 
 For projects that generate code from schemas, templates, or specs:
 
@@ -492,7 +364,7 @@ def task_generate_client():
 
 ### Best Practices for Custom Tasks
 
-1. **Descriptive Names**: Use verb-noun format (e.g., `run_server`, `deploy_prod`, `backup_data`)
+1. **Descriptive Names**: Use verb-noun format (e.g., `greet_name`, `clean_dist`, `test_cli`)
 2. **Clear Docstrings**: They appear in `doit list` - make them helpful
 3. **Use title_with_actions**: Shows what's running during execution
 4. **Set Verbosity**: For important tasks, set `"verbosity": 2`

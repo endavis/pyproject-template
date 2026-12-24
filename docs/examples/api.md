@@ -688,5 +688,4 @@ CMD ["uv", "run", "uvicorn", "myapp.main:app", "--host", "0.0.0.0", "--port", "8
 
 - [FastAPI Documentation](https://fastapi.tiangolo.com/)
 - [Pydantic Documentation](https://docs.pydantic.dev/)
-- [Production Deployment Guide](../deployment/production.md)
 - [Testing Guide](../development/ci-cd-testing.md)

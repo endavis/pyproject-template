@@ -112,6 +112,23 @@ If you have multiple Python versions:
 python3.12 -m pip install __PYPI_NAME__
 ```
 
+### Wrong Python in the Project Environment
+
+The project pins its Python version in `.python-version`, and uv builds `.venv` on that version. `python --version` reports whichever `python` comes first on your `PATH`, which may not be the project's. Setting `UV_PYTHON` overrides `.python-version`, which is how CI makes uv use the Python version it set up.
+
+```bash
+# Check the version .venv runs; --no-sync keeps uv from rebuilding it first
+uv run --no-sync python --version
+
+# Install the pinned version, if uv doesn't have it yet
+uv python install
+
+# Rebuild .venv on the pinned version, with the dev tools
+uv sync --all-extras --dev
+```
+
+`uv sync` replaces a `.venv` built on a different version. `.python-version` is tracked, so change it only when the project moves to a new Python version.
+
 ### Virtual Environment Issues
 
 If you encounter issues, try creating a fresh virtual environment:

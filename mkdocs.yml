@@ -130,9 +130,6 @@ nav:
           - Statusline: development/ai/statusline.md
           - Token-Efficiency Add-Ons: development/ai/token-efficiency-add-ons.md
           - Per-Stack Rule Files: development/ai/rule-files.md
-  - Deployment:
-      - Development: deployment/development.md
-      - Production: deployment/production.md
   - Template:
       - Overview: template/index.md
       - Template Manager: template/manage.md
