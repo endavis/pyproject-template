@@ -736,6 +736,31 @@ BASH_CASES = [
         "-o and -O values in one cluster",
     ),
     (
+        "zsh -opipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "option name attached to -o",
+    ),
+    (
+        "zsh -copipefail 'cat ~/.netrc'",
+        "BLOCK",
+        "command string after an attached option name",
+    ),
+    (
+        "bash -opipefail -c 'cat ~/.netrc'",
+        "BLOCK",
+        "option name attached to -o, before -c",
+    ),
+    (
+        "bash -o -c 'cat ~/.netrc'",
+        "BLOCK",
+        "-o followed directly by -c",
+    ),
+    (
+        "bash --rcfile -c 'cat ~/.netrc'",
+        "BLOCK",
+        "--rcfile followed directly by -c",
+    ),
+    (
         "bash +o pipefail -c 'cat ~/.netrc'",
         "BLOCK",
         "+o value before -c",

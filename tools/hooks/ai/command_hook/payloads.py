@@ -17,16 +17,27 @@ from .lexer import (
 )
 
 
-def _shell_option_width(arg: str) -> int:
-    """Return how many words the shell option *arg* takes, its own and its values.
+def _shell_option_end(args: list[str], index: int) -> int:
+    """Return the index after the shell option at ``args[index]`` and its values.
 
     Each ``o`` or ``O`` in a short cluster (``-o``, ``-eo``, ``-oe``, ``+O``)
     takes the next word as a value, and so do ``--rcfile`` and ``--init-file``.
     ``bash -o errexit <<EOF`` must not mistake ``errexit`` for a script (#1007).
+    A word that starts with ``-``, ``+`` or ``<``, or is an operator, is never a
+    value: no option name looks like that, and ``zsh -opipefail -c`` attaches
+    its value, so such a word is read as the next option or the end instead.
     """
-    if arg in {"--rcfile", "--init-file"}:
-        return 2
-    return 1 if arg.startswith("--") else 1 + arg.count("o") + arg.count("O")
+    arg = args[index]
+    wanted = 1 if arg in {"--rcfile", "--init-file"} else 0
+    if not arg.startswith("--"):
+        wanted = arg.count("o") + arg.count("O")
+    index += 1
+    while wanted and index < len(args):
+        if args[index] in _SHELL_OPERATORS or args[index].startswith(("-", "+", "<")):
+            break
+        index += 1
+        wanted -= 1
+    return index
 
 
 def _shell_command_string(args: list[str]) -> str | None:
@@ -36,10 +47,13 @@ def _shell_command_string(args: list[str]) -> str | None:
     (``-c``, ``-lc``, ``-ec``) selects a command string, an option that takes a
     value skips it, and ``--`` or ``-`` ends the options. The first operand after
     the options is the command string; without ``c`` it is a script file and none
-    is returned. The walk stops at an operator word, where the command ends.
+    is returned. The walk stops at an operator word, where the command ends. When
+    no operand is left, the last word taken as an option value is the command
+    string, as in ``zsh -copipefail '<command>'``.
     """
     has_c = False
     index = 0
+    value: str | None = None
     while index < len(args) and args[index] not in _SHELL_OPERATORS:
         arg = args[index]
         if arg in {"--", "-"}:
@@ -49,10 +63,14 @@ def _shell_command_string(args: list[str]) -> str | None:
             break
         if arg.startswith("-") and not arg.startswith("--") and "c" in arg:
             has_c = True
-        index += _shell_option_width(arg)
-    if has_c and index < len(args) and args[index] not in _SHELL_OPERATORS:
+        end = _shell_option_end(args, index)
+        value = args[end - 1] if end > index + 1 else value
+        index = end
+    if not has_c:
+        return None
+    if index < len(args) and args[index] not in _SHELL_OPERATORS:
         return args[index]
-    return None
+    return value
 
 
 def _wrapped_payloads(tokens: list[str]) -> list[str]:
@@ -163,7 +181,7 @@ def _reads_stdin_as_code(words: list[str]) -> bool:
         if word == "-":
             return True  # explicit "read the program from stdin"
         if word.startswith(("-", "+")):
-            index += _shell_option_width(word)  # the option and any values
+            index = _shell_option_end(words, index)  # the option and its values
             continue
         return False  # a script path: the heredoc is that script's input
     return True  # bare `bash <<EOF` reads the program from stdin
