@@ -307,12 +307,11 @@ AI coding assistants (Claude Code, Copilot, Codex, Antigravity) use hooks to blo
 - [ ] Compare `.codex/rules/*.rules` for Codex CLI exec-policy allow rules — a separate mechanism
       from `.codex/config.toml`'s hooks/approval policy; see
       [Command Blocking — Codex CLI](../development/ai/command-blocking.md#codex-cli)
-- [ ] **Review pinned model IDs.** `.claude/settings.json` pins
-      `CLAUDE_CODE_SUBAGENT_MODEL`. Nothing in the update-check machinery looks at
-      model IDs, so a pin from two generations ago survives indefinitely and silently
-      (#696). `tests/template/test_model_pins.py` fails when a pinned ID leaves the
-      current family — run `doit code_test` after syncing and update
-      `CURRENT_MODEL_IDS` there if the family has moved on.
+- [ ] **Check the subagent model alias.** `.claude/settings.json` sets
+      `CLAUDE_CODE_SUBAGENT_MODEL` to the alias `sonnet`, which follows the current
+      Sonnet, so it does not go stale (#696, #1559). `tests/template/test_model_pins.py`
+      fails if it becomes a full model ID or a non-alias; run `doit code_test` after
+      syncing. Update `CURRENT_MODEL_IDS` there when the model family moves on.
 
 **Note:** If these configuration files don't exist in the downstream project, copy them from the template to enable AI safety hooks.
 
