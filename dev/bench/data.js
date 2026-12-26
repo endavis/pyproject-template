@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798147923725,
+  "lastUpdate": 1798285708759,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33099,6 +33099,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2820512928681056e-7",
             "extra": "mean: 1.268307329385795 usec\nrounds: 84782"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "88ac23cb38c07841ca7053c13bbc4ffe1b6190e6",
+          "message": "chore: use the sonnet alias for the default subagent model (merges PR #1560, addresses #1559)\n\nSet CLAUDE_CODE_SUBAGENT_MODEL to `sonnet` instead of an exact model ID, so\nsubagents without their own model, such as implement-worker, follow the\ncurrent Sonnet. The test now requires an alias, and its list of current model\nIDs is refreshed.\n\nAddresses #1559\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sfFhbKDp5j3M13JhSo\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-26T11:47:39Z",
+          "tree_id": "ee586f93fdec613e8d8da9f4ec78fe0a02b7b9be",
+          "url": "https://github.com/endavis/pyproject-template/commit/88ac23cb38c07841ca7053c13bbc4ffe1b6190e6"
+        },
+        "date": 1798285706028,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9668617.035552384,
+            "unit": "iter/sec",
+            "range": "stddev: 2.887581170276385e-8",
+            "extra": "mean: 103.42740811047837 nsec\nrounds: 99059"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10256582.702666609,
+            "unit": "iter/sec",
+            "range": "stddev: 9.805181533524786e-9",
+            "extra": "mean: 97.49836071033776 nsec\nrounds: 102093"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7798249.117900583,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2342829712389813e-8",
+            "extra": "mean: 128.23391313628827 nsec\nrounds: 79504"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2940032.7708503217,
+            "unit": "iter/sec",
+            "range": "stddev: 4.813249924330291e-8",
+            "extra": "mean: 340.13226312126386 nsec\nrounds: 192419"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 594133.8828894142,
+            "unit": "iter/sec",
+            "range": "stddev: 2.224216107681374e-7",
+            "extra": "mean: 1.683122321078142 usec\nrounds: 61256"
           }
         ]
       }
