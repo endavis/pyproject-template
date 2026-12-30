@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798285708759,
+  "lastUpdate": 1798646408025,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33158,6 +33158,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.224216107681374e-7",
             "extra": "mean: 1.683122321078142 usec\nrounds: 61256"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4faa92d2403a6936358e564e74d6f966629465fd",
+          "message": "fix: annotate the whole hook result in the persistence test helpers (merges PR #1565, addresses #1564)\n\nmypy 2.5.0 reports no-any-return for `_bash` and `_edit` in\ntests/test_hook_persistence.py: both unpacked an untyped hook call into a\nname declared `bool` and returned it. Annotate the result as\n`tuple[bool, str]` and return its first element, which passes under both\nmypy 2.4.1 and 2.5.0. No assertion changes.\n\nAddresses #1564\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scJCaH49FJAqe2GeBJ\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T15:59:24Z",
+          "tree_id": "ab137fe800a29518865dc40144f2c71580a26fbc",
+          "url": "https://github.com/endavis/pyproject-template/commit/4faa92d2403a6936358e564e74d6f966629465fd"
+        },
+        "date": 1798646405728,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9992409.402915519,
+            "unit": "iter/sec",
+            "range": "stddev: 9.233836636144927e-9",
+            "extra": "mean: 100.075963631777 nsec\nrounds: 101792"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10096926.217839641,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3599848647341711e-8",
+            "extra": "mean: 99.04004232824452 nsec\nrounds: 103477"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7674339.205011614,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2891226992660255e-8",
+            "extra": "mean: 130.3043784339067 nsec\nrounds: 78809"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2883000.0566378534,
+            "unit": "iter/sec",
+            "range": "stddev: 4.92699492475698e-8",
+            "extra": "mean: 346.86090196133995 nsec\nrounds: 188395"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 619332.8199268857,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3769222878154551e-7",
+            "extra": "mean: 1.6146407356840113 usec\nrounds: 63723"
           }
         ]
       }
