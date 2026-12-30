@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798646408025,
+  "lastUpdate": 1798653935423,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33217,6 +33217,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3769222878154551e-7",
             "extra": "mean: 1.6146407356840113 usec\nrounds: 63723"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2b3afb573686931284bf6fab23ff052e51668a4d",
+          "message": "fix: have merge-pr merge from the main checkout when run in a worktree (merges PR #1567, addresses #1566)\n\nimplement-issue leaves the session inside the PR's worktree, and merge-pr\ntold the agent to stop there, so \"N is green\" handed the merge command back\nto the user. The skill now changes to the main checkout itself and merges\nthere. The user's merge request authorizes that step.\n\nBefore merging it checks the PR branch's worktree for uncommitted changes\nand unpushed commits, and stops if there are any, because the merge removes\nthe worktree. The follow-up commands also run from the main checkout.\n\nAddresses #1566\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sc54JKezrMsLs5hWN8\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T18:04:31Z",
+          "tree_id": "8bcd8dac26d07286fa0d1d6cb7d465576bc1f4ec",
+          "url": "https://github.com/endavis/pyproject-template/commit/2b3afb573686931284bf6fab23ff052e51668a4d"
+        },
+        "date": 1798653933858,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7796688.090388332,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3208084964360631e-8",
+            "extra": "mean: 128.2595877129917 nsec\nrounds: 79726"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7365070.1259763455,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3429928590822318e-8",
+            "extra": "mean: 135.7760323928261 nsec\nrounds: 79340"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4831977.092564801,
+            "unit": "iter/sec",
+            "range": "stddev: 1.95717424972868e-8",
+            "extra": "mean: 206.95462350985662 nsec\nrounds: 49510"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 1953035.6216183603,
+            "unit": "iter/sec",
+            "range": "stddev: 9.007140314471645e-8",
+            "extra": "mean: 512.0234310787232 nsec\nrounds: 196464"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 457160.48300576897,
+            "unit": "iter/sec",
+            "range": "stddev: 2.6973345943607127e-7",
+            "extra": "mean: 2.1874156607437585 usec\nrounds: 47667"
           }
         ]
       }
