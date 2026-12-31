@@ -212,7 +212,7 @@ For each workflow file flagged as **Modified** or **Missing**:
 - `testpypi.yml` - Pre-release testing
 - `pr-checks.yml` - PR validation
 - `merge-gate.yml` - Merge requirements
-- `mutation-start.yml` - Pull request check that the mutation run can start (with `tools/mutation_start_check.py` and its two tests); set its `paths:` to your `[tool.mutmut]` selection
+- `mutation-start.yml` - Pull request check that the mutation run can start (with `tools/mutation_start_check.py` and its two tests); set its `paths:` to your `[tool.mutmut]` selection (a directory as `<dir>/**`)
 
 **Check for ADRs:** If the project has ADRs documenting intentional divergences from template workflows, respect those decisions.
 

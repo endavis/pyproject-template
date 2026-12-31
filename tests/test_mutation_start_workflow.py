@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).parent.parent
@@ -47,18 +48,43 @@ def _directory_pattern(entry: str) -> str:
     return entry.rstrip("/") + "/**"
 
 
-def missing_paths(config: dict[str, Any], filter_paths: list[str]) -> list[str]:
+def _selection_pattern(entry: str, root: Path) -> str:
+    path = entry.split("::")[0]
+    if path.endswith("/") or (root / path).is_dir():
+        return _directory_pattern(path)
+    return path
+
+
+def _is_listed(wanted: str, filter_paths: list[str]) -> bool:
+    if wanted in filter_paths:
+        return True
+    # An exclusion could remove a path that a broader pattern covers.
+    if any(pattern.startswith("!") for pattern in filter_paths):
+        return False
+    parents = [p.removesuffix("/**") for p in filter_paths if p.endswith("/**")]
+    return any(wanted.startswith(f"{d}/") for d in parents if not set(d) & set("*?+[]"))
+
+
+def missing_paths(config: dict[str, Any], filter_paths: list[str], root: Path = ROOT) -> list[str]:
     """Return what the run depends on that *filter_paths* does not list.
 
-    A source path or ``also_copy`` directory is listed as ``<dir>/**``; a selected test or an
-    ``also_copy`` file as itself.
+    A directory (a source path, an ``also_copy`` directory or a selected test directory) is
+    listed as ``<dir>/**``, and a file as itself. A selected directory ends in ``/`` or is one
+    under *root*. Options and node ids in the test selection are dropped.
+
+    A broader ``<dir>/**`` pattern also lists a path, unless *filter_paths* has a ``!``
+    pattern. No other glob is matched.
     """
     wanted: list[str] = [*ALWAYS]
     wanted += [_directory_pattern(p) for p in config.get("source_paths", [])]
-    wanted += list(config.get("pytest_add_cli_args_test_selection", []))
+    wanted += [
+        _selection_pattern(entry, root)
+        for entry in config.get("pytest_add_cli_args_test_selection", [])
+        if not entry.startswith("-")
+    ]
     for entry in config.get("also_copy", []):
         wanted.append(_directory_pattern(entry) if entry.endswith("/") else entry)
-    return [p for p in wanted if p not in filter_paths]
+    return [p for p in wanted if not _is_listed(p, filter_paths)]
 
 
 def test_filter_covers_this_projects_mutmut_config() -> None:
@@ -81,6 +107,38 @@ def test_each_missing_entry_is_reported() -> None:
 def test_a_complete_filter_reports_nothing() -> None:
     config = {"source_paths": ["lib/"], "pytest_add_cli_args_test_selection": ["tests/test_a.py"]}
     assert missing_paths(config, [*ALWAYS, "lib/**", "tests/test_a.py"]) == []
+
+
+@pytest.mark.parametrize("entry", ["tests/unit/", "tests/unit"])
+def test_a_selected_directory_is_listed_as_a_glob(entry: str, tmp_path: Path) -> None:
+    (tmp_path / "tests" / "unit").mkdir(parents=True)
+    config = {"pytest_add_cli_args_test_selection": [entry]}
+    assert missing_paths(config, [*ALWAYS, "tests/unit/**"], tmp_path) == []
+    for bare in ("tests/unit/", "tests/unit"):
+        assert missing_paths(config, [*ALWAYS, bare], tmp_path) == ["tests/unit/**"]
+
+
+def test_selection_options_and_node_ids_are_dropped() -> None:
+    config = {"pytest_add_cli_args_test_selection": ["-q", "tests/test_a.py::test_one"]}
+    assert missing_paths(config, [*ALWAYS]) == ["tests/test_a.py"]
+
+
+@pytest.mark.parametrize("entry", ["tests/unit/", "tests/unit/test_a.py"])
+def test_a_broader_pattern_covers_an_entry(entry: str) -> None:
+    config = {"pytest_add_cli_args_test_selection": [entry]}
+    assert missing_paths(config, [*ALWAYS, "tests/**"]) == []
+
+
+@pytest.mark.parametrize("pattern", ["tests/un/**", "tes*/**"])
+def test_a_pattern_that_is_no_plain_parent_covers_nothing(pattern: str) -> None:
+    config = {"pytest_add_cli_args_test_selection": ["tests/unit/"]}
+    assert missing_paths(config, [*ALWAYS, pattern]) == ["tests/unit/**"]
+
+
+def test_an_exclusion_leaves_only_exact_entries() -> None:
+    config = {"pytest_add_cli_args_test_selection": ["tests/test_a.py", "tests/test_b.py"]}
+    paths = [*ALWAYS, "tests/**", "tests/test_a.py", "!tests/test_b.py"]
+    assert missing_paths(config, paths) == ["tests/test_b.py"]
 
 
 def test_only_the_pull_request_trigger() -> None:
