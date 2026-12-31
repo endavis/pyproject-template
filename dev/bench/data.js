@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798731717913,
+  "lastUpdate": 1798732188022,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33748,6 +33748,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.758937015375054e-7",
             "extra": "mean: 2.1486094087836167 usec\nrounds: 48476"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d95f07117aeed3aeec9a3dbfd39a4a8c51c77a95",
+          "message": "fix: let the settings file tests pass when a project leaves out vulnerability_alerts (merges PR #1585, addresses #1582)\n\nThe shipped tests required values that only the template's own\n.github/repo-settings.toml has to carry. A project that left out\nvulnerability_alerts or its rulesets failed them.\n\n- Move the vulnerability_alerts pin to the template-owned\n  test_repo_settings.py, with its assertion unchanged.\n- Drop the rulesets assertion from test_committed_file_loads; the\n  template-owned TestMainRuleset already asserts there is one ruleset.\n- Stop the mutation start workflow test from requiring a required status\n  check, and test the parsing of the checks on constructed input instead.\n\nAddresses #1582\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T15:49:07Z",
+          "tree_id": "b10b1902b4ac7e8e62e73d16e9df2e110bd1f31e",
+          "url": "https://github.com/endavis/pyproject-template/commit/d95f07117aeed3aeec9a3dbfd39a4a8c51c77a95"
+        },
+        "date": 1798732186142,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 9178146.90207095,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3178108883012384e-8",
+            "extra": "mean: 108.95445569457607 nsec\nrounds: 95112"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 9178922.811412837,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8871607429502282e-8",
+            "extra": "mean: 108.94524559642507 nsec\nrounds: 97762"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 6564938.958935914,
+            "unit": "iter/sec",
+            "range": "stddev: 1.5731859753736033e-8",
+            "extra": "mean: 152.32434090477608 nsec\nrounds: 68283"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2586445.022908785,
+            "unit": "iter/sec",
+            "range": "stddev: 6.360007661827028e-8",
+            "extra": "mean: 386.63106740825805 nsec\nrounds: 194364"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 580423.2844540454,
+            "unit": "iter/sec",
+            "range": "stddev: 2.341794652762572e-7",
+            "extra": "mean: 1.722880571444708 usec\nrounds: 60828"
           }
         ]
       }
