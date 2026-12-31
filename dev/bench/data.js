@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798720960234,
+  "lastUpdate": 1798723034781,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33335,6 +33335,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.1519220893570924e-7",
             "extra": "mean: 1.2050367818004488 usec\nrounds: 86222"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7b6cf78ad7fc2004bfb754f4bcb199038cf5a4d3",
+          "message": "fix: accept a directory glob for a selected test directory in the mutation start filter test (merges PR #1572, addresses #1570)\n\nmissing_paths() wanted a selected directory under paths: as written, so it\nreported tests/unit/** as missing and accepted a bare tests/unit/. It now\nwants <dir>/** for a directory, with or without the trailing slash.\n\nIt also drops options and node ids from the selection, as\ntests/test_mutmut_config.py does, and accepts an entry that a broader\n<dir>/** pattern covers, unless the filter has an exclusion.\n\nAddresses #1570\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T13:16:07Z",
+          "tree_id": "9e2778f839c3b1ba2364749537f6ea51babedee8",
+          "url": "https://github.com/endavis/pyproject-template/commit/7b6cf78ad7fc2004bfb754f4bcb199038cf5a4d3"
+        },
+        "date": 1798723031892,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 12383158.930557087,
+            "unit": "iter/sec",
+            "range": "stddev: 9.129246370662226e-9",
+            "extra": "mean: 80.7548385357768 nsec\nrounds: 129719"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 12509799.026641125,
+            "unit": "iter/sec",
+            "range": "stddev: 9.207457811089468e-9",
+            "extra": "mean: 79.93733535369988 nsec\nrounds: 130993"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 9244933.038168486,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0783230468434517e-8",
+            "extra": "mean: 108.16735998751051 nsec\nrounds: 95420"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3453046.478140211,
+            "unit": "iter/sec",
+            "range": "stddev: 4.191605971289729e-8",
+            "extra": "mean: 289.59934548537956 nsec\nrounds: 192123"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 776898.42600842,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2714592950101938e-7",
+            "extra": "mean: 1.2871695533453973 usec\nrounds: 83487"
           }
         ]
       }
