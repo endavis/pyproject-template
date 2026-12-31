@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798723034781,
+  "lastUpdate": 1798723346875,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33394,6 +33394,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.2714592950101938e-7",
             "extra": "mean: 1.2871695533453973 usec\nrounds: 83487"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e9cdf0d9601c939fa47bdd00f142abb9e0e7902b",
+          "message": "fix: report a name missing from a plain module in the doc import test (merges PR #1573, addresses #1571)\n\n_import_problem() looked for a missing name as a submodule even when the\nimported module was not a package. find_spec() raises there, so the test\nfailed with a traceback in place of the page, line and name. It now looks\nfor a submodule only when the module has a __path__.\n\nAddresses #1571\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T13:21:38Z",
+          "tree_id": "35760633e864b521f9934a0926a902c6c25f1363",
+          "url": "https://github.com/endavis/pyproject-template/commit/e9cdf0d9601c939fa47bdd00f142abb9e0e7902b"
+        },
+        "date": 1798723345033,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8422675.217148509,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0057947042109074e-8",
+            "extra": "mean: 118.727123416086 nsec\nrounds: 87444"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8159760.5707124965,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2487822959752949e-8",
+            "extra": "mean: 122.55261552517364 nsec\nrounds: 86453"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5667984.046760597,
+            "unit": "iter/sec",
+            "range": "stddev: 1.4488149881026103e-8",
+            "extra": "mean: 176.42957209301366 nsec\nrounds: 58938"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2161844.008143707,
+            "unit": "iter/sec",
+            "range": "stddev: 7.178777175461044e-8",
+            "extra": "mean: 462.5680651485404 nsec\nrounds: 188502"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 510031.0965504585,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3991445934162608e-7",
+            "extra": "mean: 1.960664764880797 usec\nrounds: 54738"
           }
         ]
       }
