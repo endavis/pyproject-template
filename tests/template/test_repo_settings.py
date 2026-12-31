@@ -56,6 +56,14 @@ class TestCheckAdminAccess:
         assert "Could not read repository settings" in capsys.readouterr().err
 
 
+def test_committed_file_enables_vulnerability_alerts() -> None:
+    from tools.doit.repo_settings_file import DEFAULT_SETTINGS_FILE, load_repo_settings
+
+    root = Path(__file__).resolve().parents[2]
+    settings = load_repo_settings(root / DEFAULT_SETTINGS_FILE)
+    assert settings.security["vulnerability_alerts"] == "enabled"
+
+
 def test_committed_file_requires_approval_for_all_external_contributors() -> None:
     from tools.doit.repo_settings_file import DEFAULT_SETTINGS_FILE, load_repo_settings
 

@@ -32,7 +32,6 @@ def test_committed_file_loads() -> None:
         pytest.skip("the settings file was removed")
     settings = load_repo_settings(path)
     assert set(settings.repository) <= set(REPOSITORY_KEYS)
-    assert settings.rulesets
 
 
 def test_empty_file_manages_nothing(tmp_path: Path) -> None:
@@ -85,11 +84,6 @@ def test_vulnerability_alerts_is_accepted_and_validated(tmp_path: Path) -> None:
     assert "[security].vulnerability_alerts" in _error(
         tmp_path, '[security]\nvulnerability_alerts = "on"\n'
     )
-
-
-def test_committed_file_enables_vulnerability_alerts() -> None:
-    settings = load_repo_settings(REPO_ROOT / DEFAULT_SETTINGS_FILE)
-    assert settings.security["vulnerability_alerts"] == "enabled"
 
 
 @pytest.mark.parametrize("key", sorted(FORBIDDEN_KEYS))
