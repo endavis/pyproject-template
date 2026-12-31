@@ -47,6 +47,7 @@ single up-front check turns a missing permission into one clear message instead 
 | `[security]` | Secret scanning, push protection, Dependabot alerts (`vulnerability_alerts`) and Dependabot security updates, each `"enabled"` or `"disabled"` |
 | `[code_scanning]` | `default_setup`, which only accepts `"not-configured"` |
 | `[pages]` | The Pages source `branch` and `path` (`/` or `/docs`) |
+| `[actions]` | `fork_pr_approval`: `"first_time_contributors_new_to_github"`, `"first_time_contributors"` or `"all_external_contributors"` |
 | `[[rulesets]]` | Branch rulesets, with the GitHub API's key names |
 
 - A key or table left out of the file is not managed: it is not compared and not sent.
@@ -63,9 +64,10 @@ requests go in this order, rulesets last: the `[repository]` `PATCH`; the securi
 separate `PATCH` for secret scanning and push protection, then `PUT` or `DELETE` on
 `automated-security-fixes`); CodeQL default setup turned off only when it is configured; the Pages
 site created only when none exists and its branch does (an existing site is left alone); the
-rulesets. Every step runs after an earlier failure, and the task exits 1 when a required step failed.
-A security setting GitHub refuses with HTTP 403, 404 or 422, a missing Pages branch and a CodeQL
-403 warn and do not fail.
+`PUT` on `actions/permissions/fork-pr-contributor-approval`; the rulesets. Every step runs after an
+earlier failure, and the task exits 1 when a required step failed. A security setting or the fork
+pull request approval policy that GitHub refuses with HTTP 403, 404 or 422, a missing Pages branch
+and a CodeQL 403 warn and do not fail.
 
 - `manage.py repo` and the setup wizard run `update_all_repo_settings()`, which runs the labels
   task, the Actions policy task and `doit repo_settings_sync`, in that order. The wizard does so
@@ -211,6 +213,7 @@ It creates the policy that lets the two dependabot workflows use `pull_request_t
 when it drifted. A failure (for example a token without the right to administer Actions settings)
 warns and names the manual steps; it does not stop setup. See
 [Dependabot Auto-merge → Required Actions event policy](dependabot-automerge.md#required-actions-event-policy).
+This policy is a different setting from `fork_pr_approval` in the settings file.
 
 ## GitHub Actions Workflows
 
@@ -379,6 +382,11 @@ Administration permission, that GitHub Advanced Security isn't enabled for
 the repository, or (`PATCH` only) that the repository is archived. See
 issues #431 and #1034, and
 [Consumer Notes](../template/consumer-notes.md#managepy-repo-now-disables-codeql-default-setup).
+
+**Fork pull request approval:** `fork_pr_approval` in the `[actions]` table says which fork pull
+request authors need approval before their workflows run. GitHub documents the setting for public
+repositories. If GitHub refuses the request with HTTP 403, 404 or 422, the sync warns and does not
+fail. Workflows triggered by `pull_request_target` run without this approval.
 
 ## Dependabot
 
