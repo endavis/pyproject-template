@@ -38,6 +38,7 @@ def test_committed_file_loads() -> None:
 def test_empty_file_manages_nothing(tmp_path: Path) -> None:
     settings = load_repo_settings(_write(tmp_path, ""))
     assert settings.repository == {}
+    assert settings.actions == {}
     assert settings.rulesets == ()
 
 
@@ -127,3 +128,27 @@ def test_rule_parameters_pass_through(tmp_path: Path) -> None:
         )
     )
     assert settings.rulesets[0]["rules"][0]["parameters"] == {"anything": [1]}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "first_time_contributors_new_to_github",
+        "first_time_contributors",
+        "all_external_contributors",
+    ],
+)
+def test_fork_pr_approval_values_are_accepted(tmp_path: Path, value: str) -> None:
+    settings = load_repo_settings(_write(tmp_path, f'[actions]\nfork_pr_approval = "{value}"\n'))
+    assert settings.actions == {"fork_pr_approval": value}
+
+
+@pytest.mark.parametrize("value", ['"everyone"', "true", '["first_time_contributors"]'])
+def test_fork_pr_approval_rejects_other_values(tmp_path: Path, value: str) -> None:
+    message = _error(tmp_path, f"[actions]\nfork_pr_approval = {value}\n")
+    assert "[actions].fork_pr_approval must be one of" in message
+
+
+def test_actions_unknown_key_and_non_table(tmp_path: Path) -> None:
+    assert "[actions].nope is not a known setting" in _error(tmp_path, "[actions]\nnope = 1\n")
+    assert "[actions] must be a table" in _error(tmp_path, "actions = 1\n")
