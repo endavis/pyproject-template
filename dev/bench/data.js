@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798732188022,
+  "lastUpdate": 1798733037158,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33807,6 +33807,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.341794652762572e-7",
             "extra": "mean: 1.722880571444708 usec\nrounds: 60828"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7accfe94c026431bb6b2663602b03169e295a044",
+          "message": "fix: skip the required status check test when the settings file is missing (merges PR #1587, addresses #1586)\n\ntest_the_job_is_not_a_required_status_check read .github/repo-settings.toml\nwithout checking that it exists, so it failed in a project that deleted the\nfile. It now skips, as test_committed_file_loads does.\n\nAddresses #1586\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T16:03:08Z",
+          "tree_id": "b23f5ca4b57cc20adc650ebe16f36a972ac1b3a3",
+          "url": "https://github.com/endavis/pyproject-template/commit/7accfe94c026431bb6b2663602b03169e295a044"
+        },
+        "date": 1798733034610,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 8282943.125341114,
+            "unit": "iter/sec",
+            "range": "stddev: 1.701420131659479e-8",
+            "extra": "mean: 120.73003337914594 nsec\nrounds: 86581"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 8501460.045830129,
+            "unit": "iter/sec",
+            "range": "stddev: 1.0196808030348377e-8",
+            "extra": "mean: 117.626854047322 nsec\nrounds: 87131"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 5775881.609134089,
+            "unit": "iter/sec",
+            "range": "stddev: 1.355717993756243e-8",
+            "extra": "mean: 173.13374263395235 nsec\nrounds: 59394"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2160697.694034706,
+            "unit": "iter/sec",
+            "range": "stddev: 4.2695032815472946e-8",
+            "extra": "mean: 462.81347120461066 nsec\nrounds: 188147"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 501105.59076616174,
+            "unit": "iter/sec",
+            "range": "stddev: 1.213926943380082e-7",
+            "extra": "mean: 1.9955873940082314 usec\nrounds: 54014"
           }
         ]
       }
