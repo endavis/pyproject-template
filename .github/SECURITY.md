@@ -113,6 +113,17 @@ working tree (`pre-commit`, `doit`, `uv`) read whatever is checked out, so check
 is already enough to run its code if the tool fires automatically; see issue #1033 for the case
 that prompted this.
 
+The same goes for starting an AI agent in a checkout of the branch, because the agent loads that
+checkout's instruction files, skills and hooks, and for approving a fork PR's CI run, which runs the
+PR's code on GitHub's runners. Which PRs wait for that approval is a repository setting: see
+[Fork pull request approval](../docs/development/github-repository-settings.md#fork-pull-request-approval).
+
+Read the diff on GitHub or with `gh pr diff <number>`, which checks nothing out. Look first at
+changes to:
+
+- **Agent configuration:** `AGENTS.md`, `.claude/`, `.agents/`, `.codex/`, `.copilot/`, `.github/`
+- **Code that runs:** `tools/`, `tests/`, `pyproject.toml`, `uv.lock`, `.pre-commit-config.yaml`
+
 ## Security Audit
 
 Run a security audit of dependencies:
