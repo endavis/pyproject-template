@@ -235,6 +235,18 @@ each workflow, its trigger, and required permissions.
 | **TestPyPI** | `testpypi.yml` | Tag push (PEP 440 prerelease tags: `v*a[0-9]*`, `v*b[0-9]*`, `v*rc[0-9]*`, `v*.dev[0-9]*`), `workflow_dispatch` | `contents: read`, `id-token: write` |
 | **Repository Settings Check** | `repo-settings-check.yml` | Scheduled (Monday 05:31 UTC), `workflow_dispatch` | `contents: read`, `issues: write` |
 
+### Workflows that must not run pull request code
+
+GitHub runs a `pull_request_target` workflow with the base repository's secrets and token, also for a
+pull request from a fork, and without the [approval](#fork-pull-request-approval) that a fork's
+`pull_request` workflows may need. Such a workflow must never check out, install, build or run
+anything from the pull request. The same rule covers a `workflow_run` workflow that follows a pull
+request workflow. Run pull request code from `pull_request` only.
+
+The two dependabot workflows use `pull_request_target` and follow this rule. See
+[Dependabot Auto-merge](dependabot-automerge.md). Before running an outside pull request yourself, see
+[Untrusted Branches](../../.github/SECURITY.md#untrusted-branches).
+
 ### Repository settings check
 
 `repo-settings-check.yml` runs `doit repo_settings_check` against the template repository and opens
@@ -383,7 +395,9 @@ the repository, or (`PATCH` only) that the repository is archived. See
 issues #431 and #1034, and
 [Consumer Notes](../template/consumer-notes.md#managepy-repo-now-disables-codeql-default-setup).
 
-**Fork pull request approval:** `fork_pr_approval` in the `[actions]` table says which fork pull
+### Fork pull request approval
+
+`fork_pr_approval` in the `[actions]` table says which fork pull
 request authors need approval before their workflows run. GitHub documents the setting for public
 repositories. If GitHub refuses the request with HTTP 403, 404 or 422, the sync warns and does not
 fail. Workflows triggered by `pull_request_target` run without this approval.
