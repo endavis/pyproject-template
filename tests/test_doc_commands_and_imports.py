@@ -330,7 +330,9 @@ def _import_problem(module: str, names: list[str], project: Project) -> str | No
     for name in names:
         if name == "*" or hasattr(imported, name):
             continue
-        if importlib.util.find_spec(f"{real}.{name}") is None:
+        # Only a package can have submodules; find_spec raises on a plain module's child.
+        is_package = hasattr(imported, "__path__")
+        if not is_package or importlib.util.find_spec(f"{real}.{name}") is None:
             return f"`from {module} import {name}`: {real} has no {name!r}"
     return None
 
@@ -498,6 +500,11 @@ def test_bad_import_is_flagged_and_good_ones_pass() -> None:
 
 
 @pytest.mark.usefixtures("fake_package")
+def test_submodule_not_yet_an_attribute_passes() -> None:
+    assert check_page(_fenced("python", "from mypkg.sub import leaf"), _fake_project()) == []
+
+
+@pytest.mark.usefixtures("fake_package")
 def test_third_party_and_stdlib_imports_are_not_checked() -> None:
     body = "import os\nfrom click import nothing_here\nfrom other import greet"
     assert check_page(_fenced("python", body), _fake_project()) == []
@@ -532,6 +539,26 @@ def test_placeholder_package_maps_to_the_real_package() -> None:
     project.package_aliases = {placeholder: "mypkg"}
     assert check_page(_fenced("python", f"from {placeholder} import greet"), project) == []
     assert check_page(_fenced("python", f"from {placeholder} import nope"), project) != []
+
+
+def test_name_missing_from_a_plain_module_is_reported() -> None:
+    project = Project([], {"json"}, {}, {})
+    page = _fenced("python", "from json.decoder import nope")
+    assert check_page(page, project) == [
+        (3, "`from json.decoder import nope`: json.decoder has no 'nope'")
+    ]
+
+
+def test_plain_module_problem_does_not_hide_the_pages_others() -> None:
+    project = Project([], {"json"}, {}, {})
+    body = "from json.decoder import nope\nfrom json import nope"
+    assert [line for line, _ in check_page(_fenced("python", body), project)] == [3, 4]
+
+
+def test_marked_plain_module_import_is_accepted() -> None:
+    project = Project([], {"json"}, {}, {})
+    page = _fenced("python", "from json.decoder import nope", marked=True)
+    assert check_page(page, project) == []
 
 
 def test_placeholder_script_name_maps_to_the_real_script() -> None:
