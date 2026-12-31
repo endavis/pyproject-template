@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798730917096,
+  "lastUpdate": 1798731717913,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33689,6 +33689,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.0145757796292307e-7",
             "extra": "mean: 1.4606451057152288 usec\nrounds: 72554"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "956ece81f80ab005460de72ec250f83bea397c2b",
+          "message": "docs: name the vulnerability-alerts request in the repo_settings_sync order (merges PR #1584, addresses #1583)\n\nThe two docs that list the requests of `doit repo_settings_sync` in order\nleft out the PUT or DELETE on vulnerability-alerts, which comes before\nthe automated-security-fixes request.\n\nAddresses #1583\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T15:41:12Z",
+          "tree_id": "c652c20f3f5a26015ad5221e58641a9f594f5f90",
+          "url": "https://github.com/endavis/pyproject-template/commit/956ece81f80ab005460de72ec250f83bea397c2b"
+        },
+        "date": 1798731715767,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7814527.498616311,
+            "unit": "iter/sec",
+            "range": "stddev: 1.378914212475766e-8",
+            "extra": "mean: 127.96679008130259 nsec\nrounds: 76139"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7340962.568196772,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3799456539999132e-8",
+            "extra": "mean: 136.22191786296483 nsec\nrounds: 77018"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4706307.03911637,
+            "unit": "iter/sec",
+            "range": "stddev: 1.512299274553781e-8",
+            "extra": "mean: 212.48082449541045 nsec\nrounds: 49218"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2069253.93717215,
+            "unit": "iter/sec",
+            "range": "stddev: 7.707204136456389e-8",
+            "extra": "mean: 483.2659646242373 nsec\nrounds: 195351"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 465417.3047516002,
+            "unit": "iter/sec",
+            "range": "stddev: 1.758937015375054e-7",
+            "extra": "mean: 2.1486094087836167 usec\nrounds: 48476"
           }
         ]
       }
