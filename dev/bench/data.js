@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798653935423,
+  "lastUpdate": 1798720960234,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33276,6 +33276,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.6973345943607127e-7",
             "extra": "mean: 2.1874156607437585 usec\nrounds: 47667"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "75a4303b7d6c4c1180d7c6f649cdddc8b43e2ef9",
+          "message": "fix: let the doc command test pass when README.md is sync-excluded (merges PR #1569, addresses #1568)\n\ntest_pages_exclude_template_and_decisions asserted that README.md is\nscanned in the real repository, so a project that lists README.md in\nsync-exclude.toml failed it with nothing wrong in its pages. Test _pages\nagainst a temporary git tree instead, and cover the excluded case.\n\nAddresses #1568\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdxmLLYcAdtZQLVgrL\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T12:41:44Z",
+          "tree_id": "c1ff6c1c673494125526c7fb6b384523b91c013a",
+          "url": "https://github.com/endavis/pyproject-template/commit/75a4303b7d6c4c1180d7c6f649cdddc8b43e2ef9"
+        },
+        "date": 1798720958233,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 14841699.215754004,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3470835774780573e-8",
+            "extra": "mean: 67.37772983153647 nsec\nrounds: 156495"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 14868443.508175334,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3301769895071986e-8",
+            "extra": "mean: 67.25653559164786 nsec\nrounds: 154823"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 10620152.729160488,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3199355219985748e-8",
+            "extra": "mean: 94.16060441901469 nsec\nrounds: 110205"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4159405.5199908596,
+            "unit": "iter/sec",
+            "range": "stddev: 3.5728650576738476e-8",
+            "extra": "mean: 240.41897218095667 nsec\nrounds: 42634"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 829850.1880630542,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1519220893570924e-7",
+            "extra": "mean: 1.2050367818004488 usec\nrounds: 86222"
           }
         ]
       }
