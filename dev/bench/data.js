@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798723346875,
+  "lastUpdate": 1798727425930,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33453,6 +33453,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 1.3991445934162608e-7",
             "extra": "mean: 1.960664764880797 usec\nrounds: 54738"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b608c12662d56ad5bc0a94bf387e8ab085c02ccf",
+          "message": "fix: keep the environment's pytest plugins out of the mutation start check's scratch project (merges PR #1575, addresses #1574)\n\nThe test_real_* tests run the real mutmut in a scratch project that had no\npytest settings, so its pytest loaded every plugin registered in the\nenvironment. One plugin that cannot be imported stopped it before it\ncollected a test, and the tests failed although the script was correct.\n\nThe scratch project now sets --disable-plugin-autoload. A regression test\nputs an unimportable plugin on PYTHONPATH and expects the check to pass.\n\nAddresses #1574\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T14:29:33Z",
+          "tree_id": "e793eba9b99d25726a134e203740b32050905146",
+          "url": "https://github.com/endavis/pyproject-template/commit/b608c12662d56ad5bc0a94bf387e8ab085c02ccf"
+        },
+        "date": 1798727423717,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15768676.960555322,
+            "unit": "iter/sec",
+            "range": "stddev: 6.583889737720332e-9",
+            "extra": "mean: 63.41686131952971 nsec\nrounds: 163693"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15985506.784562156,
+            "unit": "iter/sec",
+            "range": "stddev: 6.904844757530729e-9",
+            "extra": "mean: 62.55666545184167 nsec\nrounds: 161839"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11545454.06759425,
+            "unit": "iter/sec",
+            "range": "stddev: 3.095407348372367e-8",
+            "extra": "mean: 86.61417681326171 nsec\nrounds: 122220"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4605240.401374044,
+            "unit": "iter/sec",
+            "range": "stddev: 1.9137027944210913e-8",
+            "extra": "mean: 217.1439301413309 nsec\nrounds: 47324"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 879998.3567672792,
+            "unit": "iter/sec",
+            "range": "stddev: 2.1859457839403738e-7",
+            "extra": "mean: 1.1363657583106783 usec\nrounds: 91777"
           }
         ]
       }
