@@ -8,7 +8,7 @@ name: Mutation Start Check
 # The paths filter lists what the run depends on: the package, the selected
 # tests, the also_copy paths and the project files. tests/test_mutation_start_workflow.py
 # fails when a path of [tool.mutmut] is missing here. Add a path when you add
-# one to [tool.mutmut].
+# one to [tool.mutmut], a directory as <dir>/**.
 on:
   pull_request:
     branches: [main]
