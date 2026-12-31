@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798727425930,
+  "lastUpdate": 1798729719264,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33512,6 +33512,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.1859457839403738e-7",
             "extra": "mean: 1.1363657583106783 usec\nrounds: 91777"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "03f030c5126c2541f9ec06e088a37cee917f5dad",
+          "message": "fix: check the pull request author in the dependabot auto-merge workflow (merges PR #1577, addresses #1576)\n\nThe evaluate job checked only github.actor, which names who triggered the\nevent. It now also requires that dependabot opened the pull request, as\ndependabot-blocked-label.yml already does. The actor condition stays, so\nnothing changes for dependabot's own pull requests.\n\nAddresses #1576\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T15:07:59Z",
+          "tree_id": "f4039679b3f0eaec5e1e6c9c95dd9514c570b9e4",
+          "url": "https://github.com/endavis/pyproject-template/commit/03f030c5126c2541f9ec06e088a37cee917f5dad"
+        },
+        "date": 1798729717196,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 7907700.860485123,
+            "unit": "iter/sec",
+            "range": "stddev: 1.3310358237554976e-8",
+            "extra": "mean: 126.45900719348303 nsec\nrounds: 79240"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 7031151.994126821,
+            "unit": "iter/sec",
+            "range": "stddev: 4.558104599433162e-8",
+            "extra": "mean: 142.22420463038037 nsec\nrounds: 79089"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 4695411.081322759,
+            "unit": "iter/sec",
+            "range": "stddev: 3.195600934997858e-8",
+            "extra": "mean: 212.97389785055555 nsec\nrounds: 50338"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 2081051.4288709464,
+            "unit": "iter/sec",
+            "range": "stddev: 6.514097868077298e-8",
+            "extra": "mean: 480.52632728184903 nsec\nrounds: 196117"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 461158.08880468435,
+            "unit": "iter/sec",
+            "range": "stddev: 2.3794012555433177e-7",
+            "extra": "mean: 2.1684537781652855 usec\nrounds: 48198"
           }
         ]
       }
