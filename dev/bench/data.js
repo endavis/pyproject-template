@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798729719264,
+  "lastUpdate": 1798730448647,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33571,6 +33571,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.3794012555433177e-7",
             "extra": "mean: 2.1684537781652855 usec\nrounds: 48198"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6cc3e2a6fb6ce5294dd78cb88927f51f9196c361",
+          "message": "feat: manage the fork pull request approval policy in the repository settings file (merges PR #1580, addresses #1578)\n\n.github/repo-settings.toml gains an [actions] table with fork_pr_approval,\nwhich says which fork pull request authors need approval before their\nworkflows run. The template sets all_external_contributors.\n\ndoit repo_settings_check compares the value, and reports it as unknown when\nthe token may not read it. doit repo_settings_sync sends it before the\nrulesets, and warns without failing when GitHub refuses it. Without the key\nthe setting is not managed.\n\nAddresses #1578\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T15:19:51Z",
+          "tree_id": "764cde2e9bddc1cc0e5731b7bcf9ac580cb9c204",
+          "url": "https://github.com/endavis/pyproject-template/commit/6cc3e2a6fb6ce5294dd78cb88927f51f9196c361"
+        },
+        "date": 1798730446720,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 15671860.960935494,
+            "unit": "iter/sec",
+            "range": "stddev: 8.549872339662587e-9",
+            "extra": "mean: 63.80863143775029 nsec\nrounds: 159262"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 15941502.565272903,
+            "unit": "iter/sec",
+            "range": "stddev: 8.65884095411074e-9",
+            "extra": "mean: 62.72934410702339 nsec\nrounds: 163426"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 11438700.578341201,
+            "unit": "iter/sec",
+            "range": "stddev: 8.276675913762386e-9",
+            "extra": "mean: 87.42251736997703 nsec\nrounds: 118596"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 4186739.8773836074,
+            "unit": "iter/sec",
+            "range": "stddev: 8.233980369488022e-8",
+            "extra": "mean: 238.84932651343118 nsec\nrounds: 43891"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 849132.3428257976,
+            "unit": "iter/sec",
+            "range": "stddev: 3.639129735905013e-7",
+            "extra": "mean: 1.177672724927819 usec\nrounds: 89151"
           }
         ]
       }
