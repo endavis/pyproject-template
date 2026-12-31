@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798730448647,
+  "lastUpdate": 1798730917096,
   "repoUrl": "https://github.com/endavis/pyproject-template",
   "entries": {
     "Benchmark": [
@@ -33630,6 +33630,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 3.639129735905013e-7",
             "extra": "mean: 1.177672724927819 usec\nrounds: 89151"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2794f0a98a92ea00a65ed2a256bdee64b7eec0f1",
+          "message": "docs: say how to handle outside pull requests and pull_request_target workflows (merges PR #1581, addresses #1579)\n\nThe repository settings page now has the rule that pull_request_target\nworkflows, and workflow_run workflows that follow a pull request workflow,\nnever run pull request code.\n\n\"Untrusted Branches\" in SECURITY.md now also covers starting an AI agent in a\ncheckout and approving a fork pull request's CI run, and names the paths to\nread first. The review process in CONTRIBUTING.md links to it.\n\nAddresses #1579\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sf6g7srPtXera4hi2u\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T15:27:56Z",
+          "tree_id": "70e7ce6264968ab5083041eccb431a9c4bb2f6ad",
+          "url": "https://github.com/endavis/pyproject-template/commit/2794f0a98a92ea00a65ed2a256bdee64b7eec0f1"
+        },
+        "date": 1798730914727,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_default",
+            "value": 10531783.537303785,
+            "unit": "iter/sec",
+            "range": "stddev: 1.1545901223782258e-8",
+            "extra": "mean: 94.95067919483726 nsec\nrounds: 109939"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_with_name",
+            "value": 10645825.58244697,
+            "unit": "iter/sec",
+            "range": "stddev: 1.939482423244969e-8",
+            "extra": "mean: 93.93353218643918 nsec\nrounds: 111087"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_core.py::test_bench_greet_long_name",
+            "value": 7458788.083188475,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6002454647952748e-8",
+            "extra": "mean: 134.07003776577616 nsec\nrounds: 77054"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_get_logger",
+            "value": 3035150.28708278,
+            "unit": "iter/sec",
+            "range": "stddev: 5.682442832438061e-8",
+            "extra": "mean: 329.472976760286 nsec\nrounds: 198926"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_logging.py::test_bench_setup_logging",
+            "value": 684629.0013140007,
+            "unit": "iter/sec",
+            "range": "stddev: 2.0145757796292307e-7",
+            "extra": "mean: 1.4606451057152288 usec\nrounds: 72554"
           }
         ]
       }
