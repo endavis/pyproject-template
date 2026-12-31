@@ -62,6 +62,7 @@ single up-front check turns a missing permission into one clear message instead 
 `doit repo_settings_sync` applies the file; `--dry-run` prints each request and sends none. The
 requests go in this order, rulesets last: the `[repository]` `PATCH`; the security settings (a
 separate `PATCH` for secret scanning and push protection, then `PUT` or `DELETE` on
+`vulnerability-alerts` for Dependabot alerts, then `PUT` or `DELETE` on
 `automated-security-fixes`); CodeQL default setup turned off only when it is configured; the Pages
 site created only when none exists and its branch does (an existing site is left alone); the
 `PUT` on `actions/permissions/fork-pr-contributor-approval`; the rulesets. Every step runs after an

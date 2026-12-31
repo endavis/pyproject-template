@@ -1026,7 +1026,7 @@ doit repo_settings_sync --file=custom/repo-settings.toml
 ```
 
 **What it does:**
-- Reads and validates the settings file, then sends in this order, rulesets last: `PATCH` of the general settings; the security settings (`PATCH` for secret scanning and push protection, `PUT` or `DELETE` on `automated-security-fixes`); CodeQL default setup off, only when it is configured; the Pages site, only when none exists and its branch does; `PUT` of the fork pull request approval policy; the rulesets.
+- Reads and validates the settings file, then sends in this order, rulesets last: `PATCH` of the general settings; the security settings (`PATCH` for secret scanning and push protection, `PUT` or `DELETE` on `vulnerability-alerts` for Dependabot alerts, `PUT` or `DELETE` on `automated-security-fixes`); CodeQL default setup off, only when it is configured; the Pages site, only when none exists and its branch does; `PUT` of the fork pull request approval policy; the rulesets.
 - Matches an existing ruleset by name, then by the same target with the default branch in its conditions, and keeps that ruleset's own name.
 - A key the file leaves out is not sent. `visibility`, `private`, `name`, `description` and `homepage` are never sent. `allow_forking` is sent only for an organization.
 - Runs every step after a failed one. HTTP 403, 404 and 422 on the security settings and the fork pull request approval policy, a missing Pages branch and a 403 from CodeQL warn and do not fail.
