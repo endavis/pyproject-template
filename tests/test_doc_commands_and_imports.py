@@ -46,6 +46,7 @@ import importlib
 import importlib.util
 import re
 import shlex
+import subprocess
 import sys
 import textwrap
 import tomllib
@@ -53,7 +54,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from doc_scan import committed_markdown_files, is_excluded, load_sync_excludes
+from doc_scan import (
+    SYNC_EXCLUDE_FILE,
+    committed_markdown_files,
+    is_excluded,
+    load_sync_excludes,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -551,7 +557,27 @@ def test_non_click_entry_point_is_skipped_with_a_reason(
     assert "not a click group" in script.reason
 
 
-def test_pages_exclude_template_and_decisions() -> None:
-    names = {p.relative_to(REPO_ROOT).as_posix() for p in _pages(REPO_ROOT)}
-    assert not any(n.startswith(_EXCLUDED_PREFIXES) for n in names)
-    assert "README.md" in names
+def _page_tree(root: Path) -> None:
+    """Make *root* a git tree with pages in and out of scope (`_pages` asks git)."""
+    subprocess.run(["git", "init", "--quiet"], cwd=root, capture_output=True, check=True)
+    for rel in ("README.md", "docs/usage.md", "docs/template/a.md", "docs/decisions/b.md"):
+        page = root / rel
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text("# Page\n", encoding="utf-8")
+
+
+def _page_names(root: Path) -> set[str]:
+    return {p.relative_to(root).as_posix() for p in _pages(root)}
+
+
+def test_pages_exclude_template_and_decisions(tmp_path: Path) -> None:
+    _page_tree(tmp_path)
+    assert _page_names(tmp_path) == {"README.md", "docs/usage.md"}
+
+
+def test_pages_skip_sync_excluded_readme(tmp_path: Path) -> None:
+    _page_tree(tmp_path)
+    config = tmp_path / SYNC_EXCLUDE_FILE
+    config.parent.mkdir(parents=True)
+    config.write_text('exclude = ["README.md"]\n', encoding="utf-8")
+    assert _page_names(tmp_path) == {"docs/usage.md"}
