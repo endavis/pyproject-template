@@ -34,7 +34,12 @@ def _pyproject(packages: str = '["src/pkg"]', setting: str = "") -> str:
 
 
 def _project(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pyproject: str, *, measure: bool = True
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    pyproject: str,
+    *,
+    measure: bool = True,
+    set_env: bool = True,
 ) -> Path:
     """A scratch project; with ``measure`` its package has been run under coverage."""
     (tmp_path / "src" / "pkg").mkdir(parents=True)
@@ -50,7 +55,8 @@ def _project(
     # coverage processes and the script's own `coverage report` would inherit them.
     for name in [n for n in os.environ if n.startswith(("COVERAGE_", "COV_CORE_"))]:
         monkeypatch.delenv(name)
-    monkeypatch.setenv("COVERAGE_FILE", str(tmp_path / ".coverage"))
+    if set_env:
+        monkeypatch.setenv("COVERAGE_FILE", str(tmp_path / ".coverage"))
     if measure:
         subprocess.run([sys.executable, "-m", "coverage", "run", "run.py"], check=True)
     return tmp_path / "pyproject.toml"
@@ -127,6 +133,44 @@ def test_fails_without_coverage_data(
     pyproject = _project(tmp_path, monkeypatch, _pyproject(), measure=False)
     assert main(["--pyproject", str(pyproject)]) == 1
     assert "no coverage data" in capsys.readouterr().err
+
+
+def test_reads_data_file_from_pyproject_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "tmp").mkdir()
+    setting = '[tool.coverage.run]\ndata_file = "tmp/.coverage"\n'
+    pyproject = _project(tmp_path, monkeypatch, _pyproject(setting=setting), set_env=False)
+    assert (tmp_path / "tmp" / ".coverage").is_file()
+    assert not (tmp_path / ".coverage").exists()
+    assert main(["--pyproject", str(pyproject)]) == 0
+
+
+def test_coverage_file_env_overrides_pyproject_data_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "tmp").mkdir()
+    setting = '[tool.coverage.run]\ndata_file = "tmp/.coverage"\n'
+    pyproject = _project(
+        tmp_path, monkeypatch, _pyproject(setting=setting), measure=False, set_env=False
+    )
+    env_data = tmp_path / "env.coverage"
+    monkeypatch.setenv("COVERAGE_FILE", str(env_data))
+    subprocess.run([sys.executable, "-m", "coverage", "run", "run.py"], check=True)
+    assert env_data.is_file()
+    assert not (tmp_path / "tmp" / ".coverage").exists()
+    assert main(["--pyproject", str(pyproject)]) == 0
+
+
+def test_missing_configured_data_file_names_configured_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setting = '[tool.coverage.run]\ndata_file = "tmp/.coverage"\n'
+    pyproject = _project(
+        tmp_path, monkeypatch, _pyproject(setting=setting), measure=False, set_env=False
+    )
+    assert main(["--pyproject", str(pyproject)]) == 1
+    assert str(Path("tmp/.coverage")) in capsys.readouterr().err
 
 
 def test_fails_when_no_package_file_was_measured(
