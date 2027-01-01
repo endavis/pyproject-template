@@ -25,12 +25,13 @@ is not a number from 0 to 100, for no coverage data, and for a package no test m
 from __future__ import annotations
 
 import argparse
-import os
 import subprocess  # nosec B404  # subprocess is required to run coverage
 import sys
 import tomllib
 from pathlib import Path
 from typing import Any
+
+import coverage
 
 DEFAULT_FAIL_UNDER = 80.0
 SETTING = "[tool.package_coverage] fail_under"
@@ -87,8 +88,15 @@ def read_include(config: dict[str, Any]) -> str:
 
 
 def _data_file() -> Path:
-    """The coverage data file the test run wrote (``COVERAGE_FILE`` or ``.coverage``)."""
-    return Path(os.environ.get("COVERAGE_FILE") or ".coverage")
+    """The coverage data file the test run wrote.
+
+    Delegates to ``coverage`` so ``COVERAGE_FILE``, ``[tool.coverage.run] data_file``, and
+    the default ``.coverage`` follow the same precedence as ``coverage report``.
+    """
+    data_file = coverage.Coverage().get_option("run:data_file")
+    if isinstance(data_file, str) and data_file:
+        return Path(data_file)
+    return Path(".coverage")
 
 
 def check(pyproject: Path) -> int:
